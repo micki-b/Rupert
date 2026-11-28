@@ -10,8 +10,8 @@ body:
     id: app-version
     attributes:
       label: Rupert version and edition
-      description: On desktop, copy the version and edition shown at the bottom left of the window. On iPhone, copy it from Rupert's Settings ▸ About. For a development build, include the commit if known.
-      placeholder: "e.g. Rupert 0.1.0 · GitHub, 0.1.0 · App Store, or iPhone 0.2.0 (2612011200)"
+      description: On desktop, copy the version and edition shown at the bottom left of the window. On iPhone or Android, copy it from Rupert's Settings ▸ About. For a development build, include the commit if known.
+      placeholder: "e.g. Rupert 0.1.0 · GitHub, 0.1.0 · App Store, iPhone 0.2.0 (2612011200), or Android 0.10.2 (263320907)"
     validations:
       required: true
   - type: dropdown
@@ -23,6 +23,7 @@ body:
         - Windows
         - Linux
         - iOS
+        - Android
         - Other / unknown
     validations:
       required: true
@@ -31,7 +32,7 @@ body:
     attributes:
       label: Operating system version
       description: Include the exact version, and the distribution if using Linux.
-      placeholder: "e.g. macOS 15.1, Windows 11 24H2, Ubuntu 24.04, or iOS 18.1"
+      placeholder: "e.g. macOS 15.1, Windows 11 24H2, Ubuntu 24.04, iOS 18.1, or Android 15"
     validations:
       required: true
   - type: input
@@ -39,7 +40,7 @@ body:
     attributes:
       label: Hardware
       description: Device model or CPU, and RAM if known. Do not include serial numbers or device identifiers.
-      placeholder: "e.g. MacBook Air M2, 16 GB RAM; Intel i5 PC, 8 GB RAM; or iPhone 15"
+      placeholder: "e.g. MacBook Air M2, 16 GB RAM; Intel i5 PC, 8 GB RAM; iPhone 15; or Pixel 8"
     validations:
       required: true
   - type: textarea
@@ -65,7 +66,7 @@ body:
     id: relevant-setup
     attributes:
       label: Relevant setup (optional)
-      description: Only include details related to this problem, such as local/iCloud Drive/OneDrive folders, online-only files, scanner model, LM Studio and model versions, cloud AI provider, or Tesseract version.
+      description: Only include details related to this problem, such as local/iCloud Drive/OneDrive/Google Drive folders, online-only files, scanner model, Local AI server and model (e.g. LM Studio, Ollama, Apple Intelligence), cloud AI provider, or Tesseract version.
     validations:
       required: false
   - type: textarea
