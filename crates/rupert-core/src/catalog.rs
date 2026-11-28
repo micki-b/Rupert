@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::error::Result;
+use crate::meaning::{self, Stored, Vectors};
 use crate::meta::{DocMeta, Storage};
 use crate::sidecar;
 
@@ -38,6 +39,10 @@ pub struct CatalogEntry {
     pub meta: DocMeta,
     pub storage: StorageTag,
     pub text: Option<String>,
+    /// Search by meaning (#114): the vectors of its title and text, made by
+    /// whichever computer got to it first. Older versions ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meaning: Option<Stored>,
 }
 
 /// Serializable mirror of [`Storage`].
@@ -86,7 +91,20 @@ impl CatalogEntry {
             meta,
             storage: storage.into(),
             text,
+            meaning: None,
         }
+    }
+
+    /// [`meaning::text_hash`] of its title and text, if it has text.
+    pub fn text_hash(&self) -> Option<String> {
+        meaning::input(self.meta.title.as_deref(), self.text.as_deref())
+            .map(|i| meaning::text_hash(&i))
+    }
+
+    /// Its vectors, if `model` made them from its current title and text.
+    pub fn vectors(&self, model: &str) -> Option<Vectors> {
+        let hash = self.text_hash()?;
+        self.meaning.as_ref()?.vectors_for(model, &hash)
     }
 
     /// Whether this entry still describes a file with this size and time.
@@ -146,10 +164,22 @@ pub fn entry_rel_path(rel_path: &str) -> String {
 
 /// Writes the entry unless an identical one is already there (so machines
 /// that agree don't keep re-uploading it). Returns whether it wrote.
+///
+/// Vectors already there (#114) are kept while the title and text they
+/// were made from stay the same, even by a computer that doesn't make any.
 pub fn write(root: &Path, entry: &CatalogEntry) -> Result<bool> {
-    if read(root, &entry.rel_path)?.as_ref() == Some(entry) {
+    let old = read(root, &entry.rel_path)?;
+    let mut entry = entry.clone();
+    if entry.meaning.is_none()
+        && let Some(m) = old.as_ref().and_then(|o| o.meaning.as_ref())
+        && entry.text_hash().as_deref() == Some(m.hash.as_str())
+    {
+        entry.meaning = Some(m.clone());
+    }
+    if old.as_ref() == Some(&entry) {
         return Ok(false);
     }
+    let entry = &entry;
     let path = entry_path(root, &entry.rel_path);
     let parent = path.parent().expect("entry has a parent");
     fs::create_dir_all(parent)?;
@@ -225,6 +255,35 @@ mod tests {
         );
         assert_eq!(read(dir.path(), "Home/lease.pdf").unwrap(), Some(e));
         assert_eq!(read(dir.path(), "Home/other.pdf").unwrap(), None);
+    }
+
+    #[test]
+    fn vectors_are_kept_while_the_text_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut e = entry("Home/lease.pdf");
+        let v = Vectors::pack(&[vec![1.0; meaning::DIMS]]);
+        e.meaning = Some(Stored::new(meaning::MODEL.id, &e.text_hash().unwrap(), &v));
+        assert!(write(dir.path(), &e).unwrap());
+        assert_eq!(e.vectors(meaning::MODEL.id), Some(v.clone()));
+
+        // A computer that doesn't make vectors rewrites the entry (new
+        // tags): they stay.
+        let mut retagged = entry("Home/lease.pdf");
+        retagged.meta.tags = vec!["home".into()];
+        assert!(write(dir.path(), &retagged).unwrap());
+        let read_back = read(dir.path(), "Home/lease.pdf").unwrap().unwrap();
+        assert_eq!(read_back.vectors(meaning::MODEL.id), Some(v));
+        // Writing the same again changes nothing.
+        assert!(!write(dir.path(), &retagged).unwrap());
+
+        // New text: they no longer fit, and go.
+        let mut rewritten = entry("Home/lease.pdf");
+        rewritten.text = Some("The landlord agrees".into());
+        write(dir.path(), &rewritten).unwrap();
+        assert_eq!(
+            read(dir.path(), "Home/lease.pdf").unwrap().unwrap().meaning,
+            None
+        );
     }
 
     #[test]

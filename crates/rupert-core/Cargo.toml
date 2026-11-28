@@ -29,6 +29,11 @@ unicode-normalization = "0.1.26"
 # Export as a zip (#107); PDFs go stored, lists deflated. Desktop only (the
 # `export` feature): zip 9.7 doesn't build for 32-bit Android (armv7).
 zip = { version = "9.7.1", default-features = false, features = ["deflate-flate2"], optional = true }
+base64 = "0.23.1"
+# Search by meaning (#114): the model, run inside Rupert (the desktop app).
+candle-core = { version = "0.11.1", optional = true }
+candle-nn = { version = "0.11.1", optional = true }
+tokenizers = { version = "0.23.2", default-features = false, features = ["fancy-regex"], optional = true }
 
 [features]
 # OneDrive through Microsoft Graph (the phone app).
@@ -37,6 +42,10 @@ onedrive = []
 gdrive = []
 # Export… as a zip or a folder (#107, the desktop app).
 export = ["dep:zip"]
+# Search by meaning (#114): making vectors with the model (the desktop app).
+meaning-model = ["dep:candle-core", "dep:candle-nn", "dep:tokenizers"]
+# The same with Apple's Accelerate for the model's arithmetic (macOS).
+accelerate = ["meaning-model", "candle-core/accelerate", "candle-nn/accelerate"]
 
 [dev-dependencies]
 tempfile = "3.27.0"

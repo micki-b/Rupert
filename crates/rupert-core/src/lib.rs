@@ -29,6 +29,7 @@ pub mod intake;
 pub mod listing;
 pub mod llm;
 pub mod markdown;
+pub mod meaning;
 pub mod meta;
 pub mod oauth;
 pub mod ocr;

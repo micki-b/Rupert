@@ -479,6 +479,23 @@
     ihre Summe darüber (aller Treffer, je Währung). <kbd>Esc</kbd> löscht Suchwörter und Filter.
   </p>
   <p>In den Ergebnissen führt <b>In Rupert zeigen</b> (bei den Angaben) zum Ordner des Dokuments.</p>
+  <h3 id="meaning">Suche nach Bedeutung</h3>
+  <p>
+    Schalten Sie <b>Einstellungen ▸ Suche ▸ Auch inhaltlich ähnliche Dokumente finden</b> ein (oder nehmen Sie das
+    Angebot unter Ihren ersten Suchergebnissen an), dann finden Suchen auch Dokumente, die dasselbe mit anderen Worten
+    oder in einer anderen Sprache sagen: <kbd>Kfz-Versicherung</kbd> findet die Verlängerung Ihrer Autoversicherung („Car
+    insurance renewal“), <kbd>seguro del auto</kbd> ebenso. Sie stehen unter den Treffern mit Ihren Wörtern, als
+    <b>Verwandt</b>, und die Filter unter dem Suchfeld gelten auch für sie. Auch die Suchen von „Rupert fragen“ finden
+    sie.
+  </p>
+  <p>
+    Dafür lädt Rupert einmalig ein kleines Modell (IBMs Granite Embedding, etwa 220 MB, von Hugging Face) und führt es
+    auf diesem Computer aus: Ihre Dokumente verlassen ihn nie. Danach geht er Ihre Dokumente durch, wenn gerade nichts
+    anderes zu tun ist, wie die Statuszeile zeigt (<b>Anhalten</b> unterbricht das); später brauchen nur neue und
+    geänderte Dokumente einen Moment. In Cloud-Ordnern wird das Ergebnis mit dem Katalog des Ordners aufbewahrt, sodass
+    Ihre anderen Computer es nicht noch einmal tun müssen. Dokumente ohne Text (Fotos, noch nicht erkannte Scans) werden
+    nur über ihren Namen und ihre Angaben gefunden.
+  </p>
   <h3>Tags</h3>
   <p>
     Schalten Sie die Seitenleiste auf <b>Tags</b>. Ohne Eingabe zeigt sie Ihre meistverwendeten Tags; tippen Sie, um die

@@ -11,11 +11,12 @@ use crate::file_kind::FileKind;
 use crate::find::{FindQuery, excerpt};
 use crate::folder_info::FolderInfo;
 use crate::listing::CloudState;
+use crate::meaning::{self, Vectors};
 use crate::meta::{DocMeta, Storage};
 
 /// Bump to throw away and rebuild every user's index on schema changes
 /// (or add a step to `upgrade` when the tables can stay).
-const SCHEMA_VERSION: i32 = 8;
+const SCHEMA_VERSION: i32 = 9;
 
 /// Private-use characters marking highlighted words in search snippets, so
 /// the UI can split on them without parsing HTML.
@@ -220,6 +221,17 @@ pub struct Hit {
     pub done: Option<String>,
 }
 
+/// A text still without vectors (#114), from [`Index::meaning_wanted`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MeaningWanted {
+    pub text_hash: String,
+    /// What to embed: [`meaning::input`].
+    pub input: String,
+    /// One document with this text, for the progress shown.
+    pub source_id: String,
+    pub rel_path: String,
+}
+
 /// A filed document like a new scan (#112), from [`Index::similar_docs`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -342,12 +354,14 @@ impl Index {
         }
         let dir = row.rel_path.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
         let tags = serde_json::to_string(&row.meta.tags)?;
+        let text_hash =
+            meaning::input(row.meta.title.as_deref(), body).map(|i| meaning::text_hash(&i));
         tx.execute(
             "INSERT INTO docs (source_id, rel_path, dir, name, kind, size, mtime_ms, cloud,
                 doc_id, title, tags, notes, document_date, favorite, storage, text_state,
-                sidecar_ms, sender, amount, currency, due_date, remind, done, snoozed)
+                sidecar_ms, sender, amount, currency, due_date, remind, done, snoozed, text_hash)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                ?18, ?19, ?20, ?21, ?22, ?23, ?24)",
+                ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)",
             params![
                 row.source_id,
                 row.rel_path,
@@ -373,6 +387,7 @@ impl Index {
                 row.meta.remind,
                 row.meta.done,
                 row.meta.snoozed,
+                text_hash,
             ],
         )
         .map_err(db)?;
@@ -644,6 +659,193 @@ impl Index {
                 .iter()
                 .map(|h| (h.amount.as_deref(), h.currency.as_deref())),
         ))
+    }
+
+    // MARK: Search by meaning
+
+    /// Documents whose text has no vectors from `model` yet, one per text:
+    /// (text hash, what to embed, source id, relative path).
+    pub fn meaning_wanted(&self, model: &str, limit: usize) -> Result<Vec<MeaningWanted>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT d.text_hash, d.title, f.body, d.source_id, d.rel_path
+                 FROM docs d JOIN fts f ON f.rowid = d.id
+                 WHERE d.text_hash IS NOT NULL AND NOT EXISTS (
+                     SELECT 1 FROM meaning m WHERE m.model = ?1 AND m.text_hash = d.text_hash
+                 )
+                 GROUP BY d.text_hash LIMIT ?2",
+            )
+            .map_err(db)?;
+        let rows = stmt
+            .query_map(params![model, limit as i64], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, Option<String>>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                ))
+            })
+            .map_err(db)?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (text_hash, title, body, source_id, rel_path) = row.map_err(db)?;
+            if let Some(input) = meaning::input(title.as_deref(), body.as_deref()) {
+                out.push(MeaningWanted {
+                    text_hash,
+                    input,
+                    source_id,
+                    rel_path,
+                });
+            }
+        }
+        Ok(out)
+    }
+
+    /// Texts with vectors from `model`, and texts in all.
+    pub fn meaning_progress(&self, model: &str) -> Result<(usize, usize)> {
+        self.conn
+            .query_row(
+                "SELECT
+                    (SELECT COUNT(DISTINCT d.text_hash) FROM docs d JOIN meaning m
+                        ON m.model = ?1 AND m.text_hash = d.text_hash),
+                    (SELECT COUNT(DISTINCT text_hash) FROM docs WHERE text_hash IS NOT NULL)",
+                [model],
+                |r| Ok((r.get::<_, i64>(0)? as usize, r.get::<_, i64>(1)? as usize)),
+            )
+            .map_err(db)
+    }
+
+    pub fn put_meaning(&self, model: &str, text_hash: &str, vectors: &Vectors) -> Result<()> {
+        self.conn
+            .execute(
+                "INSERT OR REPLACE INTO meaning (model, text_hash, vectors) VALUES (?1, ?2, ?3)",
+                params![model, text_hash, vectors.as_bytes()],
+            )
+            .map(|_| ())
+            .map_err(db)
+    }
+
+    pub fn meaning_of(&self, model: &str, text_hash: &str) -> Result<Option<Vectors>> {
+        let bytes: Option<Vec<u8>> = self
+            .conn
+            .query_row(
+                "SELECT vectors FROM meaning WHERE model = ?1 AND text_hash = ?2",
+                params![model, text_hash],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(db)?;
+        Ok(bytes.and_then(Vectors::from_bytes))
+    }
+
+    /// The documents with this text.
+    pub fn docs_with_text(&self, text_hash: &str) -> Result<Vec<(String, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT source_id, rel_path FROM docs WHERE text_hash = ?1")
+            .map_err(db)?;
+        let rows = stmt
+            .query_map([text_hash], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(db)?;
+        rows.collect::<std::result::Result<_, _>>().map_err(db)
+    }
+
+    /// A document's text hash, if it has text.
+    pub fn text_hash(&self, source_id: &str, rel_path: &str) -> Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT text_hash FROM docs WHERE source_id = ?1 AND rel_path = ?2",
+                params![source_id, rel_path],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(db)
+            .map(Option::flatten)
+    }
+
+    /// Forgets vectors of texts no document has any more (and of other
+    /// models).
+    pub fn prune_meaning(&self, model: &str) -> Result<usize> {
+        self.conn
+            .execute(
+                "DELETE FROM meaning WHERE model != ?1 OR text_hash NOT IN
+                    (SELECT text_hash FROM docs WHERE text_hash IS NOT NULL)",
+                [model],
+            )
+            .map_err(db)
+    }
+
+    /// Documents close in meaning to a search (#114) that its words didn't
+    /// find (`exclude`), among those its filters allow, closest first.
+    pub fn related(
+        &self,
+        q: &SearchQuery,
+        model: &str,
+        query: &[f32],
+        exclude: &std::collections::HashSet<(String, String)>,
+        limit: usize,
+    ) -> Result<Vec<Hit>> {
+        // Everything the filters allow (the words play no part).
+        let allowed = self.search(&SearchQuery {
+            text: String::new(),
+            limit: 1_000_000,
+            skip_excerpts: true,
+            by_date: false,
+            ..q.clone()
+        })?;
+        let mut vectors: std::collections::HashMap<String, Vectors> = Default::default();
+        {
+            let mut stmt = self
+                .conn
+                .prepare(
+                    "SELECT m.text_hash, m.vectors FROM meaning m WHERE m.model = ?1
+                     AND m.text_hash IN (SELECT text_hash FROM docs WHERE text_hash IS NOT NULL)",
+                )
+                .map_err(db)?;
+            let rows = stmt
+                .query_map([model], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))
+                })
+                .map_err(db)?;
+            for row in rows {
+                let (hash, bytes) = row.map_err(db)?;
+                if let Some(v) = Vectors::from_bytes(bytes) {
+                    vectors.insert(hash, v);
+                }
+            }
+        }
+        let hashes = self.text_hashes()?;
+        // Every allowed document with vectors takes part in the comparison
+        // (so "standing out" means among them); the ones the words found
+        // are left out of what's shown.
+        let scored: Vec<(Hit, f32)> = allowed
+            .into_iter()
+            .filter_map(|h| {
+                let hash = hashes.get(&(h.source_id.clone(), h.rel_path.clone()))?;
+                let score = vectors.get(hash)?.score(query);
+                Some((h, score))
+            })
+            .collect();
+        Ok(meaning::pick(scored, limit + exclude.len())
+            .into_iter()
+            .map(|(h, _)| h)
+            .filter(|h| !exclude.contains(&(h.source_id.clone(), h.rel_path.clone())))
+            .take(limit)
+            .collect())
+    }
+
+    /// Every document's text hash, by source and path.
+    fn text_hashes(&self) -> Result<std::collections::HashMap<(String, String), String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT source_id, rel_path, text_hash FROM docs WHERE text_hash IS NOT NULL")
+            .map_err(db)?;
+        let rows = stmt
+            .query_map([], |r| Ok(((r.get(0)?, r.get(1)?), r.get(2)?)))
+            .map_err(db)?;
+        rows.collect::<std::result::Result<_, _>>().map_err(db)
     }
 
     /// Every document with a due date (#109: Coming up, notifications).
@@ -1524,7 +1726,9 @@ fn upgrade(conn: &Connection, version: i32) -> Result<bool> {
         // 6 → 7: who it's from, amount and due date (#108). No document has
         // them yet, so empty columns are all it takes. 7 → 8: how early to
         // remind, done and "remind me later" (#109), the same way.
-        4..=7 => {
+        // 8 → 9: search by meaning (#114): the text's hash, worked out
+        // here from the text already indexed, and a table of vectors.
+        4..=8 => {
             if version < 6 {
                 conn.execute(
                     "UPDATE docs SET mtime_ms = -1 WHERE kind = 'pdf' AND cloud = 0",
@@ -1540,19 +1744,53 @@ fn upgrade(conn: &Connection, version: i32) -> Result<bool> {
                 })
                 .map_err(db)?;
             for col in [
-                "sender", "amount", "currency", "due_date", "remind", "done", "snoozed",
+                "sender",
+                "amount",
+                "currency",
+                "due_date",
+                "remind",
+                "done",
+                "snoozed",
+                "text_hash",
             ] {
                 if !have.iter().any(|c| c == col) {
                     conn.execute_batch(&format!("ALTER TABLE docs ADD COLUMN {col} TEXT;"))
                         .map_err(db)?;
                 }
             }
+            if !have.iter().any(|c| c == "text_hash") {
+                fill_text_hashes(conn)?;
+            }
+            conn.execute_batch(SCHEMA).map_err(db)?;
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)
                 .map_err(db)?;
             Ok(true)
         }
         _ => Ok(false),
     }
+}
+
+/// Works out every document's text hash from its indexed title and text
+/// (upgrading to schema 9).
+fn fill_text_hashes(conn: &Connection) -> Result<()> {
+    let rows: Vec<(i64, Option<String>, Option<String>)> = conn
+        .prepare("SELECT d.id, d.title, f.body FROM docs d JOIN fts f ON f.rowid = d.id")
+        .and_then(|mut st| {
+            st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+                .collect::<std::result::Result<_, _>>()
+        })
+        .map_err(db)?;
+    let tx = conn.unchecked_transaction().map_err(db)?;
+    for (id, title, body) in rows {
+        if let Some(input) = meaning::input(title.as_deref(), body.as_deref()) {
+            tx.execute(
+                "UPDATE docs SET text_hash = ?2 WHERE id = ?1",
+                params![id, meaning::text_hash(&input)],
+            )
+            .map_err(db)?;
+        }
+    }
+    tx.commit().map_err(db)
 }
 
 const SCHEMA: &str = "
@@ -1582,6 +1820,8 @@ CREATE TABLE IF NOT EXISTS docs (
     remind TEXT,
     done TEXT,
     snoozed TEXT,
+    -- meaning::text_hash of its title and text, if it has text (#114).
+    text_hash TEXT,
     UNIQUE (source_id, rel_path)
 );
 CREATE INDEX IF NOT EXISTS docs_dir ON docs (source_id, dir);
@@ -1592,6 +1832,15 @@ CREATE TABLE IF NOT EXISTS folders (
     PRIMARY KEY (source_id, rel_path)
 );
 CREATE INDEX IF NOT EXISTS docs_size ON docs (size);
+CREATE INDEX IF NOT EXISTS docs_text_hash ON docs (text_hash);
+-- Search by meaning (#114): vectors by the text they were made from, so
+-- moved, renamed and duplicate documents share them.
+CREATE TABLE IF NOT EXISTS meaning (
+    model TEXT NOT NULL,
+    text_hash TEXT NOT NULL,
+    vectors BLOB NOT NULL,
+    PRIMARY KEY (model, text_hash)
+);
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (
     name, title, tags, notes, body,
     tokenize = 'unicode61 remove_diacritics 2',
@@ -2484,6 +2733,39 @@ mod tests {
         assert_eq!(stamps["note.txt"].modified_ms, Some(1));
         // Nothing else is lost meanwhile.
         assert_eq!(idx.stats().unwrap().documents, 3);
+    }
+
+    #[test]
+    fn upgrading_from_8_works_out_text_hashes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("index.sqlite");
+        {
+            let idx = Index::open(&path).unwrap();
+            idx.upsert(
+                &row("bill.pdf", Some("Water bill"), &[], false),
+                Some("Amount due"),
+            )
+            .unwrap();
+            idx.upsert(&row("photo.jpg", None, &[], false), None)
+                .unwrap();
+            // As schema 8 had it.
+            idx.conn
+                .execute_batch(
+                    "DROP INDEX docs_text_hash; ALTER TABLE docs DROP COLUMN text_hash;
+                     DROP TABLE meaning; PRAGMA user_version = 8;",
+                )
+                .unwrap();
+        }
+        let idx = Index::open(&path).unwrap();
+        assert_eq!(idx.stats().unwrap().documents, 2);
+        let wanted = idx.meaning_wanted(meaning::MODEL.id, 10).unwrap();
+        assert_eq!(wanted.len(), 1);
+        assert_eq!(wanted[0].input, "Water bill\nAmount due");
+        assert_eq!(
+            idx.text_hash("s", "bill.pdf").unwrap(),
+            Some(meaning::text_hash("Water bill\nAmount due"))
+        );
+        assert_eq!(idx.meaning_progress(meaning::MODEL.id).unwrap(), (0, 1));
     }
 
     #[test]

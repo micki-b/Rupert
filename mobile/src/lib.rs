@@ -1337,6 +1337,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             prepare_hidden: Some(hidden_folder_fetcher(app.handle().clone())),
             // No PDFium to draw pages with.
             pictures: None,
+            // Search by meaning stays on the computer for now (#114).
+            meaning: None,
         },
         move |p| {
             if let Some(state) = progress_handle.try_state::<AppState>() {

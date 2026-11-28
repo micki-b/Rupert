@@ -55,6 +55,11 @@ pub struct Settings {
     pub print_entry_bookmark: Option<String>,
     /// Reminders (#109): Coming up, notifications and the Dock badge.
     pub reminders: crate::reminders::ReminderSettings,
+    /// Search by meaning (#114): searches also show documents close in
+    /// meaning, with a model downloaded once and run on this computer.
+    pub meaning_search: bool,
+    /// The search results' one-time offer to turn it on was answered.
+    pub meaning_offered: bool,
 }
 
 /// Where Local AI runs.
@@ -114,6 +119,8 @@ impl Default for Settings {
             print_entry: false,
             print_entry_bookmark: None,
             reminders: Default::default(),
+            meaning_search: false,
+            meaning_offered: false,
         }
     }
 }

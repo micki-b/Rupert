@@ -22,6 +22,7 @@ mod export;
 mod health;
 mod help;
 mod inbox_import;
+mod meaning;
 mod notify;
 mod print_entry;
 mod reminders;
@@ -1123,9 +1124,9 @@ fn run_tag_edits(app: &AppHandle, edits: Vec<TagEdit>) -> CmdResult<TagEditRepor
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct SearchArgs {
+pub(crate) struct SearchArgs {
     #[serde(default)]
-    text: String,
+    pub(crate) text: String,
     source_id: Option<String>,
     #[serde(default)]
     tags: Vec<String>,
@@ -1149,7 +1150,7 @@ struct SearchArgs {
 }
 
 impl SearchArgs {
-    fn query(self, limit: usize) -> SearchQuery {
+    pub(crate) fn query(self, limit: usize) -> SearchQuery {
         SearchQuery {
             text: self.text,
             source_id: self.source_id,
@@ -1371,6 +1372,9 @@ fn set_settings(app: AppHandle, settings: Settings, state: State<AppState>) -> C
         install_menu(&app).map_err(err)?;
         settings_window::retitle(&app);
         reminders::install();
+    }
+    if before.meaning_search != settings.meaning_search {
+        meaning::apply(&app, settings.meaning_search);
     }
     // Print to Rupert follows the inbox, and is named in Rupert's language.
     if before.inbox != settings.inbox || new_language {
@@ -1969,11 +1973,19 @@ pub fn run() {
                 pruning.prune_kept(1 << 30, 800 << 20);
             });
 
+            // Search by meaning (#114): the model, loaded only when needed.
+            let meaning_on = settings.get().meaning_search;
+            let meaning_service = rupert_core::meaning::model::Service::new(
+                rupert_core::meaning::model::dir(&data_dir),
+                meaning_on,
+            );
+
             let indexer = rupert_core::indexer::spawn_with(
                 index_path.clone(),
                 extractor.clone(),
                 rupert_core::indexer::Options {
                     pictures: Some((*thumbs).clone()),
+                    meaning: Some(Arc::new(meaning_service.clone())),
                     ..Default::default()
                 },
                 move |p: Progress| {
@@ -2043,6 +2055,11 @@ pub fn run() {
             state.reconfigure_intake();
             state.indexer.send(Job::SyncAll(state.sources()));
             app.manage(state);
+            app.manage(meaning::MeaningState::new(meaning_service));
+            if meaning_on {
+                // Carries on with a download that didn't finish.
+                meaning::apply(app.handle(), true);
+            }
             app.manage(assistant::AssistantState::new());
             reminders::spawn(app.handle());
             #[cfg(target_os = "macos")]
@@ -2053,6 +2070,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
+            meaning::meaning_status,
+            meaning::retry_meaning_download,
+            meaning::search_related,
             qr_svg,
             continuity::continuity_menu,
             language,

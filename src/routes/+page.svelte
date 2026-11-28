@@ -145,7 +145,7 @@
   /** What the middle shows, in order: search results or the folder. */
   function shownItems(): Selected[] {
     if (inboxOpen) return [];
-    if (searching) return hits.map((h) => ({ sourceId: h.sourceId, entry: h }));
+    if (searching) return [...hits, ...related].map((h) => ({ sourceId: h.sourceId, entry: h }));
     if (folder && source) return sortedEntries.map((e) => ({ sourceId: source.id, entry: e }));
     return [];
   }
@@ -240,6 +240,8 @@
   let folderFav = $state(false);
   let favoritesOnly = $state(false);
   let hits = $state<Hit[]>([]);
+  /** Close in meaning to the search, without its words (#114), shown under the hits. */
+  let related = $state<Hit[]>([]);
   let searchedOnce = $state(false);
   let tags = $state<TagCount[]>([]);
   /** The lower part of the sidebar: source folders or the tag filter. */
@@ -754,8 +756,10 @@
       ...(dueFilter === "upcoming" ? { dueFrom: todayIso() } : dueFilter === "past" ? { dueTo: dayBefore(todayIso()) } : {}),
     };
     indexTick; // re-run when the index changes
+    const meaningOn = appSettings?.meaningSearch ?? false;
     if (!searching) {
       hits = [];
+      related = [];
       searchedOnce = false;
       return;
     }
@@ -764,14 +768,39 @@
       const result = await run(() => api.search(args));
       if (seq !== searchSeq) return;
       hits = result ?? [];
-      refreshPicked(hits.map((h) => ({ sourceId: h.sourceId, entry: h })));
+      // Related documents come after the word matches (#114): the model may
+      // need a moment to load.
+      const shown = hits.map((h) => ({ sourceId: h.sourceId, relPath: h.relPath }));
+      const before = related;
+      related = before.filter((r) => !shown.some((h) => h.sourceId === r.sourceId && h.relPath === r.relPath));
+      refreshPicked([...hits, ...related].map((h) => ({ sourceId: h.sourceId, entry: h })));
       searchedOnce = true;
+      if (meaningOn && args.text.trim()) {
+        api
+          .searchRelated(args, shown)
+          .then((r) => {
+            if (seq === searchSeq) related = r;
+          })
+          .catch(() => {
+            if (seq === searchSeq) related = [];
+          });
+      } else {
+        related = [];
+      }
       // The amounts of every match, not only the 300 shown (#108).
       searchTotals = hits.some((h) => h.amount) || hits.length >= 300 ? ((await api.searchTotals(args).catch(() => [])) ?? []) : [];
       if (seq !== searchSeq) searchTotals = [];
     }, 150);
     return () => clearTimeout(timer);
   });
+
+  /** The search results' one-time offer of search by meaning (#114). */
+  async function answerMeaningOffer(on: boolean) {
+    if (!appSettings) return;
+    const next = { ...appSettings, meaningSearch: on || appSettings.meaningSearch, meaningOffered: true };
+    appSettings = next;
+    await run(() => api.setSettings(next));
+  }
 
   // Whether the open folder is a favorite (read from the folder itself).
   $effect(() => {
@@ -1231,6 +1260,7 @@
     const gone = (x: Entry & { sourceId?: string }, sourceId: string) =>
       sourceId === sel.sourceId && (x.relPath === e.relPath || x.relPath.startsWith(e.relPath + "/"));
     hits = hits.filter((h) => !gone(h, h.sourceId));
+    related = related.filter((h) => !gone(h, h.sourceId));
     picked = picked.filter((p) => !gone(p.entry, p.sourceId));
     if (folder?.sourceId === sel.sourceId) entries = entries.filter((x) => !gone(x, sel.sourceId));
     if (selected && gone(selected.entry, selected.sourceId)) {
@@ -1872,7 +1902,10 @@
   const stoppable = $derived(
     !!progress &&
       !progress.stopped &&
-      ((progress.active && progress.total > 0) || progress.downloadTotal > 0 || progress.pictureTotal > 0),
+      ((progress.active && progress.total > 0) ||
+        progress.downloadTotal > 0 ||
+        progress.pictureTotal > 0 ||
+        progress.meaningTotal > 0),
   );
 
   function statusText(): string {
@@ -1888,6 +1921,9 @@
     }
     if (progress && progress.pictureTotal > 0) {
       return m.main.keepingPictures(progress.pictureDone, progress.pictureTotal);
+    }
+    if (progress && progress.meaningTotal > 0) {
+      return m.main.meaningProgress(progress.meaningDone, progress.meaningTotal);
     }
     return countsText();
   }
@@ -2468,48 +2504,69 @@
           >
         {/if}
       </div>
+      <!-- One result, among the word matches or the related ones (#114). -->
+      {#snippet resultRow(h: Hit)}
+      <li class="doc-host" class:selected={isPicked(h.sourceId, h.relPath)}>
+        <button
+          class="result"
+          class:selected={isPicked(h.sourceId, h.relPath)}
+          data-pick={keyOf(h.sourceId, h.relPath)}
+          onclick={(ev) => pick({ sourceId: h.sourceId, entry: h }, ev)}
+          ondblclick={() => activate(h.sourceId, h)}
+          oncontextmenu={(ev) => openItemMenu({ sourceId: h.sourceId, entry: h }, ev, true)}
+          {...dragSource({ sourceId: h.sourceId, entry: h }, () => dragGroup(h.sourceId, h.relPath))}
+        >
+          <div class="r-title">
+            <span class="file-icon"><Icon name={h.kind === "pdf" ? "pdf" : "file"} size={15} /></span>
+            <span class="star-space"></span>
+            <strong>{h.title ?? h.name}</strong>
+            {#if h.title}<span class="muted r-name">{h.name}</span>{/if}
+          </div>
+          {#if h.snippet}
+            <div class="snippet">
+              {#each snippetParts(h.snippet) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}
+            </div>
+          {/if}
+          <div class="r-meta muted">
+            <span>{sourceName(h.sourceId)}{dirOf(h.relPath) ? " / " + dirOf(h.relPath) : ""}</span>
+            {#if h.documentDate}<span>· {h.documentDate}</span>{/if}
+            {#if h.sender}<span>· {h.sender}</span>{/if}
+            {#if h.amount}<span>· {formatMoney(h.amount, h.currency)}</span>{/if}
+            {#if h.dueDate}<span class:overdue={!h.done && h.dueDate < todayIso()}>· {m.details.dueOn(formatDocDay(h.dueDate))}</span>{/if}
+            {@render tagChips(h.tags)}
+          </div>
+        </button>
+        <!-- Beside the result's button (buttons can't hold buttons), placed
+             as in the folder list: the star before the title, the cloud
+             at the end. -->
+        <span class="r-star"><DocStar sourceId={h.sourceId} doc={h} onclick={() => starDoc(h.sourceId, h)} /></span>
+        {#if h.cloud === "cloudOnly"}
+          <span class="r-marks"><CloudBadge sourceId={h.sourceId} doc={h} size={13} onclick={() => downloadDoc(h.sourceId, h)} /></span>
+        {/if}
+      </li>
+      {/snippet}
       <ul class="results">
         {#each hits as h (h.sourceId + "\n" + h.relPath)}
-          <li class="doc-host" class:selected={isPicked(h.sourceId, h.relPath)}>
-            <button
-              class="result"
-              class:selected={isPicked(h.sourceId, h.relPath)}
-              data-pick={keyOf(h.sourceId, h.relPath)}
-              onclick={(ev) => pick({ sourceId: h.sourceId, entry: h }, ev)}
-              ondblclick={() => activate(h.sourceId, h)}
-              oncontextmenu={(ev) => openItemMenu({ sourceId: h.sourceId, entry: h }, ev, true)}
-              {...dragSource({ sourceId: h.sourceId, entry: h }, () => dragGroup(h.sourceId, h.relPath))}
-            >
-              <div class="r-title">
-                <span class="file-icon"><Icon name={h.kind === "pdf" ? "pdf" : "file"} size={15} /></span>
-                <span class="star-space"></span>
-                <strong>{h.title ?? h.name}</strong>
-                {#if h.title}<span class="muted r-name">{h.name}</span>{/if}
-              </div>
-              {#if h.snippet}
-                <div class="snippet">
-                  {#each snippetParts(h.snippet) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}
-                </div>
-              {/if}
-              <div class="r-meta muted">
-                <span>{sourceName(h.sourceId)}{dirOf(h.relPath) ? " / " + dirOf(h.relPath) : ""}</span>
-                {#if h.documentDate}<span>· {h.documentDate}</span>{/if}
-                {#if h.sender}<span>· {h.sender}</span>{/if}
-                {#if h.amount}<span>· {formatMoney(h.amount, h.currency)}</span>{/if}
-                {#if h.dueDate}<span class:overdue={!h.done && h.dueDate < todayIso()}>· {m.details.dueOn(formatDocDay(h.dueDate))}</span>{/if}
-                {@render tagChips(h.tags)}
-              </div>
-            </button>
-            <!-- Beside the result's button (buttons can't hold buttons), placed
-                 as in the folder list: the star before the title, the cloud
-                 at the end. -->
-            <span class="r-star"><DocStar sourceId={h.sourceId} doc={h} onclick={() => starDoc(h.sourceId, h)} /></span>
-            {#if h.cloud === "cloudOnly"}
-              <span class="r-marks"><CloudBadge sourceId={h.sourceId} doc={h} size={13} onclick={() => downloadDoc(h.sourceId, h)} /></span>
-            {/if}
-          </li>
+          {@render resultRow(h)}
         {/each}
       </ul>
+      {#if related.length}
+        <h3 class="related-head" title={m.main.relatedTip}>{m.main.related}</h3>
+        <ul class="results related">
+          {#each related as h (h.sourceId + "\n" + h.relPath)}
+            {@render resultRow(h)}
+          {/each}
+        </ul>
+      {/if}
+      {#if searchedOnce && query.trim() && appSettings && !appSettings.meaningSearch && !appSettings.meaningOffered}
+        <div class="meaning-offer">
+          <p>{m.main.meaningOffer}</p>
+          <div class="offer-buttons">
+            <button class="primary" onclick={() => answerMeaningOffer(true)}>{m.main.meaningOfferOn}</button>
+            <button onclick={() => answerMeaningOffer(false)}>{m.main.meaningOfferNo}</button>
+          </div>
+        </div>
+      {/if}
     {:else if comingUpOpen}
       <ComingUp
         tick={indexTick}
@@ -3858,6 +3915,31 @@
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+  /* Related by meaning (#114): a heading like Coming up's groups. */
+  .related-head {
+    margin: 10px 0 2px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+  .meaning-offer {
+    margin: 14px 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .meaning-offer p {
+    margin: 0 0 8px;
+  }
+  .offer-buttons {
+    display: flex;
+    gap: 8px;
   }
   .result {
     display: block;
