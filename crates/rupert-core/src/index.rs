@@ -720,8 +720,9 @@ impl Index {
     pub fn put_meaning(&self, model: &str, text_hash: &str, vectors: &Vectors) -> Result<()> {
         self.conn
             .execute(
-                "INSERT OR REPLACE INTO meaning (model, text_hash, vectors) VALUES (?1, ?2, ?3)",
-                params![model, text_hash, vectors.as_bytes()],
+                "INSERT OR REPLACE INTO meaning (model, text_hash, vectors, hub)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![model, text_hash, vectors.as_bytes(), vectors.hub() as f64],
             )
             .map(|_| ())
             .map_err(db)
@@ -795,37 +796,42 @@ impl Index {
             by_date: false,
             ..q.clone()
         })?;
-        let mut vectors: std::collections::HashMap<String, Vectors> = Default::default();
+        // Vectors and hub (meaning::Vectors::hub) by text.
+        let mut vectors: std::collections::HashMap<String, (Vectors, f32)> = Default::default();
         {
             let mut stmt = self
                 .conn
                 .prepare(
-                    "SELECT m.text_hash, m.vectors FROM meaning m WHERE m.model = ?1
+                    "SELECT m.text_hash, m.vectors, m.hub FROM meaning m WHERE m.model = ?1
                      AND m.text_hash IN (SELECT text_hash FROM docs WHERE text_hash IS NOT NULL)",
                 )
                 .map_err(db)?;
             let rows = stmt
                 .query_map([model], |r| {
-                    Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, Vec<u8>>(1)?,
+                        r.get::<_, f64>(2)?,
+                    ))
                 })
                 .map_err(db)?;
             for row in rows {
-                let (hash, bytes) = row.map_err(db)?;
+                let (hash, bytes, hub) = row.map_err(db)?;
                 if let Some(v) = Vectors::from_bytes(bytes) {
-                    vectors.insert(hash, v);
+                    vectors.insert(hash, (v, hub as f32));
                 }
             }
         }
         let hashes = self.text_hashes()?;
-        // Every allowed document with vectors takes part in the comparison
-        // (so "standing out" means among them); the ones the words found
-        // are left out of what's shown.
+        // Every allowed document with vectors is scored, less how close it
+        // is to anything at all; the ones the words found are left out of
+        // what's shown.
         let scored: Vec<(Hit, f32)> = allowed
             .into_iter()
             .filter_map(|h| {
                 let hash = hashes.get(&(h.source_id.clone(), h.rel_path.clone()))?;
-                let score = vectors.get(hash)?.score(query);
-                Some((h, score))
+                let (v, hub) = vectors.get(hash)?;
+                Some((h, v.score(query) - hub))
             })
             .collect();
         Ok(meaning::pick(scored, limit + exclude.len())
@@ -1839,6 +1845,8 @@ CREATE TABLE IF NOT EXISTS meaning (
     model TEXT NOT NULL,
     text_hash TEXT NOT NULL,
     vectors BLOB NOT NULL,
+    -- meaning::Vectors::hub: how close the text is to anything at all.
+    hub REAL NOT NULL,
     PRIMARY KEY (model, text_hash)
 );
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (

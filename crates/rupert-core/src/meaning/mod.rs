@@ -155,6 +155,31 @@ impl Vectors {
         self.0.is_empty()
     }
 
+    /// The pieces as floats (close to what was packed).
+    pub fn unpack(&self) -> Vec<Vec<f32>> {
+        self.0
+            .as_chunks::<PIECE>()
+            .0
+            .iter()
+            .map(|p| {
+                let scale = f32::from_le_bytes([p[0], p[1], p[2], p[3]]);
+                p[4..].iter().map(|&b| (b as i8) as f32 * scale).collect()
+            })
+            .collect()
+    }
+
+    /// How close the document is to anything at all: its average score
+    /// for [`REFERENCE_PHRASES`]. Some documents (bank statements, scans
+    /// with garbled text) score high for every search; their related
+    /// score is taken down by this much.
+    pub fn hub(&self) -> f32 {
+        let refs = reference();
+        if refs.is_empty() {
+            return 0.0;
+        }
+        refs.iter().map(|r| self.score(r)).sum::<f32>() / refs.len() as f32
+    }
+
     /// How close the document is to a (unit-length) question: its closest
     /// piece's cosine similarity.
     pub fn score(&self, query: &[f32]) -> f32 {
@@ -209,37 +234,79 @@ impl Stored {
 
 // MARK: - Which documents are related
 
+/// Searches that have nothing to do with anyone's documents. A document's
+/// [`Vectors::hub`] is its average score for these.
+pub const REFERENCE_PHRASES: &[&str] = &[
+    "xyzzy",
+    "qwerty asdf",
+    "lorem ipsum dolor",
+    "abc 123",
+    "the",
+    "hello",
+    "invoice",
+    "letter",
+    "contract",
+    "receipt",
+    "report",
+    "statement",
+    "manual",
+    "form",
+    "Rechnung",
+    "Brief",
+    "Vertrag",
+    "factura",
+    "carta",
+    "contrato",
+    "weather tomorrow",
+    "football game",
+    "birthday party",
+    "cooking dinner",
+    "music concert",
+    "garden flowers",
+    "computer software",
+    "holiday travel",
+    "family photos",
+    "news today",
+];
+
+/// The model's vectors of [`REFERENCE_PHRASES`], packed, so a document's
+/// [`Vectors::hub`] needs no model (written by the model's test with
+/// `RUPERT_MEANING_WRITE_REFERENCE=1`).
+const REFERENCE: &[u8] = include_bytes!("reference.bin");
+
+pub(crate) fn reference() -> &'static [Vec<f32>] {
+    static REF: std::sync::OnceLock<Vec<Vec<f32>>> = std::sync::OnceLock::new();
+    REF.get_or_init(|| {
+        Vectors::from_bytes(REFERENCE.to_vec())
+            .map(|v| v.unpack())
+            .unwrap_or_default()
+    })
+}
+
 /// At most this many related documents are shown.
 pub const RELATED_LIMIT: usize = 10;
-/// How far above the other documents a related one must stand, in
-/// standard deviations of everyone's similarity to the question. The
-/// model rates everything somewhat similar (most documents score within
-/// a narrow band), so it's how a document stands out that counts.
-const STANDS_OUT: f32 = 2.0;
-/// And how close to the best match it must be.
-const NEAR_BEST: f32 = 0.06;
-/// Below this many documents there's too little to compare with: only
-/// the best one, if it stands out.
-const FEW: usize = 20;
+/// The scores here are a document's similarity to the search less its
+/// [`Vectors::hub`]. Unless the best one reaches this, nothing is related:
+/// the search has nothing to do with the library ("pizza delivery").
+/// Tuned on a real library of 1,700 documents (2026-11-28): searches with
+/// matching documents reached 0.098 to 0.156, ones without at most 0.077.
+const GATE: f32 = 0.09;
+/// Then the documents this close to the best one…
+const WINDOW: f32 = 0.03;
+/// …and at least this close to the search.
+const FLOOR: f32 = 0.06;
 
 /// The related documents among `scored` (every document the search's
-/// filters allow, with its score), best first.
+/// filters allow, with its similarity less its hub), best first.
 pub fn pick<T>(mut scored: Vec<(T, f32)>, limit: usize) -> Vec<(T, f32)> {
-    let n = scored.len();
-    if n < 2 {
-        return Vec::new();
-    }
-    let mean = scored.iter().map(|s| s.1).sum::<f32>() / n as f32;
-    let sd = (scored.iter().map(|s| (s.1 - mean).powi(2)).sum::<f32>() / n as f32).sqrt();
-    if sd <= f32::EPSILON {
-        return Vec::new();
-    }
     scored.sort_by(|a, b| b.1.total_cmp(&a.1));
-    let best = scored[0].1;
-    let limit = if n < FEW { limit.min(1) } else { limit };
+    let Some(best) = scored.first().map(|s| s.1).filter(|&b| b >= GATE) else {
+        return Vec::new();
+    };
+    let cut = (best - WINDOW).max(FLOOR);
     scored
         .into_iter()
-        .take_while(|s| (s.1 - mean) / sd >= STANDS_OUT && best - s.1 <= NEAR_BEST)
+        .take_while(|s| s.1 >= cut)
         .take(limit)
         .collect()
 }
@@ -324,23 +391,35 @@ mod tests {
     }
 
     #[test]
-    fn related_documents_stand_out() {
-        // Most documents score alike; two stand out.
-        let mut scored: Vec<(usize, f32)> = (0..40)
-            .map(|i| (i, 0.70 + (i % 5) as f32 * 0.005))
-            .collect();
-        scored.push((100, 0.84));
-        scored.push((101, 0.82));
-        scored.push((102, 0.74)); // a bit above the rest, not enough
+    fn related_documents_are_close_enough() {
+        let mut scored: Vec<(usize, f32)> = (0..40).map(|i| (i, (i % 5) as f32 * 0.01)).collect();
+        scored.push((100, 0.13));
+        scored.push((101, 0.11));
+        scored.push((102, 0.09)); // too far below the best
         let picked: Vec<usize> = pick(scored.clone(), RELATED_LIMIT)
             .into_iter()
             .map(|p| p.0)
             .collect();
         assert_eq!(picked, vec![100, 101]);
         assert_eq!(pick(scored, 1).len(), 1);
-        // Nothing stands out: nothing is related.
-        let flat: Vec<(usize, f32)> = (0..40).map(|i| (i, 0.70 + (i % 5) as f32 * 0.01)).collect();
-        assert!(pick(flat, RELATED_LIMIT).is_empty());
-        assert!(pick(vec![(1, 0.9)], RELATED_LIMIT).is_empty());
+        // The best isn't close enough: nothing is related.
+        let weak: Vec<(usize, f32)> = vec![(1, 0.08), (2, 0.07), (3, 0.0)];
+        assert!(pick(weak, RELATED_LIMIT).is_empty());
+        // One document is enough; the floor holds below a weak best.
+        assert_eq!(
+            pick(vec![(1, 0.095), (2, 0.07), (3, 0.05)], RELATED_LIMIT).len(),
+            2
+        );
+        assert!(pick(Vec::<(usize, f32)>::new(), RELATED_LIMIT).is_empty());
+    }
+
+    #[test]
+    fn reference_vectors_are_built_in() {
+        let refs = reference();
+        assert_eq!(refs.len(), REFERENCE_PHRASES.len());
+        assert!(refs.iter().all(|r| r.len() == DIMS));
+        // A vector made of the references themselves is close to them.
+        let v = Vectors::pack(&refs[..2]);
+        assert!(v.hub() > 0.0);
     }
 }

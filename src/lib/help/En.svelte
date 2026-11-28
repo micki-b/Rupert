@@ -443,7 +443,7 @@
   <p>
     Turn on <b>Settings ▸ Search ▸ Also find documents close in meaning</b> (or answer the offer under your first
     search results), and searches also find documents that say the same thing in other words or another language:
-    <kbd>motor policy</kbd> finds your car insurance, and so does <kbd>Kfz-Versicherung</kbd>. They're listed under the
+    <kbd>Kfz-Versicherung</kbd> and <kbd>seguro del auto</kbd> find your car insurance. They're listed under the
     word matches, as <b>Related</b>, and the filters below the search field apply to them too. Ask Rupert's searches
     find them as well.
   </p>

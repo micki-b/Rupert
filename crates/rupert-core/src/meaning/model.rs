@@ -274,6 +274,22 @@ mod tests {
             .embed_query("Recipe: apple pie with cinnamon")
             .unwrap();
         assert!(dot(&v, &kfz) > dot(&v, &pie) + 0.1);
+        // The reference phrases' vectors built into Rupert are this model's
+        // (`RUPERT_MEANING_WRITE_REFERENCE=1` writes them).
+        let refs: Vec<Vec<f32>> = super::super::REFERENCE_PHRASES
+            .iter()
+            .map(|p| model.embed_query(p).unwrap())
+            .collect();
+        if std::env::var("RUPERT_MEANING_WRITE_REFERENCE").is_ok() {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/meaning/reference.bin");
+            std::fs::write(path, super::super::Vectors::pack(&refs).as_bytes()).unwrap();
+        } else {
+            let built_in = super::super::reference();
+            assert_eq!(built_in.len(), refs.len());
+            for (a, b) in built_in.iter().zip(&refs) {
+                assert!(a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.01));
+            }
+        }
         // A long text is cut into pieces.
         let long = "Insurance policy renewal. ".repeat(400);
         let pieces = model.embed_document(&long).unwrap();
