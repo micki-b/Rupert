@@ -86,6 +86,9 @@ export interface Progress {
   /** Pictures of online-only-to-be documents made in idle time (#62). */
   pictureDone: number;
   pictureTotal: number;
+  /** Search by meaning (#114): texts with vectors, of all texts; 0 and 0 when off or done. */
+  meaningDone: number;
+  meaningTotal: number;
 }
 
 export interface IndexStats {
@@ -328,6 +331,22 @@ export interface Settings {
   language: string | null;
   /** Reminders (#109): Coming up, notifications and the Dock badge. */
   reminders: ReminderSettings;
+  /** Search by meaning (#114): searches also show related documents. */
+  meaningSearch: boolean;
+  /** The search results' one-time offer to turn it on was answered. */
+  meaningOffered: boolean;
+}
+
+/** Search by meaning (#114): the setting and its model, for Settings ▸ Search. */
+export interface MeaningStatus {
+  enabled: boolean;
+  /** The model is on this computer. */
+  installed: boolean;
+  downloading: boolean;
+  /** Bytes downloaded, of `size`. */
+  done: number;
+  size: number;
+  error: string | null;
 }
 
 // MARK: Reminders (#109)
@@ -683,6 +702,12 @@ export const api = {
   search: (query: SearchArgs) => invoke<Hit[]>("search", { query }),
   /** Every match's amount added up per currency (#108), not just the 300 shown. */
   searchTotals: (query: SearchArgs) => invoke<Total[]>("search_totals", { query }),
+  /** Documents close in meaning to a search that its words didn't find (#114); empty while that's off. */
+  searchRelated: (query: SearchArgs, shown: { sourceId: string; relPath: string }[]) =>
+    invoke<Hit[]>("search_related", { query, shown }),
+  meaningStatus: () => invoke<MeaningStatus>("meaning_status"),
+  /** Tries the model's download again after it failed. */
+  retryMeaningDownload: () => invoke<void>("retry_meaning_download"),
   /** Whether the inbox folder stays on this computer (#144); null where Rupert can't tell. */
   inboxKeptDownloaded: () => invoke<boolean | null>("inbox_kept_downloaded"),
   /** Sets the inbox folder to stay on this computer (Windows, OneDrive or Dropbox). */
@@ -1015,6 +1040,11 @@ export function onMenuUndo(handler: () => void): Promise<UnlistenFn> {
 /** Settings were saved, in any window. */
 export function onSettingsChanged(handler: (s: Settings) => void): Promise<UnlistenFn> {
   return listen<Settings>("settings-changed", (e) => handler(e.payload));
+}
+
+/** Search by meaning's model is downloading, arrived, or failed (#114). */
+export function onMeaningStatus(handler: (s: MeaningStatus) => void): Promise<UnlistenFn> {
+  return listen<MeaningStatus>("meaning-status", (e) => handler(e.payload));
 }
 
 /** Sources were added, removed, renamed or changed, in any window. */

@@ -469,6 +469,23 @@
     de ellos (de todas las coincidencias, por moneda). <kbd>Esc</kbd> borra las palabras y los filtros.
   </p>
   <p>En los resultados, <b>Mostrar en Rupert</b> (en los detalles) te lleva a la carpeta del documento.</p>
+  <h3 id="meaning">Búsqueda por significado</h3>
+  <p>
+    Activá <b>Configuración ▸ Búsqueda ▸ Encontrar también documentos de significado parecido</b> (o respondé al
+    ofrecimiento debajo de tus primeros resultados) y las búsquedas también encuentran documentos que dicen lo mismo con
+    otras palabras o en otro idioma: <kbd>seguro del auto</kbd> encuentra la renovación de tu seguro (“Car insurance
+    renewal”), y <kbd>Kfz-Versicherung</kbd> también. Aparecen debajo de los que tienen tus palabras, como
+    <b>Relacionados</b>, y los filtros de abajo del campo de búsqueda también se les aplican. Las búsquedas de
+    Preguntale a Rupert también los encuentran.
+  </p>
+  <p>
+    Para esto, Rupert descarga una sola vez un modelo pequeño (Granite Embedding de IBM, unos 210 MB, de Hugging Face) y
+    lo usa en esta computadora: tus documentos nunca salen de ella. Después recorre tus documentos cuando está libre,
+    como muestra la línea de estado (<b>Detener</b> lo pausa); a partir de ahí, solo los documentos nuevos o cambiados
+    llevan un momento. En las carpetas en la nube el resultado se guarda con el catálogo de la carpeta, así tus otras
+    computadoras no tienen que hacerlo de nuevo. Los documentos sin texto (fotos, escaneos todavía sin reconocer) se
+    encuentran solo por su nombre y sus datos.
+  </p>
   <h3>Etiquetas</h3>
   <p>
     Cambiá la barra lateral a <b>Etiquetas</b>. Sin nada escrito muestra las etiquetas que más usás; escribí para achicar

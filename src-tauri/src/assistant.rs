@@ -576,7 +576,9 @@ pub async fn assistant_send(text: String, app: AppHandle) -> CmdResult<Assistant
         // Its own connection, so searches in the window aren't blocked
         // while the model thinks.
         let index = Index::open(&state.index_path).map_err(err)?;
-        let tools = LibraryTools::new(&index, &sources);
+        // Searches also find documents close in meaning, if that's on (#114).
+        let meaning = app.state::<crate::meaning::MeaningState>();
+        let tools = LibraryTools::new(&index, &sources).with_meaning(&meaning.service);
         let assistant = app.state::<AssistantState>();
         let mut chat = assistant.chat.lock().unwrap();
         let result = chat.send(&backend, &tools, &text, &cancel, &mut |step| {

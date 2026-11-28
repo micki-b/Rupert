@@ -616,6 +616,16 @@ const de: Messages = {
     chooseInbox: "Ordner für den Eingang wählen",
     inboxOutside:
       "Der Eingang muss in einem von Ruperts Bibliotheksordnern liegen, damit abgelegte Dokumente in Ihrer Bibliothek bleiben.",
+    searchTab: "Suche",
+    meaningTitle: "Suche nach Bedeutung",
+    meaningSearch: "Auch inhaltlich ähnliche Dokumente finden",
+    meaningNote:
+      "Findet Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen: „Kfz-Versicherung“ findet auch „car insurance“. Sie stehen unter den Treffern mit den Wörtern, als „Verwandt“, und „Rupert fragen“ findet sie ebenfalls.",
+    meaningModel: (size: string) =>
+      `Das Modell (IBM Granite Embedding, ${size}) wird einmalig von Hugging Face geladen und läuft auf diesem Computer. Ihre Dokumente verlassen ihn nie.`,
+    meaningDownloading: (done: string, total: string) => `Das Modell wird geladen: ${done} von ${total} …`,
+    meaningRetry: "Erneut versuchen",
+    meaningReady: "Bereit. Rupert geht Ihre Dokumente durch, wenn gerade nichts anderes zu tun ist; die Statuszeile zeigt, wie weit er ist.",
     textRecognition: "Texterkennung",
     recognize: "Text in Scans erkennen",
     noEngine: "Keine Texterkennung gefunden. Installieren Sie Tesseract, um sie zu aktivieren.",
@@ -913,6 +923,14 @@ const de: Messages = {
       `Dokumente, die nur online verfügbar sind, werden für Text und Bild geladen: ${num(done)} von ${num(total)} …`,
     keepingPictures: (done: number, total: number) =>
       `Bilder von Dokumenten in Cloud-Ordnern werden behalten: ${num(done)} von ${num(total)} …`,
+    meaningProgress: (done: number, total: number) =>
+      `Dokumente für die Suche nach Bedeutung werden vorbereitet: ${num(done)} von ${num(total)} …`,
+    related: "Verwandt",
+    relatedTip: "Inhaltlich nah an Ihrer Suche, ohne deren Wörter",
+    meaningOffer:
+      "Auch nach Bedeutung suchen? Rupert fände dann Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen. Dafür lädt er einmalig ein Modell (etwa 210 MB), das auf diesem Computer läuft: Ihre Dokumente verlassen ihn nie.",
+    meaningOfferOn: "Einschalten",
+    meaningOfferNo: "Nein, danke",
     documents: (n: number) => docs(n),
     searchable: (n: number) => `${num(n)} im Inhalt durchsuchbar`,
     onlineOnlyCount: (n: number) => `${num(n)} nur online (nur Name und Angaben)`,
@@ -955,6 +973,7 @@ const de: Messages = {
     dismiss: "Ausblenden",
     searching: "Wird gesucht …",
     noMatches: "Keine passenden Dokumente.",
+    noWordMatches: "Kein Dokument enthält diese Wörter.",
     hits: (n: number, more: boolean) => `${num(n)}${more ? "+" : ""} ${plural(n, "Dokument", "Dokumente")}`,
     folderPath: "Ordnerpfad",
     unfavoriteFolder: "Diesen Ordner aus den Favoriten entfernen",

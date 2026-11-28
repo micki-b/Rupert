@@ -1,6 +1,6 @@
 # Rupert privacy policy
 
-*Last updated: November 25, 2026*
+*Last updated: November 28, 2026*
 
 Rupert is a free, open-source app for organizing your scanned documents, made by Micki Braun. It runs on your
 computer (macOS, Windows, Linux) and on your iPhone or Android phone. This policy explains what happens to your information when you
@@ -63,6 +63,9 @@ None of these is on unless you turn it on.
   [Google's privacy policy](https://policies.google.com/privacy).
 - **Markdown documents** that link to pictures on the web load those pictures from the web when shown, as a browser
   would.
+- **Search by meaning** (desktop, off until you turn it on): Rupert downloads a model for it once from Hugging Face
+  (huggingface.co). Hugging Face sees the request, as with any download. Nothing about your documents is sent: the
+  model runs on your computer. [Hugging Face's privacy policy](https://huggingface.co/privacy).
 - **Updates** (desktop): Rupert checks GitHub for a newer version and downloads it from there. GitHub sees the
   request, as with any download. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 

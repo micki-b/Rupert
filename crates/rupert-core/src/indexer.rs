@@ -14,6 +14,10 @@
 //! them, records them in the catalog (even when they turn out to have no
 //! text, so no machine fetches them again) and frees the space again.
 //!
+//! With search by meaning on (#114), what's left of idle time goes to
+//! making vectors of documents' text, a few at a time, unless another
+//! computer already put them in the catalog.
+//!
 //! In [`Mode::Viewer`] (the phone) the indexer only reads: it uses the
 //! catalog and sidecars of every source but never writes, prunes or
 //! downloads anything.
@@ -35,6 +39,7 @@ use crate::file_kind::FileKind;
 use crate::folder_info::{self, FolderInfo};
 use crate::index::{DocRow, Index, Stamp, TextState};
 use crate::listing::{CloudState, Entry, cloud_state, list_dir};
+use crate::meaning::{self, Embedder, Stored, Vectors};
 use crate::meta::{self, DocMeta, PartialMeta, Storage};
 use crate::sidecar::{self, Sidecar};
 use crate::source::Source;
@@ -49,6 +54,9 @@ const MAX_DOWNLOAD_BYTES: u64 = 100 * 1024 * 1024;
 /// Kept pictures made per turn of the idle loop, so a new job waits at
 /// most a few renders.
 const PICTURE_BATCH: usize = 4;
+/// Texts embedded per turn of the idle loop (#114): a fraction of a
+/// second each, so a new job waits little.
+const MEANING_BATCH: usize = 4;
 
 // MARK: - Options
 
@@ -77,6 +85,9 @@ pub struct Options {
     /// Where to keep a picture of each PDF in a cloud folder while it's on
     /// this computer (#62), so it still has one once it's online-only.
     pub pictures: Option<Thumbnails>,
+    /// Makes vectors for search by meaning (#114) in idle time, while it's
+    /// [`Embedder::ready`].
+    pub meaning: Option<Arc<dyn Embedder>>,
 }
 
 // MARK: - Jobs and progress
@@ -106,6 +117,9 @@ pub enum Job {
         source: Source,
         rel_dir: String,
     },
+    /// Search by meaning was turned on or its model arrived (#114): work
+    /// through the texts without vectors.
+    Meaning,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -127,6 +141,10 @@ pub struct Progress {
     /// indexed (#62).
     pub picture_done: usize,
     pub picture_total: usize,
+    /// Texts with vectors for search by meaning, of all texts (#114); both
+    /// 0 when it's off or done.
+    pub meaning_done: usize,
+    pub meaning_total: usize,
 }
 
 #[derive(Clone)]
@@ -202,6 +220,11 @@ pub fn spawn_with(
                     thumbs: options.pictures,
                     ..Pictures::default()
                 },
+                meaning: MeaningWork {
+                    embedder: options.meaning,
+                    due: true,
+                    failed: HashSet::new(),
+                },
                 stop: stopping,
             };
             worker.run(rx);
@@ -223,6 +246,7 @@ struct Worker {
     mode: Mode,
     prepare_hidden: Option<PrepareHidden>,
     pictures: Pictures,
+    meaning: MeaningWork,
     /// Set by [`IndexerHandle::stop`].
     stop: Arc<AtomicBool>,
 }
@@ -234,6 +258,16 @@ struct Pictures {
     queue: VecDeque<PathBuf>,
     /// Queued or tried this session, so nothing is rendered twice.
     seen: HashSet<PathBuf>,
+}
+
+/// Vectors still to make for search by meaning (#114), in idle time.
+struct MeaningWork {
+    embedder: Option<Arc<dyn Embedder>>,
+    /// There may be texts without vectors (set by changes; cleared when
+    /// none are left).
+    due: bool,
+    /// Texts that couldn't be embedded this session, never tried again.
+    failed: HashSet<String>,
 }
 
 /// The queue of online-only documents to download and index.
@@ -281,9 +315,13 @@ impl Worker {
             } else if !self.downloads.paused.is_empty() {
                 self.unpause_queues();
             }
-            // Jobs come first; downloads and then pictures fill the idle
-            // time between them.
-            let first = if self.downloads.queue.is_empty() && self.pictures.queue.is_empty() {
+            // Jobs come first; downloads, then pictures, then vectors fill
+            // the idle time between them.
+            let meaning_due = self.meaning_due();
+            let first = if self.downloads.queue.is_empty()
+                && self.pictures.queue.is_empty()
+                && !meaning_due
+            {
                 match rx.recv() {
                     Ok(job) => job,
                     Err(_) => return,
@@ -292,10 +330,12 @@ impl Worker {
                 match rx.try_recv() {
                     Ok(job) => job,
                     Err(TryRecvError::Empty) => {
-                        if self.downloads.queue.is_empty() {
+                        if !self.downloads.queue.is_empty() {
+                            self.download_batch();
+                        } else if !self.pictures.queue.is_empty() {
                             self.picture_batch();
                         } else {
-                            self.download_batch();
+                            self.meaning_batch();
                         }
                         continue;
                     }
@@ -329,8 +369,14 @@ impl Worker {
                 download_total: self.progress.download_total,
                 picture_done: self.progress.picture_done,
                 picture_total: self.progress.picture_total,
+                meaning_done: self.progress.meaning_done,
+                meaning_total: self.progress.meaning_total,
                 ..Default::default()
             };
+            // Anything indexed may have new text to embed.
+            if self.dirty {
+                self.meaning.due = true;
+            }
             self.flush_changed();
             self.report(true);
         }
@@ -349,6 +395,10 @@ impl Worker {
                     self.sync(source, "", true)?;
                     self.queue_downloads(source)?;
                     self.queue_pictures(source)?;
+                }
+                // Vectors of texts no document has any more.
+                if !self.stopped() {
+                    self.index.prune_meaning(meaning::MODEL.id)?;
                 }
             }
             Job::SyncSource(source) => {
@@ -378,6 +428,10 @@ impl Worker {
                 self.index.remove_source(&id)?;
                 self.downloads.sources.remove(&id);
                 self.dirty = true;
+            }
+            Job::Meaning => {
+                self.meaning.due = true;
+                self.meaning.failed.clear();
             }
         }
         Ok(())
@@ -522,10 +576,13 @@ impl Worker {
             .and_then(|s| s.text.clone())
             .filter(|t| !t.trim().is_empty());
 
+        // Vectors another computer made (#114), from the catalog.
+        let mut shared: Option<Stored> = None;
         let (meta, storage, text_state, body) = if e.cloud == CloudState::CloudOnly {
             // Never read online-only files. Use the catalog if it's current.
             let entry = catalog::read(&source.root, &f.rel_path)?
                 .filter(|c| c.matches(e.size, e.modified_ms));
+            shared = entry.as_ref().and_then(|c| c.meaning.clone());
             online_only_details(entry, side.as_ref())
         } else {
             let record = meta::read_meta(&path)?;
@@ -547,6 +604,19 @@ impl Worker {
                     .filter(|t| !t.is_empty())
             {
                 (state, body, from_catalog) = (TextState::Catalog, Some(text), true);
+            }
+            // Vectors for this text another computer made, if this one
+            // has none yet.
+            if self.reads_catalog(source)
+                && let Some(input) = meaning::input(record.meta.title.as_deref(), body.as_deref())
+                && self
+                    .index
+                    .meaning_of(meaning::MODEL.id, &meaning::text_hash(&input))?
+                    .is_none()
+            {
+                shared = catalog::read(&source.root, &f.rel_path)?
+                    .filter(|c| c.matches(e.size, e.modified_ms))
+                    .and_then(|c| c.meaning);
             }
             if self.writes_catalog(source) && !from_catalog {
                 if always_catalog || body.is_some() || !record.meta.is_empty() {
@@ -575,6 +645,7 @@ impl Worker {
             (record.meta, record.storage, state, body)
         };
 
+        let title = meta.title.clone();
         self.index.upsert(
             &DocRow {
                 source_id: source.id.clone(),
@@ -591,7 +662,27 @@ impl Worker {
             },
             body.as_deref(),
         )?;
+        if let Some(stored) = shared {
+            self.adopt_vectors(title.as_deref(), body.as_deref(), &stored)?;
+        }
         self.dirty = true;
+        Ok(())
+    }
+
+    /// Keeps vectors from the catalog if they were made from this text.
+    fn adopt_vectors(
+        &self,
+        title: Option<&str>,
+        body: Option<&str>,
+        stored: &Stored,
+    ) -> Result<()> {
+        let Some(input) = meaning::input(title, body) else {
+            return Ok(());
+        };
+        let hash = meaning::text_hash(&input);
+        if let Some(v) = stored.vectors_for(meaning::MODEL.id, &hash) {
+            self.index.put_meaning(meaning::MODEL.id, &hash, &v)?;
+        }
         Ok(())
     }
 
@@ -842,6 +933,117 @@ impl Worker {
         self.report(self.pictures.queue.is_empty());
     }
 
+    // MARK: Search by meaning
+
+    fn meaning_due(&self) -> bool {
+        self.meaning.due
+            && self.mode == Mode::Library
+            && !self.stopped()
+            && self.meaning.embedder.as_ref().is_some_and(|e| e.ready())
+    }
+
+    /// Embeds a few texts without vectors (#114), and shares them through
+    /// the catalog of cloud sources.
+    fn meaning_batch(&mut self) {
+        let Some(embedder) = self.meaning.embedder.clone() else {
+            self.meaning.due = false;
+            return;
+        };
+        let model = embedder.model().to_string();
+        let wanted = match self
+            .index
+            .meaning_wanted(&model, MEANING_BATCH + self.meaning.failed.len())
+        {
+            Ok(w) => w,
+            Err(e) => {
+                eprintln!("rupert: search by meaning: {e}");
+                self.meaning.due = false;
+                return;
+            }
+        };
+        let wanted: Vec<_> = wanted
+            .into_iter()
+            .filter(|w| !self.meaning.failed.contains(&w.text_hash))
+            .take(MEANING_BATCH)
+            .collect();
+        if wanted.is_empty() {
+            self.meaning.due = false;
+            self.progress.meaning_done = 0;
+            self.progress.meaning_total = 0;
+            self.progress.current = None;
+            self.report(true);
+            return;
+        }
+        for w in wanted {
+            if self.stopped() {
+                break;
+            }
+            self.progress.current = Some(w.rel_path.clone());
+            let made = catch_unwind(AssertUnwindSafe(|| embedder.embed_document(&w.input)));
+            match made {
+                Ok(Ok(pieces)) if !pieces.is_empty() => {
+                    let vectors = Vectors::pack(&pieces);
+                    if let Err(e) = self.index.put_meaning(&model, &w.text_hash, &vectors) {
+                        eprintln!("rupert: search by meaning: {e}");
+                        self.meaning.due = false;
+                        return;
+                    }
+                    self.share_vectors(&model, &w.text_hash, &vectors);
+                }
+                Ok(Ok(_)) => {
+                    self.meaning.failed.insert(w.text_hash);
+                }
+                Ok(Err(e)) => {
+                    // The model itself failing (missing, damaged): stop
+                    // until it's turned on again.
+                    eprintln!("rupert: search by meaning: {e}");
+                    self.meaning.due = false;
+                    self.progress.current = None;
+                    self.report(true);
+                    return;
+                }
+                Err(_) => {
+                    eprintln!(
+                        "rupert: search by meaning crashed on {}; skipped",
+                        w.rel_path
+                    );
+                    self.meaning.failed.insert(w.text_hash);
+                }
+            }
+        }
+        if let Ok((done, total)) = self.index.meaning_progress(&model) {
+            (self.progress.meaning_done, self.progress.meaning_total) = (done, total);
+        }
+        self.dirty = true;
+        self.report(false);
+    }
+
+    /// Puts new vectors in the catalog entries of the cloud documents with
+    /// this text, unless another computer got there first.
+    fn share_vectors(&self, model: &str, hash: &str, vectors: &Vectors) {
+        let Ok(docs) = self.index.docs_with_text(hash) else {
+            return;
+        };
+        for (source_id, rel_path) in docs {
+            let Some(source) = self.downloads.sources.get(&source_id) else {
+                continue;
+            };
+            if !self.writes_catalog(source) {
+                continue;
+            }
+            let Ok(Some(mut entry)) = catalog::read(&source.root, &rel_path) else {
+                continue;
+            };
+            if entry.text_hash().as_deref() != Some(hash) || entry.vectors(model).is_some() {
+                continue;
+            }
+            entry.meaning = Some(Stored::new(model, hash, vectors));
+            if let Err(e) = catalog::write(&source.root, &entry) {
+                eprintln!("rupert: couldn't write catalog for {rel_path}: {e}");
+            }
+        }
+    }
+
     fn remove_file(&mut self, source: &Source, rel_path: &str) -> Result<()> {
         self.index.remove(&source.id, rel_path)?;
         if self.writes_catalog(source) {
@@ -1042,6 +1244,7 @@ fn coalesce(jobs: Vec<Job>) -> Vec<Job> {
             }
             Job::SyncSource(_) => last_full.is_some_and(|f| f > i),
             Job::RemoveSource(_) | Job::IndexFolder { .. } => false,
+            Job::Meaning => out.iter().any(|j| matches!(j, Job::Meaning)),
         };
         if !skip {
             out.push(job);
@@ -1088,6 +1291,11 @@ pub(crate) mod tests {
             mode: Mode::Library,
             prepare_hidden: None,
             pictures: Pictures::default(),
+            meaning: MeaningWork {
+                embedder: None,
+                due: true,
+                failed: HashSet::new(),
+            },
             stop: Arc::new(AtomicBool::new(false)),
         }
     }
@@ -1304,6 +1512,191 @@ pub(crate) mod tests {
         let mut b = worker(Index::open_in_memory().unwrap());
         b.index_file(&src, &found).unwrap();
         assert_eq!(search(&b, "tenant"), ["lease.md"]);
+    }
+
+    // MARK: Search by meaning
+
+    /// A stand-in for the model: words of a kind ("car", "Kfz", "motor")
+    /// point the same way, so texts about the same thing are close.
+    #[derive(Default)]
+    struct WordEmbedder {
+        calls: std::sync::atomic::AtomicUsize,
+    }
+
+    impl WordEmbedder {
+        fn vector(text: &str) -> Vec<f32> {
+            const KINDS: &[&[&str]] = &[
+                &["car", "auto", "kfz", "motor", "vehicle"],
+                &["insurance", "policy", "versicherung", "seguro", "premium"],
+                &["recipe", "cake", "flour", "oven"],
+            ];
+            let mut v = vec![0f32; meaning::DIMS];
+            for word in text
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|w| !w.is_empty())
+            {
+                let w = word.to_lowercase();
+                let slot = KINDS
+                    .iter()
+                    .position(|k| k.iter().any(|x| w.starts_with(x)))
+                    .unwrap_or_else(|| {
+                        3 + w.bytes().map(usize::from).sum::<usize>() % (meaning::DIMS - 3)
+                    });
+                v[slot] += 1.0;
+            }
+            let n = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-6);
+            v.into_iter().map(|x| x / n).collect()
+        }
+    }
+
+    impl Embedder for WordEmbedder {
+        fn model(&self) -> &str {
+            meaning::MODEL.id
+        }
+        fn ready(&self) -> bool {
+            true
+        }
+        fn embed_document(&self, input: &str) -> Result<Vec<Vec<f32>>> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            Ok(vec![Self::vector(input)])
+        }
+        fn embed_query(&self, query: &str) -> Result<Vec<f32>> {
+            Ok(Self::vector(query))
+        }
+    }
+
+    /// A library of unrelated notes, plus three about car insurance.
+    fn meaning_library(root: &Path) {
+        for i in 0..24 {
+            fs::write(
+                root.join(format!("note{i}.md")),
+                format!("Note {i} about item{i} and thing{} only", i * 7),
+            )
+            .unwrap();
+        }
+        fs::write(root.join("renewal.md"), "Car insurance renewal").unwrap();
+        fs::write(root.join("kfz.md"), "Kfz-Versicherung Beitragsrechnung").unwrap();
+        fs::write(root.join("pie.md"), "Recipe: apple cake, flour and oven").unwrap();
+    }
+
+    fn work_through_meaning(w: &mut Worker) {
+        for _ in 0..100 {
+            if !w.meaning_due() {
+                return;
+            }
+            w.meaning_batch();
+        }
+        panic!("vectors never finished");
+    }
+
+    fn related(w: &Worker, query: &str, exclude: &[&str]) -> Vec<String> {
+        let exclude = exclude
+            .iter()
+            .map(|p| ("src".to_string(), p.to_string()))
+            .collect();
+        w.index
+            .related(
+                &SearchQuery::default(),
+                meaning::MODEL.id,
+                &WordEmbedder::vector(query),
+                &exclude,
+                meaning::RELATED_LIMIT,
+            )
+            .unwrap()
+            .into_iter()
+            .map(|h| h.rel_path)
+            .collect()
+    }
+
+    #[test]
+    fn vectors_are_made_in_idle_time_and_find_related_documents() {
+        let dir = tempfile::tempdir().unwrap();
+        meaning_library(dir.path());
+        let embedder = Arc::new(WordEmbedder::default());
+        let mut w = worker(Index::open_in_memory().unwrap());
+        w.meaning.embedder = Some(embedder.clone());
+        w.handle(Job::SyncSource(source(dir.path(), Provider::Local)))
+            .unwrap();
+        work_through_meaning(&mut w);
+        assert_eq!(embedder.calls.load(Ordering::SeqCst), 27);
+        assert_eq!(
+            w.index.meaning_progress(meaning::MODEL.id).unwrap(),
+            (27, 27)
+        );
+        assert_eq!(w.progress.meaning_total, 0, "done: nothing shown");
+
+        // "motor policy" has no word in common with either document.
+        assert_eq!(search(&w, "motor policy"), Vec::<String>::new());
+        let mut found = related(&w, "motor policy", &[]);
+        found.sort();
+        assert_eq!(found, ["kfz.md", "renewal.md"]);
+        // What the words found already isn't repeated.
+        assert_eq!(related(&w, "car insurance", &["renewal.md"]), ["kfz.md"]);
+        // Nothing stands out: nothing is related.
+        assert_eq!(related(&w, "unrelated words", &[]), Vec::<String>::new());
+
+        // Changing a text makes new vectors for it alone.
+        fs::write(dir.path().join("pie.md"), "Recipe: plum cake").unwrap();
+        w.handle(Job::SyncSource(source(dir.path(), Provider::Local)))
+            .unwrap();
+        w.meaning.due = true;
+        work_through_meaning(&mut w);
+        assert_eq!(embedder.calls.load(Ordering::SeqCst), 28);
+        // The old text's vectors go with the next full pass.
+        w.handle(Job::SyncAll(vec![source(dir.path(), Provider::Local)]))
+            .unwrap();
+        assert_eq!(
+            w.index.meaning_progress(meaning::MODEL.id).unwrap(),
+            (27, 27)
+        );
+    }
+
+    #[test]
+    fn vectors_travel_through_the_catalog() {
+        let dir = tempfile::tempdir().unwrap();
+        meaning_library(dir.path());
+        let src = source(dir.path(), Provider::OneDrive);
+
+        // Computer A makes the vectors and shares them.
+        let mut a = worker(Index::open_in_memory().unwrap());
+        a.meaning.embedder = Some(Arc::new(WordEmbedder::default()));
+        a.handle(Job::SyncSource(src.clone())).unwrap();
+        work_through_meaning(&mut a);
+        let entry = catalog::read(dir.path(), "kfz.md").unwrap().unwrap();
+        assert!(entry.vectors(meaning::MODEL.id).is_some());
+
+        // Computer B, search by meaning on as well, needn't make any.
+        let embedder = Arc::new(WordEmbedder::default());
+        let mut b = worker(Index::open_in_memory().unwrap());
+        b.meaning.embedder = Some(embedder.clone());
+        b.handle(Job::SyncSource(src.clone())).unwrap();
+        assert_eq!(
+            b.index.meaning_progress(meaning::MODEL.id).unwrap(),
+            (27, 27)
+        );
+        work_through_meaning(&mut b);
+        assert_eq!(embedder.calls.load(Ordering::SeqCst), 0);
+        let mut found = related(&b, "motor policy", &[]);
+        found.sort();
+        assert_eq!(found, ["kfz.md", "renewal.md"]);
+
+        // Computer C has it off and rewrites an entry (a new tag): the
+        // vectors stay in the catalog.
+        let mut c = worker(Index::open_in_memory().unwrap());
+        let path = dir.path().join("kfz.md");
+        let mut entry = catalog::read(dir.path(), "kfz.md").unwrap().unwrap();
+        entry.meaning = None;
+        entry.meta.tags = vec!["car".into()];
+        catalog::write(dir.path(), &entry).unwrap();
+        c.handle(Job::SyncSource(src)).unwrap();
+        assert!(path.exists());
+        assert!(
+            catalog::read(dir.path(), "kfz.md")
+                .unwrap()
+                .unwrap()
+                .vectors(meaning::MODEL.id)
+                .is_some()
+        );
     }
 
     /// Writes a catalog entry with text for a PDF, as a machine with PDFium would.

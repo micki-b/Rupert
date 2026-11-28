@@ -26,6 +26,11 @@ pub(super) static MESSAGES: &[(&str, &str)] = &[
     ("unknown source", "Unbekannter Bibliotheksordner"),
     ("invalid path: {0}", "Ungültiger Pfad: {0}"),
     ("search index: {0}", "Suchindex: {0}"),
+    ("search by meaning: {0}", "Suche nach Bedeutung: {0}"),
+    (
+        "couldn't download the model: {0}",
+        "Modell konnte nicht geladen werden: {0}",
+    ),
     ("PDF problem: {0}", "Problem mit dem PDF: {0}"),
     ("stopped", "Gestoppt"),
     // MARK: - Documents and their details

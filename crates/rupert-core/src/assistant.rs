@@ -1173,6 +1173,9 @@ pub enum UiAction {
 pub struct LibraryTools<'a> {
     pub index: &'a Index,
     pub sources: &'a [Source],
+    /// Search by meaning (#114), when it's on: searches add documents
+    /// close in meaning to the words.
+    meaning: Option<&'a dyn crate::meaning::Embedder>,
     actions: RefCell<Vec<UiAction>>,
     /// Documents read this turn, and the last search that found something
     /// (for [`LibraryTools::take_suggestions`]).
@@ -1185,10 +1188,38 @@ impl<'a> LibraryTools<'a> {
         Self {
             index,
             sources,
+            meaning: None,
             actions: RefCell::new(Vec::new()),
             read: RefCell::new(Vec::new()),
             searched: RefCell::new(None),
         }
+    }
+
+    /// Searches also find documents close in meaning (#114), while the
+    /// embedder is ready.
+    pub fn with_meaning(mut self, embedder: &'a dyn crate::meaning::Embedder) -> Self {
+        self.meaning = Some(embedder).filter(|e| e.ready());
+        self
+    }
+
+    /// Documents close in meaning to `q`'s words that `hits` don't have.
+    fn related(&self, q: &SearchQuery, hits: &[crate::index::Hit]) -> Vec<crate::index::Hit> {
+        let Some(embedder) = self.meaning else {
+            return Vec::new();
+        };
+        if q.text.trim().is_empty() {
+            return Vec::new();
+        }
+        let Ok(vector) = embedder.embed_query(&q.text) else {
+            return Vec::new();
+        };
+        let exclude = hits
+            .iter()
+            .map(|h| (h.source_id.clone(), h.rel_path.clone()))
+            .collect();
+        self.index
+            .related(q, embedder.model(), &vector, &exclude, 5)
+            .unwrap_or_default()
     }
 
     /// The UI requests made during the conversation turn.
@@ -1482,18 +1513,43 @@ impl<'a> LibraryTools<'a> {
                         favorites_only: q.favorites_only,
                     });
                 }
-                let results = json!(hits.iter().map(|h| json!({
-                    "source": self.source_name(&h.source_id),
-                    "path": h.rel_path,
-                    "title": h.title,
-                    "date": h.document_date,
-                    "tags": h.tags,
-                    "favorite": h.favorite,
-                    "from": h.sender,
-                    "amount": Self::money(&h.amount, &h.currency),
-                    "due": h.due_date,
-                    "snippet": h.snippet.as_deref().map(|s| s.replace(['\u{E000}', '\u{E001}'], "")),
-                })).collect::<Vec<_>>());
+                let describe = |h: &crate::index::Hit| {
+                    json!({
+                        "source": self.source_name(&h.source_id),
+                        "path": h.rel_path,
+                        "title": h.title,
+                        "date": h.document_date,
+                        "tags": h.tags,
+                        "favorite": h.favorite,
+                        "from": h.sender,
+                        "amount": Self::money(&h.amount, &h.currency),
+                        "due": h.due_date,
+                        "snippet": h.snippet.as_deref().map(|s| s.replace(['\u{E000}', '\u{E001}'], "")),
+                    })
+                };
+                let results = json!(hits.iter().map(describe).collect::<Vec<_>>());
+                // Close in meaning to the question's own words (#114), in
+                // whatever words or language they're written.
+                let related = self.related(&asked, &hits);
+                if !related.is_empty() {
+                    let note = if hits.is_empty() {
+                        format!(
+                            "Nothing has the words «{}», but these documents are close in \
+                             meaning. Read the one that fits with read_document, then answer \
+                             from it.",
+                            asked.text.trim()
+                        )
+                    } else {
+                        "results have the words; related are close in meaning without them. \
+                         To say what a document says, read it with read_document first."
+                            .into()
+                    };
+                    return Ok(json!({
+                        "results": results,
+                        "related": related.iter().map(describe).collect::<Vec<_>>(),
+                        "note": note,
+                    }));
+                }
                 // Small models search once with every word of the question
                 // (a month, words in another language) and give up, or
                 // answer from the snippets (#57): the result says what
@@ -2211,6 +2267,95 @@ mod tests {
             bookmark: None,
         }];
         (dir, idx, sources)
+    }
+
+    /// A stand-in for the meaning model: car and insurance words point
+    /// one way, everything else elsewhere.
+    struct KindsEmbedder;
+
+    impl KindsEmbedder {
+        fn vector(text: &str) -> Vec<f32> {
+            let mut v = vec![0f32; crate::meaning::DIMS];
+            for w in text
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|w| !w.is_empty())
+            {
+                let w = w.to_lowercase();
+                let slot = if ["kfz", "motor", "car", "versicherung", "policy"]
+                    .iter()
+                    .any(|k| w.starts_with(k))
+                {
+                    0
+                } else {
+                    1 + w.bytes().map(usize::from).sum::<usize>() % (crate::meaning::DIMS - 1)
+                };
+                v[slot] += 1.0;
+            }
+            let n = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-6);
+            v.into_iter().map(|x| x / n).collect()
+        }
+    }
+
+    impl crate::meaning::Embedder for KindsEmbedder {
+        fn model(&self) -> &str {
+            crate::meaning::MODEL.id
+        }
+        fn ready(&self) -> bool {
+            true
+        }
+        fn embed_document(&self, input: &str) -> crate::error::Result<Vec<Vec<f32>>> {
+            Ok(vec![Self::vector(input)])
+        }
+        fn embed_query(&self, query: &str) -> crate::error::Result<Vec<f32>> {
+            Ok(Self::vector(query))
+        }
+    }
+
+    #[test]
+    fn search_adds_documents_close_in_meaning() {
+        let (_dir, idx, sources) = library();
+        let mut texts: Vec<(String, String)> = (0..24)
+            .map(|i| (format!("notes/{i}.md"), format!("Note {i} about item{i}")))
+            .collect();
+        texts.push(("car/kfz.pdf".into(), "Kfz-Versicherung Beitrag".into()));
+        for (path, text) in &texts {
+            let row = DocRow {
+                source_id: "s1".into(),
+                rel_path: path.clone(),
+                name: path.rsplit('/').next().unwrap().into(),
+                kind: FileKind::Pdf,
+                size: 10,
+                modified_ms: Some(1),
+                cloud: CloudState::Local,
+                meta: DocMeta::default(),
+                storage: Storage::Embedded,
+                text_state: TextState::Extracted,
+                sidecar_ms: None,
+            };
+            idx.upsert(&row, Some(text)).unwrap();
+        }
+        for w in idx.meaning_wanted(crate::meaning::MODEL.id, 100).unwrap() {
+            let v = crate::meaning::Vectors::pack(&[KindsEmbedder::vector(&w.input)]);
+            idx.put_meaning(crate::meaning::MODEL.id, &w.text_hash, &v)
+                .unwrap();
+        }
+        let embedder = KindsEmbedder;
+        let tools = LibraryTools::new(&idx, &sources).with_meaning(&embedder);
+        let found: Value = serde_json::from_str(
+            &tools.call("search_documents", &json!({"query": "motor policy"})),
+        )
+        .unwrap();
+        assert_eq!(found["results"], json!([]));
+        assert_eq!(found["related"][0]["path"], "car/kfz.pdf");
+        assert!(found["note"].as_str().unwrap().contains("close in meaning"));
+
+        // Without it, as before.
+        let plain = LibraryTools::new(&idx, &sources);
+        let found: Value = serde_json::from_str(
+            &plain.call("search_documents", &json!({"query": "motor policy"})),
+        )
+        .unwrap();
+        assert!(found.get("related").is_none());
     }
 
     #[test]

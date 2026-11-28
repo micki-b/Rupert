@@ -439,6 +439,21 @@
   <p>
     In the results, <b>Show in Rupert</b> (in the details) takes you to the document's folder.
   </p>
+  <h3 id="meaning">Search by meaning</h3>
+  <p>
+    Turn on <b>Settings ▸ Search ▸ Also find documents close in meaning</b> (or answer the offer under your first
+    search results), and searches also find documents that say the same thing in other words or another language:
+    <kbd>Kfz-Versicherung</kbd> and <kbd>seguro del auto</kbd> find your car insurance. They're listed under the
+    word matches, as <b>Related</b>, and the filters below the search field apply to them too. Ask Rupert's searches
+    find them as well.
+  </p>
+  <p>
+    For this, Rupert downloads a small model once (IBM's Granite Embedding, about 210 MB, from Hugging Face) and runs it
+    on this computer: your documents never leave it. It then goes through your documents in idle time, as the status
+    line shows (<b>Stop</b> pauses it); after that, only new and changed documents take a moment. In cloud folders the
+    result is kept with the folder's catalog, so your other computers needn't do it again. Documents without text
+    (photos, scans not yet recognized) are found by their names and details only.
+  </p>
   <h3>Tags</h3>
   <p>
     Switch the sidebar to <b>Tags</b>. With nothing typed it shows your most-used tags; type to narrow the list, or

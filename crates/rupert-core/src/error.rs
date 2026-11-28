@@ -36,6 +36,11 @@ pub enum Error {
     #[error("{}", trf("search index: {0}", &[&.0]))]
     Index(String),
 
+    /// Search by meaning (#114): the model couldn't be downloaded, loaded
+    /// or run.
+    #[error("{}", trf("search by meaning: {0}", &[&.0]))]
+    Meaning(String),
+
     /// The PDF couldn't be parsed or the update didn't verify.
     #[error("{}", trf("PDF problem: {0}", &[&.0]))]
     Pdf(String),

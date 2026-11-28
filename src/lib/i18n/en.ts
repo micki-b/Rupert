@@ -603,6 +603,16 @@ const en = {
     clear: "Clear",
     chooseInbox: "Choose the inbox folder",
     inboxOutside: "The inbox has to be inside one of Rupert's sources, so filed documents stay in your library.",
+    searchTab: "Search",
+    meaningTitle: "Search by meaning",
+    meaningSearch: "Also find documents close in meaning",
+    meaningNote:
+      "Finds documents that say the same thing in other words or another language: “car insurance” also finds “Kfz-Versicherung”. They're listed under the word matches, as Related, and Ask Rupert finds them too.",
+    meaningModel: (size: string) =>
+      `The model (IBM Granite Embedding, ${size}) is downloaded once from Hugging Face and runs on this computer. Your documents never leave it.`,
+    meaningDownloading: (done: string, total: string) => `Downloading the model: ${done} of ${total}…`,
+    meaningRetry: "Try again",
+    meaningReady: "Ready. Rupert goes through your documents in idle time; the status line shows how far it is.",
     textRecognition: "Text recognition",
     recognize: "Recognize the text in scans",
     noEngine: "No OCR engine found. Install Tesseract to enable this.",
@@ -899,6 +909,14 @@ const en = {
       `Downloading online-only documents for their text and pictures: ${num(done)} of ${num(total)}…`,
     keepingPictures: (done: number, total: number) =>
       `Keeping pictures of documents in cloud folders: ${num(done)} of ${num(total)}…`,
+    meaningProgress: (done: number, total: number) =>
+      `Getting documents ready for search by meaning: ${num(done)} of ${num(total)}…`,
+    related: "Related",
+    relatedTip: "Close in meaning to your search, without its words",
+    meaningOffer:
+      "Also find documents by meaning? Rupert would find documents that say the same thing in other words or another language. It downloads a model once (about 210 MB) that runs on this computer: your documents never leave it.",
+    meaningOfferOn: "Turn on",
+    meaningOfferNo: "No thanks",
     documents: (n: number) => `${num(n)} ${plural(n, "document", "documents")}`,
     searchable: (n: number) => `${num(n)} searchable by content`,
     onlineOnlyCount: (n: number) => `${num(n)} online-only (name and details only)`,
@@ -941,6 +959,7 @@ const en = {
     dismiss: "Dismiss",
     searching: "Searching…",
     noMatches: "No matching documents.",
+    noWordMatches: "No documents with these words.",
     hits: (n: number, more: boolean) => `${num(n)}${more ? "+" : ""} ${plural(n, "document", "documents")}`,
     folderPath: "Folder path",
     unfavoriteFolder: "Remove this folder from Favorites",

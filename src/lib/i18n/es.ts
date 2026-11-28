@@ -612,6 +612,16 @@ const es: Messages = {
     chooseInbox: "Elegí la carpeta de la bandeja de entrada",
     inboxOutside:
       "La bandeja de entrada tiene que estar dentro de una de las carpetas de Rupert, así los documentos archivados quedan en tu biblioteca.",
+    searchTab: "Búsqueda",
+    meaningTitle: "Búsqueda por significado",
+    meaningSearch: "Encontrar también documentos de significado parecido",
+    meaningNote:
+      "Encuentra documentos que dicen lo mismo con otras palabras o en otro idioma: «seguro del auto» también encuentra «Kfz-Versicherung». Aparecen debajo de los que tienen las palabras, como Relacionados, y Preguntale a Rupert también los encuentra.",
+    meaningModel: (size: string) =>
+      `El modelo (IBM Granite Embedding, ${size}) se descarga una sola vez de Hugging Face y funciona en esta computadora. Tus documentos nunca salen de ella.`,
+    meaningDownloading: (done: string, total: string) => `Descargando el modelo: ${done} de ${total}…`,
+    meaningRetry: "Reintentar",
+    meaningReady: "Listo. Rupert recorre tus documentos cuando está libre; la línea de estado muestra cuánto le falta.",
     textRecognition: "Reconocimiento de texto",
     recognize: "Reconocer el texto de los escaneos",
     noEngine: "No se encontró ningún motor de reconocimiento de texto. Instalá Tesseract para activarlo.",
@@ -910,6 +920,14 @@ const es: Messages = {
       `Descargando documentos solo en línea para su texto e imagen: ${num(done)} de ${num(total)}…`,
     keepingPictures: (done: number, total: number) =>
       `Guardando imágenes de documentos en carpetas en la nube: ${num(done)} de ${num(total)}…`,
+    meaningProgress: (done: number, total: number) =>
+      `Preparando los documentos para la búsqueda por significado: ${num(done)} de ${num(total)}…`,
+    related: "Relacionados",
+    relatedTip: "Cercanos en significado a tu búsqueda, sin sus palabras",
+    meaningOffer:
+      "¿Buscar también por significado? Rupert encontraría documentos que dicen lo mismo con otras palabras o en otro idioma. Descarga una sola vez un modelo (unos 210 MB) que funciona en esta computadora: tus documentos nunca salen de ella.",
+    meaningOfferOn: "Activar",
+    meaningOfferNo: "No, gracias",
     documents: (n: number) => docs(n),
     searchable: (n: number) => `${num(n)} con búsqueda por contenido`,
     onlineOnlyCount: (n: number) => `${num(n)} solo en línea (solo nombre y detalles)`,
@@ -952,6 +970,7 @@ const es: Messages = {
     dismiss: "Cerrar",
     searching: "Buscando…",
     noMatches: "Ningún documento coincide.",
+    noWordMatches: "Ningún documento tiene estas palabras.",
     hits: (n: number, more: boolean) =>
       `${num(n)}${more ? "+" : ""} ${plural(n, "documento", "documentos")}`,
     folderPath: "Ruta de la carpeta",
