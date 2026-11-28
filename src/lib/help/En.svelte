@@ -448,7 +448,7 @@
     find them as well.
   </p>
   <p>
-    For this, Rupert downloads a small model once (IBM's Granite Embedding, about 220 MB, from Hugging Face) and runs it
+    For this, Rupert downloads a small model once (IBM's Granite Embedding, about 210 MB, from Hugging Face) and runs it
     on this computer: your documents never leave it. It then goes through your documents in idle time, as the status
     line shows (<b>Stop</b> pauses it); after that, only new and changed documents take a moment. In cloud folders the
     result is kept with the folder's catalog, so your other computers needn't do it again. Documents without text

@@ -34,7 +34,7 @@
       {m.settings.meaningSearch}
     </label>
     <p class="note">{m.settings.meaningNote}</p>
-    <p class="note">{m.settings.meaningModel(formatSize(status?.size ?? 220_000_000))}</p>
+    <p class="note">{m.settings.meaningModel(formatSize(status?.size ?? 220_192_456))}</p>
     {#if settings.meaningSearch && status}
       {#if status.downloading}
         <div class="download">
@@ -62,6 +62,7 @@
   progress {
     flex: 1;
     min-width: 0;
+    accent-color: var(--accent);
   }
   .error-note {
     color: var(--danger);

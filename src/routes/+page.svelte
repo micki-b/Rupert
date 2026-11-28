@@ -2481,7 +2481,7 @@
     {#if searching}
       <div class="results-head">
         <p class="result-count muted">
-          {#if !searchedOnce}{m.main.searching}{:else if hits.length === 0}{m.main.noMatches}{:else}{m.main.hits(hits.length, hits.length >= 300)}{/if}
+          {#if !searchedOnce}{m.main.searching}{:else if hits.length === 0}{related.length ? m.main.noWordMatches : m.main.noMatches}{:else}{m.main.hits(hits.length, hits.length >= 300)}{/if}
           {#if searchedOnce && hits.length && searchTotals.length}
             <span class="totals" title={m.several.totalTip}>· {m.several.total}: {formatTotals(searchTotals)}</span>
           {/if}

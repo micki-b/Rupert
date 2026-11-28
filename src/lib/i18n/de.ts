@@ -928,7 +928,7 @@ const de: Messages = {
     related: "Verwandt",
     relatedTip: "Inhaltlich nah an Ihrer Suche, ohne deren Wörter",
     meaningOffer:
-      "Auch nach Bedeutung suchen? Rupert fände dann Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen. Dafür lädt er einmalig ein Modell (etwa 220 MB), das auf diesem Computer läuft: Ihre Dokumente verlassen ihn nie.",
+      "Auch nach Bedeutung suchen? Rupert fände dann Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen. Dafür lädt er einmalig ein Modell (etwa 210 MB), das auf diesem Computer läuft: Ihre Dokumente verlassen ihn nie.",
     meaningOfferOn: "Einschalten",
     meaningOfferNo: "Nein, danke",
     documents: (n: number) => docs(n),
@@ -973,6 +973,7 @@ const de: Messages = {
     dismiss: "Ausblenden",
     searching: "Wird gesucht …",
     noMatches: "Keine passenden Dokumente.",
+    noWordMatches: "Kein Dokument enthält diese Wörter.",
     hits: (n: number, more: boolean) => `${num(n)}${more ? "+" : ""} ${plural(n, "Dokument", "Dokumente")}`,
     folderPath: "Ordnerpfad",
     unfavoriteFolder: "Diesen Ordner aus den Favoriten entfernen",

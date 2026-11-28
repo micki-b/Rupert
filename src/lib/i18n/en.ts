@@ -914,7 +914,7 @@ const en = {
     related: "Related",
     relatedTip: "Close in meaning to your search, without its words",
     meaningOffer:
-      "Also find documents by meaning? Rupert would find documents that say the same thing in other words or another language. It downloads a model once (about 220 MB) that runs on this computer: your documents never leave it.",
+      "Also find documents by meaning? Rupert would find documents that say the same thing in other words or another language. It downloads a model once (about 210 MB) that runs on this computer: your documents never leave it.",
     meaningOfferOn: "Turn on",
     meaningOfferNo: "No thanks",
     documents: (n: number) => `${num(n)} ${plural(n, "document", "documents")}`,
@@ -959,6 +959,7 @@ const en = {
     dismiss: "Dismiss",
     searching: "Searching…",
     noMatches: "No matching documents.",
+    noWordMatches: "No documents with these words.",
     hits: (n: number, more: boolean) => `${num(n)}${more ? "+" : ""} ${plural(n, "document", "documents")}`,
     folderPath: "Folder path",
     unfavoriteFolder: "Remove this folder from Favorites",

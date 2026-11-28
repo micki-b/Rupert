@@ -479,7 +479,7 @@
     Preguntale a Rupert también los encuentran.
   </p>
   <p>
-    Para esto, Rupert descarga una sola vez un modelo pequeño (Granite Embedding de IBM, unos 220 MB, de Hugging Face) y
+    Para esto, Rupert descarga una sola vez un modelo pequeño (Granite Embedding de IBM, unos 210 MB, de Hugging Face) y
     lo usa en esta computadora: tus documentos nunca salen de ella. Después recorre tus documentos cuando está libre,
     como muestra la línea de estado (<b>Detener</b> lo pausa); a partir de ahí, solo los documentos nuevos o cambiados
     llevan un momento. En las carpetas en la nube el resultado se guarda con el catálogo de la carpeta, así tus otras

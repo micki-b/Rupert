@@ -925,7 +925,7 @@ const es: Messages = {
     related: "Relacionados",
     relatedTip: "Cercanos en significado a tu búsqueda, sin sus palabras",
     meaningOffer:
-      "¿Buscar también por significado? Rupert encontraría documentos que dicen lo mismo con otras palabras o en otro idioma. Descarga una sola vez un modelo (unos 220 MB) que funciona en esta computadora: tus documentos nunca salen de ella.",
+      "¿Buscar también por significado? Rupert encontraría documentos que dicen lo mismo con otras palabras o en otro idioma. Descarga una sola vez un modelo (unos 210 MB) que funciona en esta computadora: tus documentos nunca salen de ella.",
     meaningOfferOn: "Activar",
     meaningOfferNo: "No, gracias",
     documents: (n: number) => docs(n),
@@ -970,6 +970,7 @@ const es: Messages = {
     dismiss: "Cerrar",
     searching: "Buscando…",
     noMatches: "Ningún documento coincide.",
+    noWordMatches: "Ningún documento tiene estas palabras.",
     hits: (n: number, more: boolean) =>
       `${num(n)}${more ? "+" : ""} ${plural(n, "documento", "documentos")}`,
     folderPath: "Ruta de la carpeta",

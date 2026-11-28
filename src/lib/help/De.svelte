@@ -489,7 +489,7 @@
     sie.
   </p>
   <p>
-    Dafür lädt Rupert einmalig ein kleines Modell (IBMs Granite Embedding, etwa 220 MB, von Hugging Face) und führt es
+    Dafür lädt Rupert einmalig ein kleines Modell (IBMs Granite Embedding, etwa 210 MB, von Hugging Face) und führt es
     auf diesem Computer aus: Ihre Dokumente verlassen ihn nie. Danach geht er Ihre Dokumente durch, wenn gerade nichts
     anderes zu tun ist, wie die Statuszeile zeigt (<b>Anhalten</b> unterbricht das); später brauchen nur neue und
     geänderte Dokumente einen Moment. In Cloud-Ordnern wird das Ergebnis mit dem Katalog des Ordners aufbewahrt, sodass
