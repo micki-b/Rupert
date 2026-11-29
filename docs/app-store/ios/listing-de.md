@@ -57,14 +57,15 @@ Rupert ist kostenlos und quelloffen.
 
 `scanner,dokumente,pdf,suche,ocr,belege,rechnungen,papierlos,onedrive,icloud,archiv,ki,assistent`
 
-## What's new in 0.11.0 [4000]
+## What's new in 0.11.1 [4000]
 
-„Demnächst fällig“ und gespeicherte Suchen auf Ihrem iPhone.
+Suche nach Bedeutung, „Demnächst fällig“ und gespeicherte Suchen auf Ihrem iPhone.
+
+• Suche nach Bedeutung: Suchen finden auch Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen, unter den Wort-Treffern als „Verwandt“. Schalten Sie sie in den Einstellungen ein oder über das Angebot unter den Suchergebnissen. Das iPhone lädt einmal ein Modell (210 MB, im WLAN, außer Sie erlauben Mobilfunk) und führt es auf dem iPhone aus: Ihre Dokumente und Suchen verlassen es nie. Es nutzt, was Rupert auf Ihrem Computer vorbereitet hat; schalten Sie sie also auch dort ein. „Rupert fragen“ findet ebenfalls verwandte Dokumente.
 
 • „Demnächst fällig“ in der Bibliothek listet fällige Dokumente, überfällige zuerst, mit Absender und Betrag.
 • Ihre gespeicherten Suchen öffnen sich mit allen Filtern, auch aus „Rupert fragen“.
 • Die Bibliothek ist wie die Seitenleiste auf Ihrem Computer geordnet: Eingang, „Demnächst fällig“ und Favoriten, dann gespeicherte Suchen und Ordner.
-• Auf dem Stand von Rupert 0.11.0 auf Ihrem Computer, wo Suchen jetzt auch Dokumente nach Bedeutung finden, mit anderen Worten oder in einer anderen Sprache.
 
 ## What's new in 0.10.2 [4000]
 
