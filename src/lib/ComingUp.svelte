@@ -17,6 +17,7 @@
     oncounts,
     focus = null,
     onfocused,
+    only = null,
   }: {
     /** Changes when the index does: the list is read again. */
     tick: number;
@@ -28,6 +29,9 @@
     /** A document to select once listed (a notification was clicked). */
     focus?: string | null;
     onfocused?: () => void;
+    /** What the search bar finds ("source\npath"): only these are listed
+     * (null: everything). */
+    only?: Set<string> | null;
   } = $props();
 
   const SHOW_KEY = "rupert.comingUpShow";
@@ -116,8 +120,10 @@
   }
 
   const ORDER: ReminderGroup[] = ["overdue", "week", "month", "later", "done"];
+  /** The items the search bar leaves. */
+  const shown = $derived(only ? items.filter((i) => only.has(key(i))) : items);
   const groups = $derived(
-    ORDER.map((g) => ({ g, items: items.filter((i) => i.group === g) })).filter((x) => x.items.length),
+    ORDER.map((g) => ({ g, items: shown.filter((i) => i.group === g) })).filter((x) => x.items.length),
   );
 
   function groupName(g: ReminderGroup): string {
@@ -184,7 +190,9 @@
 
   {#if error}<p class="error">{error}</p>{/if}
 
-  {#if loaded && !items.length}
+  {#if loaded && items.length && !shown.length}
+    <p class="empty">{m.reminders.noneMatch}</p>
+  {:else if loaded && !items.length}
     <p class="empty">
       {show === "done" ? m.reminders.nothingDone : show === "all" ? m.reminders.nothingAll : m.reminders.nothing}
     </p>

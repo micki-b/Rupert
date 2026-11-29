@@ -401,7 +401,9 @@
   <p>
     <b>Estado de la biblioteca</b>, en la barra lateral (o con un clic en los números de la barra de estado), muestra
     lo que se puede mejorar en tu biblioteca, con cómo arreglar cada cosa. <b>Mostrar</b> lista los documentos de una
-    fila; elegí uno para ver sus detalles a la derecha. <b>Mostrar para</b> lo limita a una fuente.
+    fila; elegí uno para ver sus detalles a la derecha. <b>Mostrar para</b> lo limita a una fuente. Mientras está
+    abierto, el campo de búsqueda busca ahí: cada fila cuenta los documentos que coinciden («3 de 41»), y
+    <b>Mostrar</b> y los arreglos se aplican solo a esos.
   </p>
   <ul>
     <li>
@@ -577,7 +579,8 @@
     (cambiá los dos en <b>Configuración ▸ Avisos</b>). Primero van los vencidos, después los próximos 7 días, los
     próximos 30 días y los que vienen más adelante. El número al lado cuenta lo vencido o lo que vence en los próximos
     7 días, y se pone rojo cuando hay algo vencido. <b>Mostrar</b> cambia a todo lo que tiene fecha, o a los documentos
-    resueltos.
+    resueltos. Mientras Próximos vencimientos está abierto, el campo de búsqueda busca ahí: lo que escribas (y los
+    filtros de abajo) acota la lista, por título, remitente y texto. <kbd>Esc</kbd> vuelve a mostrar la lista entera.
   </p>
   <p>
     <b>Resuelto</b> (pagado, renovado o resuelto) saca un documento de la lista; sigue en su carpeta. <b>⋯</b> tiene

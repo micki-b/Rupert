@@ -702,6 +702,8 @@ export const api = {
   search: (query: SearchArgs) => invoke<Hit[]>("search", { query }),
   /** Every match's amount added up per currency (#108), not just the 300 shown. */
   searchTotals: (query: SearchArgs) => invoke<Total[]>("search_totals", { query }),
+  /** Every document a search finds, as keys: Coming up and Library health narrow to these. */
+  searchKeys: (query: SearchArgs) => invoke<DocPlace[]>("search_keys", { query }),
   /** Documents close in meaning to a search that its words didn't find (#114); empty while that's off. */
   searchRelated: (query: SearchArgs, shown: { sourceId: string; relPath: string }[]) =>
     invoke<Hit[]>("search_related", { query, shown }),

@@ -373,7 +373,8 @@
   <p>
     <b>Library health</b> in the sidebar (or a click on the counts in the status line) shows what could be better in
     your library, with the fix for each. <b>Show</b> lists a row's documents; select one to see its details on the
-    right. <b>Show for</b> narrows it to one source.
+    right. <b>Show for</b> narrows it to one source. While it's open, the search field searches it: each row counts
+    the matching documents (“3 of 41”), and <b>Show</b> and the fixes work on those only.
   </p>
   <ul>
     <li>
@@ -531,7 +532,8 @@
     a week ahead, passports, contracts and warranties three months ahead (change both in <b>Settings ▸ Reminders</b>).
     Overdue ones come first, then the next 7 days, the next 30 days and later ones. The number beside it counts what
     is overdue or due within 7 days, and turns red when something is overdue. <b>Show</b> switches to everything with a
-    date, or to the documents marked done.
+    date, or to the documents marked done. While Coming up is open, the search field searches it: what you type (and
+    the filters below it) narrows the list, by title, sender and text alike. <kbd>Esc</kbd> brings the whole list back.
   </p>
   <p>
     <b>Done</b> (paid, renewed or dealt with) takes a document off the list; it stays in its folder. <b>⋯</b> has

@@ -931,7 +931,10 @@ fn run_test_script(app: &AppHandle) {
 #[tauri::command]
 fn test_log(message: String) {
     if cfg!(debug_assertions) {
-        eprintln!("rupert-test: {message}");
+        // Not `eprintln!`: it aborts the app when stderr has gone away (the
+        // terminal running the dev build was closed).
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "rupert-test: {message}");
     }
 }
 
@@ -1186,6 +1189,32 @@ async fn search_totals(
 ) -> CmdResult<Vec<rupert_core::index::Total>> {
     let q = query.query(0);
     state.index.lock().unwrap().totals(&q).map_err(err)
+}
+
+/// Every document a search finds (not only the 300 shown), as source and
+/// path: Coming up and Library health show only theirs while something is
+/// typed in the search field there.
+#[tauri::command]
+async fn search_keys(
+    query: SearchArgs,
+    state: State<'_, AppState>,
+) -> CmdResult<Vec<meaning::DocKey>> {
+    let q = SearchQuery {
+        skip_excerpts: true,
+        ..query.query(1_000_000)
+    };
+    Ok(state
+        .index
+        .lock()
+        .unwrap()
+        .search(&q)
+        .map_err(err)?
+        .into_iter()
+        .map(|h| meaning::DocKey {
+            source_id: h.source_id,
+            rel_path: h.rel_path,
+        })
+        .collect())
 }
 
 /// Senders for the From filter (#108), matching `filter`.
@@ -2130,6 +2159,7 @@ pub fn run() {
             set_undo_label,
             set_preview_menu,
             search_totals,
+            search_keys,
             list_senders,
             inbox_kept_downloaded,
             keep_inbox_downloaded,

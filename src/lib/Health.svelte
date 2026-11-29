@@ -2,7 +2,7 @@
   // Library health (#113): what could be better in the library, row by
   // row, each with its fix. "Show" lists a row's documents here; selecting
   // one shows its details on the right, as in a folder.
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { ask } from "@tauri-apps/plugin-dialog";
   import { api, onHealthProgress, type DocPlace, type HealthCounts, type HealthRow, type Hit, type Source } from "#lib/api.ts";
   import { formatDay } from "#lib/format.ts";
@@ -20,6 +20,7 @@
     onrename,
     onindex,
     oncounts,
+    only = null,
   }: {
     sources: Source[];
     os: string | undefined;
@@ -35,7 +36,14 @@
     onindex: (sourceId: string) => void;
     /** How many rows have something to fix (the sidebar's badge). */
     oncounts?: (rows: number) => void;
+    /** What the search bar finds ("source\npath"): rows count, show and fix
+     * only these (null: everything). */
+    only?: Set<string> | null;
   } = $props();
+
+  const keyOf = (h: Hit) => h.sourceId + "\n" + h.relPath;
+  /** The documents the search bar leaves. */
+  const mine = (hits: Hit[]) => (only ? hits.filter((h) => only.has(keyOf(h))) : hits);
 
   type RowId = HealthRow | "duplicates";
   let sourceId = $state<string | null>(null);
@@ -83,18 +91,49 @@
       count: dupGroups === null ? "" : m.health.inGroups(dupDocs, dupGroups),
       action: m.common.ellipsis(dupGroups === null ? m.health.lookForDuplicates : m.health.reviewDuplicates),
     },
-    { id: "noText", icon: "T", title: m.health.noText, detail: m.health.noTextDetail, count: n(counts?.noText), action: m.common.ellipsis(m.health.recognize) },
-    { id: "onlineUnknown", icon: "☁", title: m.health.onlineUnknown, detail: m.health.onlineUnknownDetail, count: n(counts?.onlineUnknown), action: m.common.ellipsis(m.health.download) },
-    { id: "noDate", icon: "◷", title: m.health.noDate, detail: m.health.noDateDetail, count: n(counts?.noDate), action: m.common.ellipsis(m.health.suggest) },
-    { id: "noTags", icon: "#", title: m.health.noTags, detail: m.health.noTagsDetail, count: n(counts?.noTags), action: m.common.ellipsis(m.health.suggest) },
-    { id: "scannerNames", icon: "✎", title: m.health.scannerNames, detail: m.health.scannerNamesDetail, count: n(counts?.scannerNames), action: m.common.ellipsis(m.renameDocs.menu.replace(/…$/, "")) },
-    { id: "unreadable", icon: "!", title: m.health.unreadable, detail: m.health.unreadableDetail, count: n(counts?.unreadable), action: m.health.showList },
+    { id: "noText", icon: "T", title: m.health.noText, detail: m.health.noTextDetail, count: cnt("noText"), action: m.common.ellipsis(m.health.recognize) },
+    { id: "onlineUnknown", icon: "☁", title: m.health.onlineUnknown, detail: m.health.onlineUnknownDetail, count: cnt("onlineUnknown"), action: m.common.ellipsis(m.health.download) },
+    { id: "noDate", icon: "◷", title: m.health.noDate, detail: m.health.noDateDetail, count: cnt("noDate"), action: m.common.ellipsis(m.health.suggest) },
+    { id: "noTags", icon: "#", title: m.health.noTags, detail: m.health.noTagsDetail, count: cnt("noTags"), action: m.common.ellipsis(m.health.suggest) },
+    { id: "scannerNames", icon: "✎", title: m.health.scannerNames, detail: m.health.scannerNamesDetail, count: cnt("scannerNames"), action: m.common.ellipsis(m.renameDocs.menu.replace(/…$/, "")) },
+    { id: "unreadable", icon: "!", title: m.health.unreadable, detail: m.health.unreadableDetail, count: cnt("unreadable"), action: m.health.showList },
   ]);
 
   function n(x: number | undefined): string {
     return x === undefined ? "…" : num(x);
   }
-  const zero = (id: RowId) => (id === "duplicates" ? dupGroups === 0 : counts !== null && counts[id] === 0);
+  /** A row's count; while searching, the matching ones of all. */
+  function cnt(id: HealthRow): string {
+    if (!only) return n(counts?.[id]);
+    if (!matched || !counts) return "…";
+    return m.health.matchingOf(matched[id] ?? 0, counts[id]);
+  }
+  const zero = (id: RowId) =>
+    id === "duplicates"
+      ? dupGroups === 0
+      : only
+        ? matched !== null && (matched[id] ?? 0) === 0
+        : counts !== null && counts[id] === 0;
+
+  /** While searching: each row's documents that match, for its count. */
+  const ROWS: HealthRow[] = ["noText", "onlineUnknown", "noDate", "noTags", "scannerNames", "unreadable"];
+  let matched = $state<Record<string, number> | null>(null);
+  $effect(() => {
+    const o = only;
+    const c = counts;
+    void sourceId;
+    if (!o) {
+      matched = null;
+      return;
+    }
+    untrack(async () => {
+      const out: Record<string, number> = {};
+      for (const r of ROWS) {
+        out[r] = c && c[r] ? (await api.healthDocs(r, sourceId)).filter((h) => o.has(keyOf(h))).length : 0;
+      }
+      if (only === o) matched = out;
+    });
+  });
 
   async function show(row: HealthRow) {
     note = null;
@@ -108,7 +147,7 @@
     if (id === "duplicates") {
       duplicates = true;
     } else if (id === "noText") {
-      const hits = await api.healthDocs("noText", sourceId);
+      const hits = mine(await api.healthDocs("noText", sourceId));
       if (!hits.length) return;
       const ok = await ask(m.health.recognizeAsk(hits.length), { title: m.health.noText, kind: "info", okLabel: m.health.recognize });
       if (!ok) return;
@@ -123,25 +162,28 @@
         load();
       }
     } else if (id === "onlineUnknown") {
-      const hits = await api.healthDocs("onlineUnknown", sourceId);
+      const hits = mine(await api.healthDocs("onlineUnknown", sourceId));
       if (!hits.length) return;
       const ok = await ask(m.health.downloadAsk(hits.length), { title: m.health.onlineUnknown, kind: "info", okLabel: m.health.download });
       if (!ok) return;
       for (const s of new Set(hits.map((h) => h.sourceId))) onindex(s);
       note = m.health.downloading;
     } else if (id === "noDate" || id === "noTags") {
-      const hits = await api.healthDocs(id, sourceId);
+      const hits = mine(await api.healthDocs(id, sourceId));
       if (hits.length) suggest = { docs: places(hits), title: id === "noDate" ? m.health.noDate : m.health.noTags };
     } else {
       show(id);
     }
   }
 
+  /** The row's documents on screen (those the search bar leaves). */
+  const listed = $derived(showing ? mine(showing.hits) : []);
+
   /** Scanner-style names, by folder: Rename documents… works on one. */
   const byFolder = $derived.by(() => {
     if (!showing) return [];
     const groups = new Map<string, Hit[]>();
-    for (const h of showing.hits) {
+    for (const h of listed) {
       const dir = h.relPath.includes("/") ? h.relPath.slice(0, h.relPath.lastIndexOf("/")) : "";
       const k = h.sourceId + "\n" + dir;
       groups.set(k, [...(groups.get(k) ?? []), h]);
@@ -189,7 +231,9 @@
             <span class="title">{r.title}</span>
             <span class="detail">{r.detail}</span>
           </div>
-          <span class="count">{zero(r.id) ? "✓" : r.count}</span>
+          <span class="count"
+            >{zero(r.id) && !(only && r.id !== "duplicates" && counts?.[r.id as HealthRow]) ? "✓" : r.count}</span
+          >
           {#if r.id !== "duplicates" && !zero(r.id)}
             <button class="link" onclick={() => show(r.id as HealthRow)}>{m.health.show}</button>
           {:else}
@@ -203,8 +247,13 @@
     <div class="head">
       <button class="link back" onclick={() => (showing = null)}>‹ {m.health.title}</button>
       <h1>{rowTitle(showing.row)}</h1>
-      <span class="muted">{num(showing.hits.length)}{showing.hits.length >= 2000 ? "+" : ""}</span>
+      <span class="muted"
+        >{only ? m.health.matchingOf(listed.length, showing.hits.length) : num(showing.hits.length)}{showing.hits.length >= 2000
+          ? "+"
+          : ""}</span
+      >
     </div>
+    {#if only && !listed.length}<p class="small note">{m.health.noneMatch}</p>{/if}
     <div class="list">
       {#each byFolder as g (g.sourceId + "\n" + g.dir)}
         <div class="folder">

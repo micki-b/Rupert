@@ -407,7 +407,15 @@
   let rangeTo = $state("");
   const KINDS = ["pdf", "image", "office", "text", "email"] as const;
 
-  const searching = $derived(query.trim() !== "" || selectedTags.length > 0 || favoritesOnly || filtering);
+  /** Library health (#113) and Coming up (#109) in the middle. */
+  let healthOpen = $state(false);
+  let comingUpOpen = $state(false);
+  /** Something typed or chosen in the search bar or the filter row. */
+  const narrowing = $derived(query.trim() !== "" || selectedTags.length > 0 || favoritesOnly || filtering);
+  /** Coming up and Library health search themselves: the search bar narrows
+   * their list instead of searching the whole library. */
+  const viewSearch = $derived(comingUpOpen || healthOpen);
+  const searching = $derived(narrowing && !viewSearch);
   /** The folder whose contents are on screen, for highlighting in the sidebar
    * (none while searching or in the inbox). */
   const shownFolder = $derived(searching || inboxOpen ? null : folder);
@@ -741,8 +749,9 @@
   let searchSeq = 0;
   /** What the search's matches add up to, per currency (#108). */
   let searchTotals = $state<Total[]>([]);
-  $effect(() => {
-    const args = {
+  /** The search bar and filter row as a search. */
+  function searchArgs() {
+    return {
       text: query,
       tags: [...selectedTags],
       tagMode,
@@ -755,6 +764,29 @@
       senders: fromFilter ? [fromFilter] : [],
       ...(dueFilter === "upcoming" ? { dueFrom: todayIso() } : dueFilter === "past" ? { dueTo: dayBefore(todayIso()) } : {}),
     };
+  }
+
+  /** In Coming up and Library health: the documents the search bar finds,
+   * which they narrow their lists to (null: nothing typed or chosen). */
+  let viewOnly = $state<Set<string> | null>(null);
+  let viewSeq = 0;
+  $effect(() => {
+    const args = searchArgs();
+    indexTick; // re-run when the index changes
+    if (!viewSearch || !narrowing) {
+      viewOnly = null;
+      return;
+    }
+    const seq = ++viewSeq;
+    const timer = setTimeout(async () => {
+      const keys = await api.searchKeys(args).catch(() => []);
+      if (seq === viewSeq) viewOnly = new Set(keys.map((k) => keyOf(k.sourceId, k.relPath)));
+    }, 150);
+    return () => clearTimeout(timer);
+  });
+
+  $effect(() => {
+    const args = searchArgs();
     indexTick; // re-run when the index changes
     const meaningOn = appSettings?.meaningSearch ?? false;
     if (!searching) {
@@ -850,7 +882,6 @@
 
   // MARK: - Library health (#113)
 
-  let healthOpen = $state(false);
   /** Rows with something to fix, for the sidebar. */
   let healthBadge = $state(0);
 
@@ -986,7 +1017,6 @@
 
   // MARK: - Coming up (#109)
 
-  let comingUpOpen = $state(false);
   /** For the sidebar: overdue or due within 7 days. */
   let comingCounts = $state<ReminderCounts | null>(null);
   /** A document a notification asked to show, selected once listed. */
@@ -2408,7 +2438,7 @@
         bind:this={searchInput}
         bind:value={query}
         type="search"
-        placeholder={m.main.searchPlaceholder}
+        placeholder={comingUpOpen ? m.main.searchComingUp : healthOpen ? m.main.searchHealth : m.main.searchPlaceholder}
         onkeydown={(e) => {
           if (e.key === "Escape") clearSearch();
         }}
@@ -2570,6 +2600,7 @@
     {:else if comingUpOpen}
       <ComingUp
         tick={indexTick}
+        only={viewOnly}
         selectedKey={selected ? keyOf(selected.sourceId, selected.entry.relPath) : null}
         focus={comingFocus}
         onfocused={() => (comingFocus = null)}
@@ -2581,6 +2612,7 @@
     {:else if healthOpen}
       <Health
         {sources}
+        only={viewOnly}
         os={info?.os}
         tick={indexTick}
         selectedKey={selected ? keyOf(selected.sourceId, selected.entry.relPath) : null}
