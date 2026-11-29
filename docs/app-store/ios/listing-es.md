@@ -57,14 +57,15 @@ Rupert es libre, gratis y de código abierto.
 
 `escáner,digitalizar,pdf,buscar,ocr,recibos,facturas,archivos,onedrive,icloud,etiquetas,ia,asistente`
 
-## What's new in 0.11.0 [4000]
+## What's new in 0.11.1 [4000]
 
-Próximos vencimientos y búsquedas guardadas en tu iPhone.
+Búsqueda por significado, próximos vencimientos y búsquedas guardadas en tu iPhone.
+
+• Búsqueda por significado: las búsquedas también encuentran documentos que dicen lo mismo con otras palabras o en otro idioma, listados debajo de los que tienen las palabras como Relacionados. Activala en Ajustes, o desde la oferta debajo de los resultados. El iPhone descarga un modelo una vez (210 MB, en wifi salvo que aceptes datos móviles) y lo usa en el iPhone: tus documentos y búsquedas no salen de él. Usa lo que preparó Rupert en tu computadora, así que activala ahí también. Preguntale a Rupert también encuentra documentos relacionados.
 
 • Próximos vencimientos, en la Biblioteca, lista los documentos por vencer, primero los vencidos, con de quién son y su importe.
 • Tus búsquedas guardadas se abren con todos sus filtros, también desde Preguntale a Rupert.
 • La Biblioteca se ordena como la barra lateral de tu computadora: Bandeja de entrada, Próximos vencimientos y Favoritos, después las búsquedas guardadas y las carpetas.
-• Al día con Rupert 0.11.0 en tu computadora, donde las búsquedas ahora también encuentran documentos por significado, con otras palabras o en otro idioma.
 
 ## What's new in 0.10.2 [4000]
 

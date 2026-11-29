@@ -67,14 +67,15 @@ Rupert is free and open source.
 
 First release.
 
-## What's new in 0.11.0 [4000]
+## What's new in 0.11.1 [4000]
 
-Coming up and saved searches on your iPhone.
+Search by meaning, Coming up and saved searches on your iPhone.
+
+• Search by meaning: searches also find documents that say the same thing in other words or another language, listed under the word matches as Related. Turn it on in Settings, or from the offer under your search results. The iPhone downloads a model once (210 MB, on Wi-Fi unless you agree to cellular) and runs it on the iPhone: your documents and searches never leave it. It uses what Rupert on your computer prepared, so turn it on there too. Ask Rupert finds related documents as well.
 
 • Coming up, in the Library, lists the documents that are due, overdue first, with who they're from and the amount.
 • Your saved searches open with all their filters, also from Ask Rupert.
 • The Library is arranged like the sidebar on your computer: Inbox, Coming up and Favorites, then saved searches and folders.
-• In step with Rupert 0.11.0 on your computer, where searches now also find documents by meaning, in other words or another language.
 
 ## What's new in 0.10.2 [4000]
 

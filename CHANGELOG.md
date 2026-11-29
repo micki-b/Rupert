@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1 — 2026-11-28
+
+Search by meaning on the phones.
+
+- **Phones: search by meaning** (#176): on the iPhone and Android, searches also find documents that say the same thing in other words or another language, listed under the word matches as **Related**, as on the computer. Turn it on in **Settings ▸ Search by meaning**, or from the offer under your search results. The phone downloads the same model once (210 MB; on cellular it asks first, or waits for Wi-Fi) and runs it on the phone. It doesn't go through your documents itself: it uses what Rupert on your computer prepared, and Settings shows how many documents are ready. Ask Rupert on the iPhone finds related documents too. Not on older 32-bit Android phones.
+- **Computers**: documents a computer prepares for search by meaning after a phone has indexed them now reach the phone, also in OneDrive and Google Drive folders. Nothing else changes on the computer.
+
 ## 0.11.0 — 2026-11-28
 
 Search by meaning.

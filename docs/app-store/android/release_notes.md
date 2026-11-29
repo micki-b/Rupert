@@ -2,6 +2,25 @@
 
 One block per build uploaded to Google Play, newest first. Paste the whole block into Play Console's **Release notes** field (Test and release ▸ Testing ▸ Closed testing, or Production ▸ Create new release): the tags are Play's language codes, and Play fills in each language from its tag. At most 500 characters per language. Each block covers everything since the previous build on Google Play, not only its own version.
 
+## 0.11.1 (version code: set by scripts/build-android.sh)
+
+Since 0.10.2 (0.11.0 changed only the computer version).
+
+```
+<en-US>
+Search by meaning: searches also find documents that say the same thing in other words or another language, listed as Related. Turn it on in Settings or from the offer under your search results. Rupert downloads a model once (210 MB, on Wi-Fi unless you allow mobile data) that runs on your phone. It uses what Rupert on your computer prepared.
+</en-US>
+<es-419>
+Búsqueda por significado: las búsquedas también encuentran documentos que dicen lo mismo con otras palabras o en otro idioma, listados como Relacionados. Activala en Ajustes o desde la oferta debajo de los resultados. Rupert descarga un modelo una vez (210 MB, en wifi salvo que permitas datos móviles) que funciona en tu teléfono. Usa lo que preparó Rupert en tu computadora.
+</es-419>
+<es-ES>
+Búsqueda por significado: las búsquedas también encuentran documentos que dicen lo mismo con otras palabras o en otro idioma, listados como Relacionados. Activala en Ajustes o desde la oferta debajo de los resultados. Rupert descarga un modelo una vez (210 MB, en wifi salvo que permitas datos móviles) que funciona en tu teléfono. Usa lo que preparó Rupert en tu computadora.
+</es-ES>
+<de-DE>
+Suche nach Bedeutung: Suchen finden auch Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen, als „Verwandt“. Einschalten in den Einstellungen oder über das Angebot unter den Suchergebnissen. Rupert lädt einmal ein Modell (210 MB, im WLAN, außer Sie erlauben mobile Daten), das auf Ihrem Telefon läuft. Es nutzt, was Rupert auf Ihrem Computer vorbereitet hat.
+</de-DE>
+```
+
 ## 0.10.2 (version code 263320907)
 
 Since 0.10.0 (0.10.1 changed only the computer version).
