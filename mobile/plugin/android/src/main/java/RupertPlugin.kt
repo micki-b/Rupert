@@ -17,6 +17,8 @@ import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
@@ -352,6 +354,15 @@ class RupertPlugin(private val activity: Activity) : Plugin(activity) {
       Log.w("Rupert", "couldn't keep a shared document: $e")
       dir.deleteRecursively()
     }
+  }
+
+  /** Whether the phone is online, and on a metered network (cellular, a hotspot), before a large download (#176). */
+  @Command
+  fun network(invoke: Invoke) {
+    val cm = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+    val online = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    invoke.resolve(JSObject().put("online", online).put("expensive", cm.isActiveNetworkMetered))
   }
 
   /** Where shared documents wait: `{pending}`, once any copy under way is done. */

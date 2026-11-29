@@ -83,6 +83,13 @@ pub fn sync(
             .get(sidecar::rel_path_for(&f.rel_path).as_str())
             .and_then(|s| s.modified_ms)
     };
+    // The catalog entry's time too: another computer may add the text or
+    // the vectors (#176) after this document was first seen.
+    let catalog_ms = |f: &RemoteFile| {
+        hidden
+            .get(catalog::entry_rel_path(&f.rel_path).as_str())
+            .and_then(|c| c.modified_ms)
+    };
     let todo: Vec<&RemoteFile> = docs
         .into_iter()
         .filter(|f| match known.get(&f.rel_path) {
@@ -92,6 +99,7 @@ pub fn sync(
                     || k.modified_ms != f.modified_ms
                     || k.cloud != CloudState::CloudOnly
                     || k.sidecar_ms != sidecar_ms(f)
+                    || k.catalog_ms != catalog_ms(f)
                     || (k.text_state == TextState::CloudOnly
                         && hidden.contains_key(catalog::entry_rel_path(&f.rel_path).as_str()))
             }
@@ -104,7 +112,14 @@ pub fn sync(
         let details = fetch_details(batch, &hidden, fetch);
         for (f, (entry, side)) in batch.iter().zip(details) {
             let entry = entry.filter(|c| c.matches(f.size, f.modified_ms));
+            // Vectors another computer made for search by meaning (#176).
+            let shared = entry.as_ref().and_then(|c| c.meaning.clone());
             let (meta, storage, text_state, body) = online_only_details(entry, side.as_ref());
+            let vectors = shared.and_then(|m| {
+                let input = crate::meaning::input(meta.title.as_deref(), body.as_deref())?;
+                m.vectors_for(crate::meaning::MODEL.id, &crate::meaning::text_hash(&input))
+                    .map(|v| (crate::meaning::text_hash(&input), v))
+            });
             let name = f.rel_path.rsplit('/').next().unwrap_or(&f.rel_path);
             index.upsert(
                 &DocRow {
@@ -119,9 +134,13 @@ pub fn sync(
                     storage,
                     text_state,
                     sidecar_ms: sidecar_ms(f),
+                    catalog_ms: catalog_ms(f),
                 },
                 body.as_deref(),
             )?;
+            if let Some((hash, v)) = vectors {
+                index.put_meaning(crate::meaning::MODEL.id, &hash, &v)?;
+            }
             report.indexed += 1;
         }
         on_progress(((n + 1) * BATCH).min(total), total);
@@ -330,6 +349,37 @@ mod tests {
         let gone = sync(&index, &src, &fewer, &fetch, &mut |_, _| {}).unwrap();
         assert_eq!(gone.removed, 1);
         assert!(search(&index, "impeller").is_empty());
+    }
+
+    #[test]
+    fn vectors_added_later_are_picked_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::write(root.join("lease.md"), "Slip lease for berth C-14").unwrap();
+        crate::indexer::tests::index_as_cloud(root);
+        let fetch = |rel: &str| -> Result<Vec<u8>> { Ok(fs::read(root.join(rel))?) };
+        let index = Index::open_in_memory().unwrap();
+        let src = source(Path::new("/nowhere"), Provider::OneDrive);
+        sync(&index, &src, &listing(root), &fetch, &mut |_, _| {}).unwrap();
+        let model = crate::meaning::MODEL.id;
+        assert_eq!(index.meaning_progress(model).unwrap(), (0, 1));
+
+        // Later a computer with search by meaning adds the vectors (#176).
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let mut entry = catalog::read(root, "lease.md").unwrap().unwrap();
+        let v = crate::meaning::Vectors::pack(&[vec![1.0; crate::meaning::DIMS]]);
+        entry.meaning = Some(crate::meaning::Stored::new(
+            model,
+            &entry.text_hash().unwrap(),
+            &v,
+        ));
+        catalog::write(root, &entry).unwrap();
+        let report = sync(&index, &src, &listing(root), &fetch, &mut |_, _| {}).unwrap();
+        assert_eq!(report.indexed, 1);
+        assert_eq!(index.meaning_progress(model).unwrap(), (1, 1));
+        // And then nothing more to do.
+        let again = sync(&index, &src, &listing(root), &fetch, &mut |_, _| {}).unwrap();
+        assert_eq!(again, SyncReport::default());
     }
 
     #[test]

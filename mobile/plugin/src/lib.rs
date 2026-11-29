@@ -363,6 +363,12 @@ impl<R: Runtime> Device<R> {
         self.call::<SharedFolders>("sharedFolders", ())
     }
 
+    /// The network the phone is on now (#176): whether it's online, and
+    /// whether it's metered (cellular, a hotspot), before a large download.
+    pub fn network(&self) -> Result<Network> {
+        self.call::<Network>("network", ())
+    }
+
     /// Android: whether the scan link (#124) opened Rupert since the last
     /// time this was asked. (The iPhone gets it as `RunEvent::Opened`.)
     pub fn take_scan_link(&self) -> Result<bool> {
@@ -372,6 +378,15 @@ impl<R: Runtime> Device<R> {
         }
         self.call::<Taken>("takeScanLink", ()).map(|t| t.scan)
     }
+}
+
+/// See [`Device::network`].
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Network {
+    pub online: bool,
+    /// Cellular or otherwise metered.
+    pub expensive: bool,
 }
 
 /// See [`Device::shared_folders`].

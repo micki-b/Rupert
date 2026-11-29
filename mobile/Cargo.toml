@@ -21,3 +21,9 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 plist = "1"
+
+# Search by meaning (#176): the model understands what's typed on the phone.
+# Not on 32-bit Android (armv7): candle needs a zip crate that doesn't build
+# there; those phones search by words only.
+[target.'cfg(not(target_arch = "arm"))'.dependencies]
+rupert-core = { path = "../crates/rupert-core", features = ["meaning-model"] }

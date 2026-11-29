@@ -488,6 +488,10 @@
     computadoras no tienen que hacerlo de nuevo. Los documentos sin texto (fotos, escaneos todavía sin reconocer) se
     encuentran solo por su nombre y sus datos.
   </p>
+  <p>
+    Las apps de iPhone y Android también buscan por significado, con lo que preparó esta computadora: ver
+    <a href="#iphone">La app del iPhone</a>.
+  </p>
   <h3>Etiquetas</h3>
   <p>
     Cambiá la barra lateral a <b>Etiquetas</b>. Sin nada escrito muestra las etiquetas que más usás; escribí para achicar
@@ -1190,6 +1194,14 @@
       dejá que termine ahí su primera pasada.
     </li>
     <li>
+      <b>La búsqueda por significado</b> (en <b>Ajustes ▸ Búsqueda por significado</b>, o la oferta debajo de los
+      resultados) encuentra documentos que dicen lo mismo con otras palabras o en otro idioma, listados debajo de los
+      que tienen las palabras como <b>Relacionados</b>, como en la computadora. El iPhone descarga el modelo una vez
+      (unos 210 MB; con datos móviles pregunta antes, o espera al wifi) y lo usa en el iPhone. No recorre tus
+      documentos por su cuenta: usa lo que preparó Rupert en tu computadora, así que activala ahí también. Ajustes
+      muestra cuántos documentos están listos.
+    </li>
+    <li>
       <b>Próximos vencimientos y búsquedas guardadas</b> están en la pestaña Biblioteca: Próximos vencimientos, debajo de
       la Bandeja de entrada, lista todos los documentos con fecha de vencimiento que no estén resueltos, del más próximo
       al más lejano, y tus <b>Búsquedas guardadas</b> (debajo de Favoritos) se abren con todos sus filtros. Las dos son
@@ -1255,6 +1267,10 @@
       <b>Buscá, recorré y abrí</b> documentos. Al abrir uno, se descarga y se muestra en otra app, como tu visor de PDF.
     </li>
     <li><b>Próximos vencimientos y búsquedas guardadas</b> están en la pestaña Biblioteca, como en el iPhone.</li>
+    <li>
+      <b>Búsqueda por significado</b> en Ajustes, como en el iPhone; usa lo que preparó Rupert en tu computadora. No
+      está en teléfonos viejos de 32 bits.
+    </li>
     <li>
       <b>Vistas</b>: lista, íconos grandes o galería, como en el iPhone, con imágenes de Google Drive o OneDrive.
     </li>

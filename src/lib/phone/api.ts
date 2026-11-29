@@ -22,6 +22,28 @@ export type { AssistantAction, AssistantStep, FavoriteFolder, ReminderItem, Save
 
 /** Coming up on the phone (#162): every document due and not done, or with
  * `done` those marked done; the counts are for the Library's row. */
+/** Search by meaning on the phone (#176). */
+export interface PhoneMeaning {
+  /** Not on 32-bit Android phones. */
+  available: boolean;
+  enabled: boolean;
+  /** The search results' offer was answered. */
+  offered: boolean;
+  /** The model is on the phone. */
+  installed: boolean;
+  downloading: boolean;
+  /** Bytes downloaded, of `size`. */
+  done: number;
+  size: number;
+  error: string | null;
+  waitingForWifi: boolean;
+  /** On cellular: ask before downloading. */
+  askCellular: boolean;
+  /** Documents a computer prepared, of all with text. */
+  ready: number;
+  total: number;
+}
+
 export interface PhoneComingUp {
   items: ReminderItem[];
   open: number;
@@ -150,6 +172,22 @@ export const phone = {
     return invoke<Hit[]>("run_saved_search", { sourceId, search });
   },
   comingUp: (done: boolean) => invoke<PhoneComingUp>("coming_up", { done }),
+  /** Search by meaning (#176): the setting, the model and how many documents are ready. */
+  meaningStatus: () => invoke<PhoneMeaning>("meaning_status"),
+  /** On cellular without `allowCellular`, nothing downloads and `askCellular` is set. */
+  setMeaning: (on: boolean, allowCellular = false) => invoke<PhoneMeaning>("set_meaning", { on, allowCellular }),
+  meaningWaitWifi: () => invoke<PhoneMeaning>("meaning_wait_wifi"),
+  /** Downloads the model now if it's waiting for Wi-Fi and the phone is on Wi-Fi. */
+  meaningResume: () => invoke<void>("meaning_resume"),
+  dismissMeaningOffer: () => invoke<void>("dismiss_meaning_offer"),
+  /** Close in meaning to a search, without the documents already shown. */
+  searchRelated: (
+    text: string,
+    tags: string[],
+    tagMode: TagMode,
+    favoritesOnly: boolean,
+    shown: { sourceId: string; relPath: string }[],
+  ) => invoke<Hit[]>("search_related", { query: { text, tags, tagMode, favoritesOnly }, shown }),
   setFolderFavorite: (sourceId: string, relPath: string, favorite: boolean) =>
     invoke<void>("set_folder_favorite", { sourceId, relPath, favorite }),
   document: (sourceId: string, relPath: string) => invoke<DocInfo | null>("document", { sourceId, relPath }),
@@ -195,6 +233,9 @@ export const onIndexChanged = (f: () => void): Promise<UnlistenFn> => listen("in
 export const onRemoteProgress = (f: (p: Progress) => void): Promise<UnlistenFn> =>
   listen<Progress>("remote-progress", (e) => f(e.payload));
 export const onFoldersReady = (f: () => void): Promise<UnlistenFn> => listen("folders-ready", () => f());
+/** Search by meaning's model is downloading, arrived, or failed (#176). */
+export const onMeaningStatus = (f: (s: PhoneMeaning) => void): Promise<UnlistenFn> =>
+  listen<PhoneMeaning>("meaning-status", (e) => f(e.payload));
 /** The scan link opened Rupert while it was running (iPhone). */
 export const onScanLink = (f: () => void): Promise<UnlistenFn> => listen("scan-link", () => f());
 

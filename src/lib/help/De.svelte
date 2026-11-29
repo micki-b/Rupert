@@ -498,6 +498,10 @@
     Ihre anderen Computer es nicht noch einmal tun müssen. Dokumente ohne Text (Fotos, noch nicht erkannte Scans) werden
     nur über ihren Namen und ihre Angaben gefunden.
   </p>
+  <p>
+    Die Apps für iPhone und Android suchen ebenfalls nach Bedeutung, mit dem, was dieser Computer vorbereitet hat:
+    siehe <a href="#iphone">Die iPhone-App</a>.
+  </p>
   <h3>Tags</h3>
   <p>
     Schalten Sie die Seitenleiste auf <b>Tags</b>. Ohne Eingabe zeigt sie Ihre meistverwendeten Tags; tippen Sie, um die
@@ -1223,6 +1227,14 @@
       hat; lassen Sie den ersten Durchgang dort also zu Ende laufen.
     </li>
     <li>
+      <b>Die Suche nach Bedeutung</b> (unter <b>Einstellungen ▸ Suche nach Bedeutung</b> oder über das Angebot unter
+      den Suchergebnissen) findet Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen, unter
+      den Wort-Treffern als <b>Verwandt</b>, wie auf dem Computer. Das iPhone lädt das Modell einmal (etwa 210 MB; über
+      Mobilfunk fragt es vorher oder wartet auf WLAN) und führt es auf dem iPhone aus. Es geht Ihre Dokumente nicht
+      selbst durch, sondern nutzt, was Rupert auf Ihrem Computer vorbereitet hat; schalten Sie sie also auch dort ein.
+      Die Einstellungen zeigen, wie viele Dokumente bereit sind.
+    </li>
+    <li>
       <b>„Demnächst fällig“ und gespeicherte Suchen</b> finden Sie im Tab „Bibliothek“: „Demnächst fällig“ unter dem
       Eingang listet jedes Dokument mit Fälligkeitsdatum, das nicht erledigt ist, das nächste zuerst, und Ihre
       <b>Gespeicherten Suchen</b> (unter den Favoriten) öffnen sich mit allen Filtern. Beides lässt sich nur ansehen:
@@ -1290,6 +1302,10 @@
       angezeigt, etwa in Ihrem PDF-Betrachter.
     </li>
     <li><b>„Demnächst fällig“ und gespeicherte Suchen</b> finden Sie im Tab „Bibliothek“, wie auf dem iPhone.</li>
+    <li>
+      <b>Suche nach Bedeutung</b> in den Einstellungen, wie auf dem iPhone; sie nutzt, was Rupert auf Ihrem Computer
+      vorbereitet hat. Nicht auf älteren 32-Bit-Telefonen.
+    </li>
     <li>
       <b>Ansichten</b>: Liste, große Symbole oder Galerie, wie auf dem iPhone, mit Bildern aus Google Drive oder OneDrive.
     </li>

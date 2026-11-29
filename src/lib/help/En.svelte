@@ -455,6 +455,10 @@
     result is kept with the folder's catalog, so your other computers needn't do it again. Documents without text
     (photos, scans not yet recognized) are found by their names and details only.
   </p>
+  <p>
+    The iPhone and Android apps search by meaning too, with what this computer prepared: see
+    <a href="#iphone">The iPhone app</a>.
+  </p>
   <h3>Tags</h3>
   <p>
     Switch the sidebar to <b>Tags</b>. With nothing typed it shows your most-used tags; type to narrow the list, or
@@ -1105,6 +1109,13 @@
       finish its first pass there.
     </li>
     <li>
+      <b>Search by meaning</b> (in <b>Settings ▸ Search by meaning</b>, or the offer under your search results) finds
+      documents that say the same thing in other words or another language, listed under the word matches as
+      <b>Related</b>, as on the computer. The iPhone downloads the model once (about 210 MB; on cellular it asks
+      first, or waits for Wi-Fi) and runs it on the iPhone. It doesn't go through your documents itself: it uses what
+      Rupert on your computer prepared, so turn it on there too. Settings shows how many documents are ready.
+    </li>
+    <li>
       <b>Coming up and saved searches</b> are in the Library tab: Coming up below the Inbox lists every document with a due
       date that isn't done, soonest first, and your <b>Saved searches</b> (below Favorites) open with all their filters.
       Both are read-only: mark documents done and save searches with Rupert on the computer.
@@ -1165,6 +1176,10 @@
       viewer.
     </li>
     <li><b>Coming up and saved searches</b> are in the Library tab, as on the iPhone.</li>
+    <li>
+      <b>Search by meaning</b> in Settings, as on the iPhone; it uses what Rupert on your computer prepared. Not on
+      older 32-bit phones.
+    </li>
     <li>
       <b>Views</b>: a list, large icons or a gallery, as on the iPhone, with pictures from Google Drive or OneDrive.
     </li>

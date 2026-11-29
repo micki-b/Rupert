@@ -2252,6 +2252,7 @@ mod tests {
                 storage: Storage::Embedded,
                 text_state: TextState::Extracted,
                 sidecar_ms: None,
+                catalog_ms: None,
             },
             Some("Harbor Marine Supply. Raw water impeller. Total due $412.50"),
         )
@@ -2331,6 +2332,7 @@ mod tests {
                 storage: Storage::Embedded,
                 text_state: TextState::Extracted,
                 sidecar_ms: None,
+                catalog_ms: None,
             };
             idx.upsert(&row, Some(text)).unwrap();
         }
@@ -2376,6 +2378,7 @@ mod tests {
             storage: Storage::Embedded,
             text_state: TextState::Extracted,
             sidecar_ms: None,
+            catalog_ms: None,
         };
         let body = "Residential lease\n\u{c}\n\u{c}\nThe tenant pays\nA monthly rent of $1,200 on the first\nNo pets";
         idx.upsert(&lease, Some(body)).unwrap();

@@ -16,7 +16,7 @@ use crate::meta::{DocMeta, Storage};
 
 /// Bump to throw away and rebuild every user's index on schema changes
 /// (or add a step to `upgrade` when the tables can stay).
-const SCHEMA_VERSION: i32 = 9;
+const SCHEMA_VERSION: i32 = 10;
 
 /// Private-use characters marking highlighted words in search snippets, so
 /// the UI can split on them without parsing HTML.
@@ -42,6 +42,10 @@ pub struct DocRow {
     pub text_state: TextState,
     /// Modification time of the file's sidecar, if it has one.
     pub sidecar_ms: Option<i64>,
+    /// A viewer (the phone): modification time of the document's catalog
+    /// entry when it was read, so a newer one (text or vectors another
+    /// computer added later) is read again (#176). `None` elsewhere.
+    pub catalog_ms: Option<i64>,
 }
 
 /// Where the indexed body text came from, or why there is none.
@@ -100,6 +104,8 @@ pub struct Stamp {
     pub cloud: CloudState,
     pub text_state: TextState,
     pub sidecar_ms: Option<i64>,
+    /// See [`DocRow::catalog_ms`].
+    pub catalog_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -359,9 +365,10 @@ impl Index {
         tx.execute(
             "INSERT INTO docs (source_id, rel_path, dir, name, kind, size, mtime_ms, cloud,
                 doc_id, title, tags, notes, document_date, favorite, storage, text_state,
-                sidecar_ms, sender, amount, currency, due_date, remind, done, snoozed, text_hash)
+                sidecar_ms, sender, amount, currency, due_date, remind, done, snoozed, text_hash,
+                catalog_ms)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)",
+                ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)",
             params![
                 row.source_id,
                 row.rel_path,
@@ -388,6 +395,7 @@ impl Index {
                 row.meta.done,
                 row.meta.snoozed,
                 text_hash,
+                row.catalog_ms,
             ],
         )
         .map_err(db)?;
@@ -480,7 +488,7 @@ impl Index {
         let mut stmt = self
             .conn
             .prepare(
-                "SELECT rel_path, size, mtime_ms, cloud, text_state, sidecar_ms FROM docs
+                "SELECT rel_path, size, mtime_ms, cloud, text_state, sidecar_ms, catalog_ms FROM docs
                  WHERE source_id = ?1 AND rel_path >= ?2 AND rel_path < ?3",
             )
             .map_err(db)?;
@@ -498,6 +506,7 @@ impl Index {
                         },
                         text_state: TextState::parse(&r.get::<_, String>(4)?),
                         sidecar_ms: r.get(5)?,
+                        catalog_ms: r.get(6)?,
                     },
                 ))
             })
@@ -1734,7 +1743,9 @@ fn upgrade(conn: &Connection, version: i32) -> Result<bool> {
         // remind, done and "remind me later" (#109), the same way.
         // 8 → 9: search by meaning (#114): the text's hash, worked out
         // here from the text already indexed, and a table of vectors.
-        4..=8 => {
+        // 9 → 10: when the phone last read each catalog entry (#176); empty
+        // until then, so it reads each entry once more.
+        4..=9 => {
             if version < 6 {
                 conn.execute(
                     "UPDATE docs SET mtime_ms = -1 WHERE kind = 'pdf' AND cloud = 0",
@@ -1766,6 +1777,10 @@ fn upgrade(conn: &Connection, version: i32) -> Result<bool> {
             }
             if !have.iter().any(|c| c == "text_hash") {
                 fill_text_hashes(conn)?;
+            }
+            if !have.iter().any(|c| c == "catalog_ms") {
+                conn.execute_batch("ALTER TABLE docs ADD COLUMN catalog_ms INTEGER;")
+                    .map_err(db)?;
             }
             conn.execute_batch(SCHEMA).map_err(db)?;
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)
@@ -1819,6 +1834,7 @@ CREATE TABLE IF NOT EXISTS docs (
     storage TEXT NOT NULL,
     text_state TEXT NOT NULL,
     sidecar_ms INTEGER,
+    catalog_ms INTEGER,
     sender TEXT,
     amount TEXT,
     currency TEXT,
@@ -2175,6 +2191,7 @@ mod tests {
             storage: Storage::Embedded,
             text_state: TextState::Extracted,
             sidecar_ms: None,
+            catalog_ms: None,
         }
     }
 
