@@ -1168,6 +1168,24 @@ const en = {
     sendNotes: "Include my notes when sharing a PDF",
     sendNotesNote:
       "Rupert keeps your notes inside the PDF. Unless this is on, a copy without them is shared; the title, date and tags go along.",
+    // Search by meaning (#176)
+    meaningTitle: "Search by meaning",
+    meaningSwitch: "Also find documents close in meaning",
+    meaningNote: (size: string) =>
+      `Finds documents that say the same thing in other words or another language. Rupert downloads a model once (about ${size}) that runs on this phone: your documents and searches never leave it.`,
+    meaningReadyCount: (ready: number, total: number) =>
+      `${num(ready)} of ${num(total)} documents ready. Rupert on your computer prepares them; this phone uses what it prepared.`,
+    meaningNoneReady:
+      "No documents are ready yet. Turn on search by meaning in Rupert on your computer: it prepares your documents, and this phone uses what it prepared.",
+    meaningWaiting: (size: string) => `The model (${size}) downloads the next time this phone is on Wi-Fi.`,
+    meaningOffer: (size: string) =>
+      `Also find documents by meaning? Rupert would find documents that say the same thing in other words or another language. It downloads a model once (about ${size}) that runs on this phone: your documents never leave it.`,
+    meaningCellularTitle: (size: string) => `Download ${size} over cellular?`,
+    meaningCellularBody:
+      "This phone isn't on Wi-Fi. You can wait: Rupert downloads the model the next time it's on Wi-Fi and open.",
+    meaningDownloadNow: "Download",
+    meaningWaitWifi: "Wait for Wi-Fi",
+    meaningUnavailable: "Search by meaning needs a 64-bit phone. This one finds documents by their words.",
   },
   help: {
     title: "Rupert Help",

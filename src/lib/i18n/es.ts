@@ -1187,6 +1187,25 @@ const es: Messages = {
     sendNotes: "Incluir mis notas al compartir un PDF",
     sendNotesNote:
       "Rupert guarda tus notas dentro del PDF. Si esto no está activado, se comparte una copia sin ellas; el título, la fecha y las etiquetas sí van.",
+    // Search by meaning (#176)
+    meaningTitle: "Búsqueda por significado",
+    meaningSwitch: "Encontrar también documentos de significado parecido",
+    meaningNote: (size: string) =>
+      `Encuentra documentos que dicen lo mismo con otras palabras o en otro idioma. Rupert descarga una vez un modelo (unos ${size}) que funciona en este teléfono: tus documentos y búsquedas no salen de él.`,
+    meaningReadyCount: (ready: number, total: number) =>
+      `${num(ready)} de ${num(total)} documentos listos. Rupert en tu computadora los prepara; este teléfono usa lo que preparó.`,
+    meaningNoneReady:
+      "Todavía no hay documentos listos. Activá la búsqueda por significado en Rupert en tu computadora: prepara tus documentos, y este teléfono usa lo que preparó.",
+    meaningWaiting: (size: string) => `El modelo (${size}) se descarga la próxima vez que este teléfono esté en wifi.`,
+    meaningOffer: (size: string) =>
+      `¿Encontrar también documentos por su significado? Rupert encontraría documentos que dicen lo mismo con otras palabras o en otro idioma. Descarga una vez un modelo (unos ${size}) que funciona en este teléfono: tus documentos no salen de él.`,
+    meaningCellularTitle: (size: string) => `¿Descargar ${size} con datos móviles?`,
+    meaningCellularBody:
+      "Este teléfono no está en wifi. Podés esperar: Rupert descarga el modelo la próxima vez que esté en wifi y abierto.",
+    meaningDownloadNow: "Descargar",
+    meaningWaitWifi: "Esperar al wifi",
+    meaningUnavailable:
+      "La búsqueda por significado necesita un teléfono de 64 bits. Este encuentra los documentos por sus palabras.",
   },
   help: {
     title: "Ayuda de Rupert",

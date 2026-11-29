@@ -468,6 +468,7 @@ mod tests {
             storage: Storage::Embedded,
             text_state: TextState::Extracted,
             sidecar_ms: None,
+            catalog_ms: None,
         }
     }
 

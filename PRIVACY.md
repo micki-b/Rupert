@@ -63,9 +63,9 @@ None of these is on unless you turn it on.
   [Google's privacy policy](https://policies.google.com/privacy).
 - **Markdown documents** that link to pictures on the web load those pictures from the web when shown, as a browser
   would.
-- **Search by meaning** (desktop, off until you turn it on): Rupert downloads a model for it once from Hugging Face
-  (huggingface.co). Hugging Face sees the request, as with any download. Nothing about your documents is sent: the
-  model runs on your computer. [Hugging Face's privacy policy](https://huggingface.co/privacy).
+- **Search by meaning** (desktop, iPhone and Android, off until you turn it on): Rupert downloads a model for it once
+  from Hugging Face (huggingface.co). Hugging Face sees the request, as with any download. Nothing about your documents
+  or searches is sent: the model runs on your computer or phone. [Hugging Face's privacy policy](https://huggingface.co/privacy).
 - **Updates** (desktop): Rupert checks GitHub for a newer version and downloads it from there. GitHub sees the
   request, as with any download. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 

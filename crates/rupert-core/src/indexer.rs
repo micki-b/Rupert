@@ -293,6 +293,8 @@ struct Found {
     entry: Entry,
     /// Modification time of its sidecar, if it has one.
     sidecar_ms: Option<i64>,
+    /// A viewer: modification time of its catalog entry (#176).
+    catalog_ms: Option<i64>,
 }
 
 impl Found {
@@ -300,6 +302,7 @@ impl Found {
         Found {
             rel_path: entry.rel_path.clone(),
             sidecar_ms: sidecars.get(&entry.name).copied(),
+            catalog_ms: None,
             entry,
         }
     }
@@ -418,7 +421,8 @@ impl Worker {
                 match found {
                     Some(entry) => {
                         let sidecars = self.sidecar_mtimes(&source.root.join(parent));
-                        self.index_file(&source, &Found::new(entry, &sidecars))?
+                        let found = self.with_catalog_ms(&source, Found::new(entry, &sidecars));
+                        self.index_file(&source, &found)?
                     }
                     None => self.remove_file(&source, &rel_path)?,
                 }
@@ -514,6 +518,13 @@ impl Worker {
         for rel in &gone {
             self.remove_file(source, rel)?;
         }
+
+        // A viewer reads a document again when its catalog entry changed
+        // (another computer added its text or vectors, #176).
+        let found: Vec<Found> = found
+            .into_iter()
+            .map(|f| self.with_catalog_ms(source, f))
+            .collect();
 
         // New or changed files.
         let todo: Vec<&Found> = found
@@ -659,6 +670,7 @@ impl Worker {
                 storage,
                 text_state,
                 sidecar_ms: f.sidecar_ms,
+                catalog_ms: f.catalog_ms,
             },
             body.as_deref(),
         )?;
@@ -820,6 +832,7 @@ impl Worker {
                 },
                 rel_path: found.rel_path.clone(),
                 sidecar_ms: found.sidecar_ms,
+                catalog_ms: found.catalog_ms,
             };
             self.index_file(source, &evicted)?;
         }
@@ -1063,6 +1076,14 @@ impl Worker {
         self.mode == Mode::Viewer || shares_catalog(source)
     }
 
+    /// A viewer notes when the document's catalog entry was last changed.
+    fn with_catalog_ms(&self, source: &Source, mut f: Found) -> Found {
+        if self.mode == Mode::Viewer {
+            f.catalog_ms = catalog::modified_ms(&source.root, &f.rel_path);
+        }
+        f
+    }
+
     /// Lets the viewer fetch a hidden folder before it's read.
     fn prepare(&self, hidden_dir: &Path) {
         if let Some(prepare) = &self.prepare_hidden
@@ -1213,6 +1234,7 @@ fn needs_indexing(known: Option<&Stamp>, f: &Found, mode: Mode) -> bool {
                 || k.modified_ms != e.modified_ms
                 || k.cloud != e.cloud
                 || k.sidecar_ms != f.sidecar_ms
+                || (mode == Mode::Viewer && k.catalog_ms != f.catalog_ms)
                 // Downloaded since we last saw it, or text failed before.
                 // (A viewer can't read text itself, so retrying won't help.)
                 || (mode == Mode::Library
@@ -1508,6 +1530,7 @@ pub(crate) mod tests {
                 ..listed
             },
             sidecar_ms: None,
+            catalog_ms: None,
         };
         let mut b = worker(Index::open_in_memory().unwrap());
         b.index_file(&src, &found).unwrap();
@@ -1649,6 +1672,38 @@ pub(crate) mod tests {
             w.index.meaning_progress(meaning::MODEL.id).unwrap(),
             (27, 27)
         );
+    }
+
+    #[test]
+    fn a_viewer_picks_up_vectors_added_later() {
+        let dir = tempfile::tempdir().unwrap();
+        meaning_library(dir.path());
+        let src = source(dir.path(), Provider::OneDrive);
+        // The phone indexes the folder before any computer made vectors.
+        index_as_cloud(dir.path());
+        let mut phone = worker(Index::open_in_memory().unwrap());
+        phone.mode = Mode::Viewer;
+        phone.handle(Job::SyncSource(src.clone())).unwrap();
+        assert_eq!(
+            phone.index.meaning_progress(meaning::MODEL.id).unwrap(),
+            (0, 27)
+        );
+
+        // A computer turns search by meaning on (#176).
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let mut computer = worker(Index::open_in_memory().unwrap());
+        computer.meaning.embedder = Some(Arc::new(WordEmbedder::default()));
+        computer.handle(Job::SyncSource(src.clone())).unwrap();
+        work_through_meaning(&mut computer);
+
+        phone.handle(Job::SyncSource(src)).unwrap();
+        assert_eq!(
+            phone.index.meaning_progress(meaning::MODEL.id).unwrap(),
+            (27, 27)
+        );
+        let mut found = related(&phone, "motor policy", &[]);
+        found.sort();
+        assert_eq!(found, ["kfz.md", "renewal.md"]);
     }
 
     #[test]

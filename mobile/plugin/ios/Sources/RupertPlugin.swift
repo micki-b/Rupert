@@ -23,6 +23,7 @@ import Tauri
 import UIKit
 import UniformTypeIdentifiers
 import AVFoundation
+import Network
 
 // MARK: - Arguments and results
 
@@ -517,6 +518,34 @@ extension RupertPlugin {
 
   /// Where the share extension keeps documents it couldn't save to the inbox
   /// (`Pending/<id>/<name>`), and where its settings file goes.
+  // MARK: - Network
+
+  /// Watches the network from the first time it's asked (#176).
+  private static let pathMonitor: NWPathMonitor = {
+    let monitor = NWPathMonitor()
+    let first = DispatchSemaphore(value: 0)
+    var seen = false
+    monitor.pathUpdateHandler = { _ in
+      if !seen {
+        seen = true
+        first.signal()
+      }
+    }
+    monitor.start(queue: DispatchQueue(label: "rupert.network"))
+    _ = first.wait(timeout: .now() + 1)
+    return monitor
+  }()
+
+  /// Whether the phone is online, and on a metered network (cellular or a
+  /// hotspot), before a large download.
+  @objc public func network(_ invoke: Invoke) throws {
+    let path = Self.pathMonitor.currentPath
+    invoke.resolve([
+      "online": path.status == .satisfied,
+      "expensive": path.isExpensive || path.usesInterfaceType(.cellular),
+    ])
+  }
+
   @objc public func sharedFolders(_ invoke: Invoke) throws {
     guard
       let group = FileManager.default.containerURL(

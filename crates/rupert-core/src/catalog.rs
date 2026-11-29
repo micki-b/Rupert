@@ -146,6 +146,18 @@ pub fn read(root: &Path, rel_path: &str) -> Result<Option<CatalogEntry>> {
     }
 }
 
+/// When a document's entry was last changed, if it has one.
+pub fn modified_ms(root: &Path, rel_path: &str) -> Option<i64> {
+    let modified = fs::metadata(entry_path(root, rel_path))
+        .ok()?
+        .modified()
+        .ok()?;
+    modified
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .map(|d| d.as_millis() as i64)
+}
+
 /// Decodes an entry fetched by other means (e.g. downloaded from OneDrive).
 /// `None` if it is damaged or half-synced, or describes another document.
 pub fn parse(bytes: &[u8], rel_path: &str) -> Option<CatalogEntry> {

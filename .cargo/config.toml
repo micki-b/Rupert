@@ -1,0 +1,6 @@
+# Search by meaning on Android (#176): candle's matrix code (gemm) has fp16
+# assembly that it runs only after checking the phone supports it, but the
+# Android assembler refuses it unless the feature is on. Rupert's model runs
+# in f32 and bf16, so phones without fp16 never reach those instructions.
+[target.aarch64-linux-android]
+rustflags = ["-C", "target-feature=+fp16"]

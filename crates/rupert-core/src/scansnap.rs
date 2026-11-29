@@ -1082,6 +1082,7 @@ mod tests {
                     storage: Storage::None,
                     text_state: TextState::Empty,
                     sidecar_ms: None,
+                    catalog_ms: None,
                 },
                 None,
             )

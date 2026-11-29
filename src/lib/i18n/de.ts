@@ -1183,6 +1183,25 @@ const de: Messages = {
     sendNotes: "Meine Notizen beim Teilen eines PDFs einschließen",
     sendNotesNote:
       "Rupert speichert Ihre Notizen im PDF. Ist dies aus, wird eine Kopie ohne sie geteilt; Titel, Datum und Tags gehen mit.",
+    // Search by meaning (#176)
+    meaningTitle: "Suche nach Bedeutung",
+    meaningSwitch: "Auch Dokumente mit ähnlicher Bedeutung finden",
+    meaningNote: (size: string) =>
+      `Findet Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen. Rupert lädt einmal ein Modell (etwa ${size}), das auf diesem Telefon läuft: Ihre Dokumente und Suchen verlassen es nie.`,
+    meaningReadyCount: (ready: number, total: number) =>
+      `${num(ready)} von ${num(total)} Dokumenten bereit. Rupert auf Ihrem Computer bereitet sie vor; dieses Telefon nutzt, was er vorbereitet hat.`,
+    meaningNoneReady:
+      "Noch sind keine Dokumente bereit. Schalten Sie die Suche nach Bedeutung in Rupert auf Ihrem Computer ein: Er bereitet Ihre Dokumente vor, und dieses Telefon nutzt, was er vorbereitet hat.",
+    meaningWaiting: (size: string) => `Das Modell (${size}) wird geladen, sobald dieses Telefon wieder im WLAN ist.`,
+    meaningOffer: (size: string) =>
+      `Auch Dokumente nach Bedeutung finden? Rupert fände Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen. Dafür lädt er einmal ein Modell (etwa ${size}), das auf diesem Telefon läuft: Ihre Dokumente verlassen es nie.`,
+    meaningCellularTitle: (size: string) => `${size} über Mobilfunk laden?`,
+    meaningCellularBody:
+      "Dieses Telefon ist nicht im WLAN. Sie können warten: Rupert lädt das Modell, sobald er im WLAN geöffnet ist.",
+    meaningDownloadNow: "Laden",
+    meaningWaitWifi: "Auf WLAN warten",
+    meaningUnavailable:
+      "Die Suche nach Bedeutung braucht ein 64-Bit-Telefon. Dieses findet Dokumente über ihre Wörter.",
   },
   help: {
     title: "Rupert-Hilfe",

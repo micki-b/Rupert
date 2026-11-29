@@ -22,6 +22,7 @@ use std::time::Duration;
 mod assistant;
 mod cloud;
 mod gdrive;
+mod meaning;
 mod onedrive;
 mod share;
 mod thumbs;
@@ -80,6 +81,17 @@ struct Saved {
     /// them is shared, as on the computer).
     #[serde(default)]
     send_notes: bool,
+    /// Search by meaning (#176): Related documents under the search
+    /// results, with the model downloaded on the phone.
+    #[serde(default)]
+    meaning_search: bool,
+    /// The search results' one-time offer was answered.
+    #[serde(default)]
+    meaning_offered: bool,
+    /// Turned on over cellular, with "Wait for Wi-Fi": the model downloads
+    /// once the phone is on Wi-Fi.
+    #[serde(default)]
+    meaning_wait_wifi: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -837,14 +849,14 @@ async fn set_folder_favorite(
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct SearchArgs {
-    text: String,
+pub(crate) struct SearchArgs {
+    pub(crate) text: String,
     #[serde(default)]
-    tags: Vec<String>,
+    pub(crate) tags: Vec<String>,
     #[serde(default)]
-    tag_mode: TagMode,
+    pub(crate) tag_mode: TagMode,
     #[serde(default)]
-    favorites_only: bool,
+    pub(crate) favorites_only: bool,
 }
 
 #[tauri::command]
@@ -1323,6 +1335,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let index_path = data_dir.join("index.sqlite");
     let index = Index::open(&index_path)?;
     app.manage(assistant::AssistantState::default());
+    // Search by meaning (#176): the model lives in the cache, so it isn't
+    // backed up; if the system clears it, it downloads again.
+    app.manage(meaning::MeaningState::new(
+        &app.path().app_cache_dir()?,
+        saved.saved.meaning_search,
+    ));
     app.manage(OneDrive::default());
     app.manage(GoogleDrive::default());
 
@@ -1468,6 +1486,12 @@ pub fn run() {
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
             overview,
+            meaning::meaning_status,
+            meaning::set_meaning,
+            meaning::meaning_wait_wifi,
+            meaning::meaning_resume,
+            meaning::dismiss_meaning_offer,
+            meaning::search_related,
             refresh,
             app_version,
             open_privacy_policy,

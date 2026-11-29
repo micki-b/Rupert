@@ -17,6 +17,7 @@
     onFoldersReady,
     onScanLink,
     onIndexChanged,
+    onMeaningStatus,
     onProgress,
     onRemoteProgress,
     phone,
@@ -34,6 +35,7 @@
     type AssistantStatus,
     type Overview,
     type PhoneComingUp,
+    type PhoneMeaning,
     type Progress,
     type ReminderItem,
     type SavedSearch,
@@ -82,6 +84,12 @@
   let indexTick = $state(0);
   let favoritesOnly = $state(false);
   let hits = $state<Hit[]>([]);
+  /** Close in meaning to the search, without its words (#176). */
+  let related = $state<Hit[]>([]);
+  /** Search by meaning: the setting, the model, documents ready. */
+  let meaningInfo = $state<PhoneMeaning | null>(null);
+  /** Turning it on found the phone on cellular: Download, or wait for Wi-Fi. */
+  let cellularAsk = $state(false);
   let tags = $state<TagCount[]>([]);
 
   let sheet = $state<Sheet | null>(null);
@@ -229,12 +237,76 @@
   }
 
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  let searchSeq = 0;
   function runSearch() {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(async () => {
-      hits = await phone.search(query, [...selectedTags], tagMode, favoritesOnly).catch(() => []);
+      const seq = ++searchSeq;
+      const [text, tagList, mode, favorites] = [query, [...selectedTags], tagMode, favoritesOnly];
+      const found = await phone.search(text, tagList, mode, favorites).catch(() => []);
+      if (seq !== searchSeq) return;
+      hits = found;
+      if (!(meaningInfo?.enabled && meaningInfo.installed && text.trim())) {
+        related = [];
+        return;
+      }
+      const shown = found.map((h) => ({ sourceId: h.sourceId, relPath: h.relPath }));
+      const close = await phone.searchRelated(text, tagList, mode, favorites, shown).catch(() => []);
+      if (seq === searchSeq) related = close;
     }, 150);
   }
+
+  // MARK: Search by meaning (#176)
+
+  function meaningChanged(s: PhoneMeaning) {
+    const arrived = s.installed && !meaningInfo?.installed;
+    const switched = s.enabled !== meaningInfo?.enabled;
+    meaningInfo = s;
+    if (tab === "search" && (arrived || switched)) runSearch();
+  }
+
+  function loadMeaning() {
+    phone.meaningStatus().then(meaningChanged, () => {});
+  }
+
+  /** Brings the model if it's waiting for Wi-Fi and the phone is on Wi-Fi. */
+  function resumeMeaning() {
+    phone
+      .meaningResume()
+      .then(loadMeaning)
+      .catch(() => {});
+  }
+
+  async function setMeaning(on: boolean, allowCellular = false) {
+    cellularAsk = false;
+    try {
+      const s = await phone.setMeaning(on, allowCellular);
+      meaningChanged(s);
+      if (s.askCellular) cellularAsk = true;
+    } catch (e) {
+      settingsError = String(e);
+    }
+  }
+
+  async function waitForWifi() {
+    cellularAsk = false;
+    meaningChanged(await phone.meaningWaitWifi());
+  }
+
+  function dismissMeaningOffer() {
+    if (meaningInfo) meaningInfo.offered = true;
+    phone.dismissMeaningOffer().catch(() => {});
+  }
+
+  /** The one-time offer under the search results: only once the computer prepared documents. */
+  const showMeaningOffer = $derived(
+    !!meaningInfo &&
+      meaningInfo.available &&
+      !meaningInfo.enabled &&
+      !meaningInfo.offered &&
+      meaningInfo.ready > 0 &&
+      query.trim() !== "",
+  );
 
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
   function indexChanged() {
@@ -245,6 +317,7 @@
       if (page) loadPage();
       if (tab === "search") runSearch();
       phone.tags().then((t) => (tags = t));
+      loadMeaning();
       indexTick++;
     }, 300);
   }
@@ -343,6 +416,7 @@
       if (document.visibilityState === "visible") {
         sendShared();
         checkScanLink();
+        resumeMeaning();
       }
     };
     document.addEventListener("visibilitychange", onVisible);
@@ -355,7 +429,9 @@
     loadLanguageInfo();
     loadAskStatus();
     phone.tags().then((t) => (tags = t));
+    resumeMeaning();
     const unlisten = [
+      onMeaningStatus(meaningChanged),
       onProgress((p) => {
         if (overview) overview.progress = p;
       }),
@@ -375,6 +451,7 @@
   /** Something the back gesture can close or leave, innermost first. */
   function goBack(): boolean {
     if (chooser) chooser = null;
+    else if (cellularAsk) cellularAsk = false;
     else if (sheet) sheet = null;
     else if (tagSheet) tagSheet = false;
     else if (confirmRemove) confirmRemove = null;
@@ -589,6 +666,7 @@
     tab = t;
     if (t === "search") runSearch();
     if (t === "settings" || t === "scan") loadOverview();
+    if (t === "settings") resumeMeaning();
   }
 
   async function showDoc(sourceId: string, relPath: string, name: string, cloudOnly: boolean, size: number) {
@@ -1010,9 +1088,22 @@
         {/each}
       </div>
       {#if hits.length === 0 && (query || selectedTags.length || favoritesOnly)}
-        <p class="note">{m.phone.nothingFound}</p>
+        <p class="note">{related.length ? m.main.noWordMatches : m.phone.nothingFound}</p>
       {/if}
       {@render hitRows(hits)}
+      {#if related.length}
+        <h2 class="related-head">{m.main.related}</h2>
+        {@render hitRows(related)}
+      {/if}
+      {#if showMeaningOffer && meaningInfo}
+        <div class="offer">
+          <p>{m.phone.meaningOffer(formatSize(meaningInfo.size))}</p>
+          <div class="offer-actions">
+            <button class="plain" onclick={dismissMeaningOffer}>{m.main.meaningOfferNo}</button>
+            <button class="primary" onclick={() => setMeaning(true)}>{m.main.meaningOfferOn}</button>
+          </div>
+        </div>
+      {/if}
     {:else if tab === "scan"}
       <div class="scan">
         {#if overview && !overview.inbox}
@@ -1205,6 +1296,44 @@
         <p class="note small left">{m.phone.indexNote(overview.stats.documents, overview.stats.withText)}</p>
         <button class="plain add" onclick={() => phone.refresh()} disabled={busyIndexing}>{m.phone.checkAgain}</button>
       </section>
+      {#if meaningInfo}
+        {@const mi = meaningInfo}
+        <section>
+          <h2>{m.phone.meaningTitle}</h2>
+          {#if !mi.available}
+            <p class="note small left">{m.phone.meaningUnavailable}</p>
+          {:else}
+            <ul class="list boxed">
+              <li class="setting">
+                <label class="toggle">
+                  <span class="main"><span class="name">{m.phone.meaningSwitch}</span></span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={mi.enabled}
+                    onchange={(e) => setMeaning(e.currentTarget.checked)}
+                  />
+                </label>
+              </li>
+            </ul>
+            {#if mi.enabled && mi.downloading}
+              <p class="note small left">{m.settings.meaningDownloading(formatSize(mi.done), formatSize(mi.size))}</p>
+            {:else if mi.enabled && mi.error}
+              <p class="note small left error">{mi.error}</p>
+              <button class="plain add" onclick={() => setMeaning(true)}>{m.settings.meaningRetry}</button>
+            {:else if mi.enabled && !mi.installed && mi.waitingForWifi}
+              <p class="note small left">{m.phone.meaningWaiting(formatSize(mi.size))}</p>
+            {/if}
+            {#if mi.enabled && mi.installed}
+              <p class="note small left">
+                {mi.ready > 0 ? m.phone.meaningReadyCount(mi.ready, mi.total) : m.phone.meaningNoneReady}
+              </p>
+            {:else if !mi.enabled}
+              <p class="note small left">{m.phone.meaningNote(formatSize(mi.size))}</p>
+            {/if}
+          {/if}
+        </section>
+      {/if}
       <section>
         <h2>{m.phone.sharing}</h2>
         <ul class="list boxed">
@@ -1277,6 +1406,19 @@
       </button>
     {/each}
   </nav>
+
+  {#if cellularAsk && meaningInfo}
+    <div class="backdrop" role="presentation" onclick={() => (cellularAsk = false)}></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label={m.phone.meaningCellularTitle(formatSize(meaningInfo.size))}>
+      <div class="grabber"></div>
+      <h2 class="doc-title">{m.phone.meaningCellularTitle(formatSize(meaningInfo.size))}</h2>
+      <p class="sheet-text">{m.phone.meaningCellularBody}</p>
+      <div class="sheet-actions">
+        <button class="plain" onclick={waitForWifi}>{m.phone.meaningWaitWifi}</button>
+        <button class="primary" onclick={() => setMeaning(true, true)}>{m.phone.meaningDownloadNow}</button>
+      </div>
+    </div>
+  {/if}
 
   {#if tagSheet}
     <div class="backdrop" role="presentation" onclick={() => ((tagSheet = false), runSearch())}></div>
@@ -1583,6 +1725,37 @@
     font-variant-numeric: tabular-nums;
     color: var(--text);
     white-space: nowrap;
+  }
+  /* MARK: Search by meaning (#176) */
+  .related-head {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 20px 16px 6px;
+  }
+  .offer {
+    margin: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .offer p {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .offer-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+  }
+  .sheet-text {
+    margin: 8px 0 20px;
+    font-size: 15px;
+    color: var(--muted);
   }
   /* What a saved search finds, above its results. */
   .note.finds {
