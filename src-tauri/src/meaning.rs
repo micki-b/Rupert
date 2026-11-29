@@ -159,12 +159,12 @@ pub fn retry_meaning_download(app: AppHandle) {
     }
 }
 
-/// A document already shown, by source and path.
-#[derive(Deserialize)]
+/// A document, by source and path.
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DocKey {
-    source_id: String,
-    rel_path: String,
+    pub source_id: String,
+    pub rel_path: String,
 }
 
 /// Documents close in meaning to a search that its words didn't find

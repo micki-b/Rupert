@@ -410,7 +410,9 @@
   <p>
     <b>Zustand der Bibliothek</b> in der Seitenleiste (oder ein Klick auf die Zahlen in der Statuszeile) zeigt, was in
     Ihrer Bibliothek besser sein könnte, und wie es sich beheben lässt. <b>Zeigen</b> listet die Dokumente einer Zeile;
-    wählen Sie eines, um rechts seine Angaben zu sehen. <b>Zeigen für</b> beschränkt es auf eine Quelle.
+    wählen Sie eines, um rechts seine Angaben zu sehen. <b>Zeigen für</b> beschränkt es auf eine Quelle. Solange es
+    offen ist, durchsucht das Suchfeld diese Ansicht: Jede Zeile zählt die passenden Dokumente („3 von 41“), und
+    <b>Zeigen</b> und die Korrekturen gelten nur für diese.
   </p>
   <ul>
     <li>
@@ -590,6 +592,8 @@
     ändern Sie unter <b>Einstellungen ▸ Erinnerungen</b>). Überfälliges steht oben, dann die nächsten 7 Tage, die
     nächsten 30 Tage und Späteres. Die Zahl daneben zählt, was überfällig oder innerhalb von 7 Tagen fällig ist, und
     wird rot, wenn etwas überfällig ist. <b>Zeigen</b> wechselt zu allem mit Datum oder zu den erledigten Dokumenten.
+    Solange „Demnächst fällig“ offen ist, durchsucht das Suchfeld diese Liste: Was Sie eingeben (und die Filter darunter)
+    grenzt sie ein, nach Titel, Absender und Text. <kbd>Esc</kbd> zeigt wieder die ganze Liste.
   </p>
   <p>
     <b>Erledigt</b> (bezahlt, verlängert oder erledigt) nimmt ein Dokument von der Liste; es bleibt in seinem Ordner.
