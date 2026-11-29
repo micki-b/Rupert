@@ -52,6 +52,16 @@ Rupert ist kostenlos und quelloffen.
 
 `scanner,dokumente,pdf,suche,ocr,belege,rechnungen,papierlos,ablage,tags,archiv,ki,lm studio,ollama`
 
+## What's new in 0.11.0 [4000]
+
+Suche nach Bedeutung.
+
+• Suche nach Bedeutung: Suchen finden auch Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen („car insurance“ findet Ihre Kfz-Versicherung). Sie stehen als „Verwandt“ unter den Treffern mit Ihren Wörtern. Schalten Sie sie unter Einstellungen ▸ Suche ein: Rupert lädt einmalig ein kleines Modell und führt es auf Ihrem Mac aus; Ihre Dokumente verlassen ihn nie.
+• „Rupert fragen“ findet Dokumente auch nach Bedeutung.
+• Solange „Demnächst fällig“ oder „Zustand der Bibliothek“ offen ist, durchsucht das Suchfeld diese Ansicht.
+• Ein × neben einem Fälligkeitsdatum entfernt es, im Eingang und in den Details.
+• Einstellungen und Hilfe unten links im Fenster sind jetzt Symbole.
+
 ## What's new in 0.10.2 [4000]
 
 Kleine Korrekturen.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 — 2026-11-28
+
+Search by meaning.
+
+- **Search by meaning** (#114): searches also find documents that say the same thing in other words or another language: “Kfz-Versicherung” or “seguro del auto” finds your car insurance. They're listed under the word matches as **Related**; the search filters apply to them, and Ask Rupert finds them too. Turn it on in **Settings ▸ Search**, or from the offer under your search results. Rupert downloads a small model once (210 MB, from Hugging Face) and runs it on your computer, so your documents never leave it. It works through your library in idle time, shown in the status line. In cloud folders the result is kept with the folder, so your other computers needn't do it again.
+- **Search inside Coming up and Library health** (#173): while one of them is open, the search field and the filters narrow it instead of searching the whole library. Library health counts the matching documents in each row, and its fixes work on those.
+- **Bug reports** (#171): the bug report form lists Android.
+
 ## 0.10.2 — 2026-11-28
 
 Coming up and saved searches on the phones.

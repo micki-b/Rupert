@@ -64,6 +64,16 @@ Rupert speaks English, Spanish and German, and follows your Mac's language. In S
 
 Rupert is free and open source.
 
+## What's new in 0.11.0 [4000]
+
+Search by meaning.
+
+• Search by meaning: searches also find documents that say the same thing in other words or another language (“Kfz-Versicherung” finds your car insurance). They're listed as Related, under the word matches. Turn it on in Settings ▸ Search: Rupert downloads a small model once and runs it on your Mac, so your documents never leave it.
+• Ask Rupert finds documents by meaning too.
+• While Coming up or Library health is open, the search field searches it.
+• An × next to a due date takes it away, in the inbox and in Details.
+• Settings and Help at the bottom left of the window are now icons.
+
 ## What's new in 0.10.2 [4000]
 
 Small fixes.
