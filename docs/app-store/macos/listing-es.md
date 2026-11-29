@@ -52,6 +52,16 @@ Rupert es libre, gratis y de código abierto.
 
 `escáner,digitalizar,pdf,buscar,ocr,recibos,facturas,archivos,bandeja,etiquetas,ia,lm studio,ollama`
 
+## What's new in 0.11.0 [4000]
+
+Búsqueda por significado.
+
+• Búsqueda por significado: las búsquedas también encuentran documentos que dicen lo mismo con otras palabras o en otro idioma («Kfz-Versicherung» encuentra tu seguro del auto). Aparecen como Relacionados, debajo de los que tienen tus palabras. Activala en Configuración ▸ Búsqueda: Rupert descarga una sola vez un modelo pequeño y lo usa en tu Mac, así tus documentos nunca salen de ella.
+• Preguntale a Rupert también encuentra documentos por significado.
+• Con Próximos vencimientos o Estado de la biblioteca abiertos, el campo de búsqueda busca ahí.
+• Una × al lado de una fecha de vencimiento la quita, en la bandeja de entrada y en Detalles.
+• Configuración y Ayuda, abajo a la izquierda de la ventana, ahora son íconos.
+
 ## What's new in 0.10.2 [4000]
 
 Pequeñas correcciones.
