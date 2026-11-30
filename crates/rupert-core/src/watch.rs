@@ -57,7 +57,7 @@ impl LibraryWatcher {
             let roots = roots_for_events.read().unwrap();
             let changes: BTreeSet<DirChange> = events
                 .iter()
-                .filter_map(|e| changed_dir(&roots, &e.path))
+                .flat_map(|e| changed_dirs(&roots, &e.path))
                 .collect();
             if !changes.is_empty() {
                 on_change(changes.into_iter().collect());
@@ -73,10 +73,17 @@ impl LibraryWatcher {
         for old in roots.drain(..) {
             let _ = self.debouncer.watcher().unwatch(&old.root);
         }
+        // One folder that can't be watched mustn't leave the others unwatched.
+        let mut failed = None;
         for source in sources.iter().filter(|s| s.is_available()) {
-            self.debouncer
+            if let Err(e) = self
+                .debouncer
                 .watcher()
-                .watch(&source.root, RecursiveMode::Recursive)?;
+                .watch(&source.root, RecursiveMode::Recursive)
+            {
+                failed.get_or_insert(e);
+                continue;
+            }
             roots.push(WatchedRoot {
                 source_id: source.id.clone(),
                 root: source.root.clone(),
@@ -84,8 +91,20 @@ impl LibraryWatcher {
                     .unwrap_or_else(|_| source.root.clone()),
             });
         }
-        Ok(())
+        match failed {
+            Some(e) => Err(e.into()),
+            None => Ok(()),
+        }
     }
+}
+
+/// The changed folder in every source holding `path`: sources can be nested
+/// (an inbox added as its own source inside a synced folder).
+fn changed_dirs<'a>(
+    roots: &'a [WatchedRoot],
+    path: &'a Path,
+) -> impl Iterator<Item = DirChange> + 'a {
+    roots.iter().filter_map(|root| changed_dir(root, path))
 }
 
 /// Maps a changed path to the folder that contains it, or `None` if the
@@ -93,10 +112,10 @@ impl LibraryWatcher {
 /// as `.rupert/catalog/` or `.DS_Store`). A changed sidecar
 /// (`Taxes/.rupert/W-2.pdf.json`, e.g. synced from another machine) counts
 /// as a change to the document's folder.
-fn changed_dir(roots: &[WatchedRoot], path: &Path) -> Option<DirChange> {
-    let root = roots
-        .iter()
-        .find(|r| path.starts_with(&r.canonical) || path.starts_with(&r.root))?;
+fn changed_dir(root: &WatchedRoot, path: &Path) -> Option<DirChange> {
+    if !path.starts_with(&root.canonical) && !path.starts_with(&root.root) {
+        return None;
+    }
     let base = if path.starts_with(&root.canonical) {
         &root.canonical
     } else {
@@ -146,7 +165,7 @@ mod tests {
     #[test]
     fn maps_paths_to_parent_folders() {
         let roots = [root("a", "/lib/a"), root("b", "/lib/b")];
-        let change = |p: &str| changed_dir(&roots, Path::new(p));
+        let change = |p: &str| changed_dirs(&roots, Path::new(p)).next();
 
         assert_eq!(
             change("/lib/a/Taxes/W-2.pdf"),
@@ -177,6 +196,21 @@ mod tests {
         assert_eq!(
             change("/lib/a/x.rupert/a.json").unwrap().rel_dir,
             "x.rupert"
+        );
+    }
+
+    #[test]
+    fn reports_every_source_holding_the_path() {
+        let roots = [root("outer", "/lib"), root("inbox", "/lib/Inbox")];
+        let changes: Vec<_> = changed_dirs(&roots, Path::new("/lib/Inbox/scan.pdf"))
+            .map(|c| (c.source_id, c.rel_dir))
+            .collect();
+        assert_eq!(
+            changes,
+            [
+                ("outer".to_string(), "Inbox".to_string()),
+                ("inbox".to_string(), String::new()),
+            ]
         );
     }
 

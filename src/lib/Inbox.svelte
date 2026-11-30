@@ -334,6 +334,8 @@
     api.appInfo().then((i) => (os = i.os));
     api.allFolders().then((f) => (allFolders = f));
     const unlisten = onIntakeChanged(load);
+    // The list is kept from the last look at the folder: look again.
+    unlisten.then(() => api.inboxRefresh());
     return () => {
       unlisten.then((f) => f());
     };

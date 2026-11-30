@@ -17,8 +17,9 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +43,9 @@ const OCR_TEXT_SOURCE: &str = "Rupert OCR";
 const CANDIDATE_FOLDERS: usize = 12;
 /// How many similar filed documents a suggestion is weighed against (#112).
 const SIMILAR_DOCS: usize = 20;
+/// How often the inbox folder is listed again even when nothing reported a
+/// change: file watching can miss what a sync service adds.
+const RECHECK: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 });
 
 // MARK: - Items
 
@@ -157,7 +161,7 @@ impl IntakeHandle {
         let _ = self.tx.send(Msg::Configure(Box::new(settings), sources));
     }
 
-    /// The inbox folder changed on disk.
+    /// Lists the inbox folder again, e.g. because it changed on disk.
     pub fn refresh(&self) {
         let _ = self.tx.send(Msg::Refresh);
     }
@@ -225,8 +229,12 @@ struct Worker {
 
 impl Worker {
     fn run(&mut self, rx: Receiver<Msg>) {
-        while let Ok(msg) = rx.recv() {
-            self.apply(msg);
+        loop {
+            match rx.recv_timeout(RECHECK) {
+                Ok(msg) => self.apply(msg),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
             for msg in rx.try_iter() {
                 self.apply(msg);
             }
@@ -279,12 +287,14 @@ impl Worker {
 
     /// Re-lists the inbox, keeping what's known about unchanged files.
     fn scan(&mut self) {
-        let listed = match self.inbox() {
-            Some((source, rel)) if source.is_available() => {
-                list_dir(&source.root, rel, false).unwrap_or_default()
-            }
-            _ => Vec::new(),
+        let listing = match self.inbox() {
+            Some((source, rel)) if source.is_available() => list_dir(&source.root, rel, false).ok(),
+            _ => None,
         };
+        // A folder that couldn't be listed (a drive away for a moment) says
+        // nothing about which files left it.
+        let listed_ok = listing.is_some();
+        let listed = listing.unwrap_or_default();
         // On a drive that doesn't say which files are local, scans in the
         // inbox are read anyway (reading them is the point).
         let streamed = self
@@ -357,7 +367,9 @@ impl Worker {
             .into_iter()
             .map(|i| i.rel_path)
             .collect();
-        self.cache.retain(|k, _| present.contains(k));
+        if listed_ok {
+            self.cache.retain(|k, _| present.contains(k));
+        }
         if changed {
             (self.on_change)();
         }
@@ -922,6 +934,42 @@ pub fn preview(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_new_scans_nobody_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let inbox = dir.path().join("Inbox");
+        fs::create_dir(&inbox).unwrap();
+        let mut store = crate::source::SourceStore::load(dir.path().join("sources.json")).unwrap();
+        let source = store.add(inbox.clone(), None).unwrap();
+        let settings = Settings {
+            inbox: Some(crate::settings::InboxLocation {
+                source_id: source.id.clone(),
+                rel_path: String::new(),
+            }),
+            ocr: false,
+            suggestions: false,
+            ..Default::default()
+        };
+        let handle = spawn(
+            dir.path().join("index.db"),
+            dir.path().join("intake.json"),
+            TextExtractor::new(None),
+            || {},
+        )
+        .unwrap();
+        handle.configure(settings, store.sources().to_vec());
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(handle.items().is_empty());
+
+        // No `refresh()`: as if the file watcher missed it.
+        fs::write(inbox.join("scan.txt"), b"x").unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while handle.items().is_empty() {
+            assert!(std::time::Instant::now() < deadline, "scan never listed");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
 
     fn similar(dir: &str, sender: Option<&str>) -> crate::index::SimilarDoc {
         crate::index::SimilarDoc {

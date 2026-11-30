@@ -1486,6 +1486,12 @@ fn inbox_items(state: State<AppState>) -> Vec<IntakeItem> {
     state.intake.items()
 }
 
+/// Lists the inbox folder again, when it's opened.
+#[tauri::command]
+fn inbox_refresh(state: State<AppState>) {
+    state.intake.refresh();
+}
+
 /// Whether the inbox folder is set to stay on this computer (#144):
 /// `None` where Rupert can't tell (macOS, Linux, drives without it).
 #[tauri::command]
@@ -2224,6 +2230,7 @@ pub fn run() {
             inbox_items,
             inbox_search,
             inbox_redo,
+            inbox_refresh,
             all_folders,
             file_document,
             preview,
