@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.2 — 2026-11-29
+
+Small fixes.
+
+- **Inbox: new scans appear on their own** (#180): scans that arrived through a cloud folder, for example from your phone into a OneDrive inbox on Windows, could stay out of the inbox until Rupert was restarted. Rupert now looks again every few seconds and whenever you open the inbox.
+
 ## 0.11.1 — 2026-11-28
 
 Search by meaning on the phones.
