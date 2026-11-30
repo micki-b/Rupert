@@ -893,6 +893,7 @@ export const api = {
   inboxItems: () => invoke<IntakeItem[]>("inbox_items"),
   /** Inbox items whose name or recognized text match `text` (relative paths). */
   inboxSearch: (text: string) => invoke<string[]>("inbox_search", { text }),
+  inboxRefresh: () => invoke<void>("inbox_refresh"),
   inboxRedo: (relPath: string) => invoke<void>("inbox_redo", { relPath }),
   allFolders: () => invoke<FolderChoice[]>("all_folders"),
   fileDocument: (sourceId: string, relPath: string, filing: Filing) =>
