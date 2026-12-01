@@ -11,6 +11,7 @@ pub mod catalog;
 pub mod chatgpt;
 pub mod cloud;
 pub mod details;
+pub mod encrypt;
 pub mod error;
 #[cfg(feature = "export")]
 pub mod export;
@@ -54,6 +55,7 @@ pub mod text;
 pub mod text_layer;
 pub mod thumbs;
 pub mod watch;
+pub mod words;
 pub mod xmp;
 
 pub use error::{Error, Result};

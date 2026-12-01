@@ -134,6 +134,11 @@ fn open_with(bytes: &[u8], passwords: &[String]) -> Result<Opened> {
     Err(Error::Locked)
 }
 
+/// [`open_bytes`] with this password only.
+pub(crate) fn open_with_password(bytes: &[u8], password: &str) -> Result<Opened> {
+    open_with(bytes, &[password.to_string()])
+}
+
 /// Whether `password` opens the PDF at `path`. `Ok(false)` too if the PDF
 /// needs none.
 pub fn opens_with(path: &Path, password: &str) -> Result<bool> {

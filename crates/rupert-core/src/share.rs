@@ -50,6 +50,12 @@ pub fn prepare(
         _ => file_name.to_string(),
     };
     let pdf = FileKind::from_path(path) == FileKind::Pdf;
+    if pdf && crate::encrypt::with_library_password(path)? {
+        // The copy would open with the password of the whole library.
+        return Err(Error::Unsupported(
+            tr("This document is encrypted with your library password. Remove its encryption to send it.").into(),
+        ));
+    }
     let local = cloud_state(path)? == CloudState::Local;
     // A local file that can go as it is (an online-only PDF is only known
     // once it's here).

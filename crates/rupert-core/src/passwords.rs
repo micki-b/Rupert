@@ -8,6 +8,8 @@
 use std::sync::{RwLock, RwLockReadGuard};
 
 static KNOWN: RwLock<Vec<String>> = RwLock::new(Vec::new());
+/// The one Rupert encrypts this library's documents with.
+static LIBRARY: RwLock<Option<String>> = RwLock::new(None);
 
 fn list() -> RwLockReadGuard<'static, Vec<String>> {
     KNOWN.read().unwrap_or_else(|e| e.into_inner())
@@ -34,9 +36,31 @@ pub fn add(password: &str) -> bool {
     true
 }
 
-/// The known passwords, in the order they're tried.
+/// The known passwords, in the order they're tried: the library's first.
 pub fn known() -> Vec<String> {
+    let library = library();
+    let mut out: Vec<String> = library.iter().cloned().collect();
+    out.extend(
+        list()
+            .iter()
+            .filter(|p| Some(*p) != library.as_ref())
+            .cloned(),
+    );
+    out
+}
+
+/// The passwords the user entered, without the library's.
+pub fn entered() -> Vec<String> {
     list().clone()
+}
+
+/// The library's password (#183), if it has one.
+pub fn library() -> Option<String> {
+    LIBRARY.read().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_library(password: Option<String>) {
+    *LIBRARY.write().unwrap_or_else(|e| e.into_inner()) = password.filter(|p| !p.is_empty());
 }
 
 // MARK: - Tests
