@@ -364,6 +364,32 @@
       sind.
     </li>
   </ul>
+  <h3 id="protected">Geschützte PDFs</h3>
+  <p>
+    Manche PDFs lassen sich nur mit einem Passwort öffnen, etwa viele Kontoauszüge. Rupert fragt in den Details (oder im
+    Eingang) danach und zeigt, liest und durchsucht das Dokument dann wie jedes andere. Das Passwort wird
+    {keychain} aufbewahrt und auch bei anderen geschützten PDFs probiert; ein gemeinsames Passwort für alle
+    Auszüge geben Sie also nur einmal ein. Die Datei selbst bleibt geschützt; andere Programme fragen weiterhin nach dem
+    Passwort. <b>Einstellungen ▸ Bibliothek ▸ Geschützte PDFs</b> vergisst die Passwörter, und der Zustand der Bibliothek
+    zeigt die Dokumente, für die noch ein <b>Passwort nötig</b> ist.
+  </p>
+  <ul>
+    <li>
+      Titel, Tags und Notizen, die Sie hinzufügen, werden im PDF gespeichert und mit ihm verschlüsselt. Lässt das PDF keine
+      Änderungen zu oder ist es signiert, werden sie daneben gespeichert, mit demselben Passwort verschlüsselt. Ohne das
+      Passwort lassen sich keine Angaben speichern; ein Scan im Eingang lässt sich trotzdem umbenennen und ablegen.
+    </li>
+    <li>
+      Was in einem geschützten PDF steht, kommt nie in den gemeinsamen Katalog des Ordners. Andere Geräte kennen daher nur
+      den Dateinamen, bis sie die Datei und ihr Passwort haben. Der Suchindex und die Seitenbilder auf diesem Computer sind
+      nicht verschlüsselt.
+    </li>
+    <li>„Rupert fragen“ liest geschützte PDFs nur mit lokaler KI, nie mit einem Cloud-Modell.</li>
+    <li>
+      Verwenden Sie auf allen Ihren Computern diese oder eine neuere Version von Rupert: Ältere bewahren die Angaben zu
+      geschützten PDFs lesbar daneben auf.
+    </li>
+  </ul>
   <h3 id="online-only">Dateien, die nur online verfügbar sind</h3>
   <p>
     iCloud Drive, OneDrive und Google Drive können Dateien nur in der Cloud behalten, um Platz zu sparen. Rupert zeigt
@@ -448,7 +474,8 @@
       <b>Scanner-Namen</b> („Scan 2026-11-12 08.31.pdf“): Die Liste ist nach Ordnern geordnet, mit <b>Dokumente in
       diesem Ordner umbenennen …</b> für jeden.
     </li>
-    <li><b>Nicht lesbar</b>: verschlüsselte oder beschädigte PDFs.</li>
+    <li><b>Passwort nötig</b>: <a href="#protected">geschützte PDFs</a>, deren Passwort Rupert noch nicht kennt.</li>
+    <li><b>Nicht lesbar</b>: beschädigte PDFs.</li>
   </ul>
 </section>
 
@@ -1354,7 +1381,9 @@
       <code>.rupert/catalog</code> den Text, den Rupert gelesen hat, damit Ihre anderen Geräte Dokumente durchsuchen können,
       die nur online verfügbar sind.
     </li>
-    <li><b>API-Schlüssel</b> werden {keychain} gespeichert.</li>
+    <li>
+      <b>API-Schlüssel</b> und die Passwörter <a href="#protected">geschützter PDFs</a> werden {keychain} gespeichert.
+    </li>
     <li>
       <b>Die Sprache</b> ändert nichts auf dem Laufwerk: Ordner und Dateien, die Rupert anlegt (wie <code>.rupert</code>),
       heißen in jeder Sprache gleich, weil Geräte mit unterschiedlichen Sprachen sie gemeinsam nutzen.

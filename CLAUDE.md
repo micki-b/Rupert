@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Rupert is its own git repo (github.com/micki-b/Rupert, private). The parent `~/Code/CLAUDE.md` describes a different project; ignore it here.
+Rupert is its own git repo (github.com/micki-b/Rupert, public). The parent `~/Code/CLAUDE.md` describes a different project; ignore it here.
 
 Read `docs/DESIGN.md` first. It records the product decisions and the metadata layering, and those are settled.
 

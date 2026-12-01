@@ -20,6 +20,8 @@
     type Settings,
     type Source,
   } from "#lib/api.ts";
+  import UnlockBox from "#lib/UnlockBox.svelte";
+  import { unlocks } from "#lib/unlocks.svelte.ts";
   import Icon from "#lib/Icon.svelte";
   import Thumb, { thumbUrl } from "#lib/Thumb.svelte";
   import FolderPicker from "#lib/FolderPicker.svelte";
@@ -378,7 +380,7 @@
   // after OCR).
   $effect(() => {
     const item = selected;
-    const key = item ? `${item.relPath}\n${item.size}\n${page}` : null;
+    const key = item ? `${item.relPath}\n${item.size}\n${page}\n${unlocks.n}` : null;
     const p = page;
     untrack(() => loadPreview(item, key, p));
   });
@@ -459,16 +461,33 @@
     const item = selected;
     const destination = folderChoice;
     try {
+      // A locked PDF (#183) is only renamed and moved: nothing can be saved
+      // in it without its password.
+      const details = item.locked
+        ? {
+            title: null,
+            documentDate: null,
+            tags: [],
+            notes: null,
+            favorite: false,
+            sender: null,
+            amount: null,
+            currency: null,
+            dueDate: null,
+          }
+        : {
+            title: form.title.trim() || null,
+            documentDate: form.documentDate || null,
+            tags: form.tags,
+            notes: form.notes.trim() || null,
+            favorite: form.favorite,
+            sender: form.sender.trim() || null,
+            amount: form.amount.trim() ? (parseAmount(form.amount) ?? form.amount.trim()) : null,
+            currency: form.amount.trim() ? form.currency.trim() || null : null,
+            dueDate: form.dueDate || null,
+          };
       const filed = await api.fileDocument(item.sourceId, item.relPath, {
-        title: form.title.trim() || null,
-        documentDate: form.documentDate || null,
-        tags: form.tags,
-        notes: form.notes.trim() || null,
-        favorite: form.favorite,
-        sender: form.sender.trim() || null,
-        amount: form.amount.trim() ? (parseAmount(form.amount) ?? form.amount.trim()) : null,
-        currency: form.amount.trim() ? form.currency.trim() || null : null,
-        dueDate: form.dueDate || null,
+        ...details,
         destSourceId: destination.sourceId,
         destDir: destination.dir,
         fileName: form.fileName.trim(),
@@ -494,6 +513,7 @@
       case "suggesting":
         return m.inbox.asking;
       default:
+        if (i.locked) return m.protectedPdf.needs;
         return i.suggestion?.title ?? (i.note ? m.inbox.needsInput : m.inbox.ready);
     }
   }
@@ -829,8 +849,14 @@
           <p class="working"><span class="spinner"></span>{stageText(selected)}</p>
         {/if}
         {#if selected.ocr}<p class="muted small">{selected.ocr}.</p>{/if}
+        {#if selected.locked}
+          <UnlockBox sourceId={selected.sourceId} relPath={selected.relPath} />
+        {/if}
         {#if selected.note}<p class="note small"><Icon name="warning" size={12} /> {selected.note}</p>{/if}
 
+        {#if selected.locked}
+          <p class="muted small">{m.protectedPdf.fileAnyway}</p>
+        {:else}
         <label class="field">
           <span>{m.inbox.title_}</span>
           <input
@@ -937,6 +963,7 @@
         <datalist id="inbox-currencies">
           {#each CURRENCIES as c (c)}<option value={c}></option>{/each}
         </datalist>
+        {/if}
         <div class="field">
           <span>{m.inbox.folder}</span>
           <FolderPicker
@@ -993,10 +1020,12 @@
             <span class="muted">{ext}</span>
           </div>
         </label>
+        {#if !selected.locked}
         <label class="field">
           <span>{m.inbox.notes}</span>
           <NotesBox bind:value={form.notes} rows={2} title={form.notes.trim() || undefined} />
         </label>
+        {/if}
 
         {#if error}<p class="error small">{error}</p>{/if}
         <div class="actions">
@@ -1079,7 +1108,7 @@
       src={previewUrl}
       alt={m.inbox.firstPage(selected.name)}
       loading={previewLoading}
-      empty={selected.cloud === "cloudOnly" ? m.inbox.onlineOnly : m.inbox.noPreview}
+      empty={selected.cloud === "cloudOnly" ? m.inbox.onlineOnly : selected.locked ? m.protectedPdf.title : m.inbox.noPreview}
       {pages}
       bind:page
       {big}

@@ -7,6 +7,7 @@
   import PagePicture from "#lib/PagePicture.svelte";
   import PreviewPane from "#lib/PreviewPane.svelte";
   import { thumbUrl } from "#lib/Thumb.svelte";
+  import { unlocks } from "#lib/unlocks.svelte.ts";
 
   let {
     sourceId,
@@ -30,6 +31,8 @@
   let page = $state(0);
   let pages = $state<number | null>(null);
   let aspect = $state(1.294);
+  /** Why there's no page to show (a protected PDF's password, #183). */
+  let problem = $state<string | null>(null);
   const online = $derived(entry.cloud === "cloudOnly");
 
   $effect(() => {
@@ -37,14 +40,16 @@
     // an online-only one's count would mean reading it).
     const { relPath, kind } = entry;
     const local = !online;
+    void unlocks.n;
     page = 0;
     pages = null;
+    problem = null;
     if (kind !== "pdf" || !local) return;
     let live = true;
     api
       .pageCount(sourceId, relPath)
       .then((n) => live && (pages = n))
-      .catch(() => {});
+      .catch((e) => live && (problem = String(e)));
     return () => {
       live = false;
     };
@@ -63,7 +68,7 @@
     <PagePicture
       {src}
       alt={m.inbox.firstPage(entry.name)}
-      empty={online ? m.pictures.noKeptPicture : m.pictures.noPicture}
+      empty={online ? m.pictures.noKeptPicture : (problem ?? m.pictures.noPicture)}
       {pages}
       bind:page
       onopen={() => onopen(page)}

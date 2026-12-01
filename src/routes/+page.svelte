@@ -50,6 +50,7 @@
     onShareProgress,
   } from "#lib/api.ts";
   import { changes } from "#lib/changes.svelte.ts";
+  import { watchUnlocks } from "#lib/unlocks.svelte.ts";
   import { addUp, formatDate, formatDay, formatMoney, formatSize, formatTotals, kindLabel, shortCount } from "#lib/format.ts";
   import { findsText as describeSearch } from "#lib/savedSearch.ts";
   import { senderList } from "#lib/details.svelte.ts";
@@ -66,6 +67,7 @@
   import MetaEditor from "#lib/MetaEditor.svelte";
   import PictureView from "#lib/PictureView.svelte";
   import DocStar from "#lib/DocStar.svelte";
+  import LockMark from "#lib/LockMark.svelte";
   import CloudBadge from "#lib/CloudBadge.svelte";
   import * as docActions from "#lib/doc-actions.svelte.ts";
   import MarkdownReader from "#lib/MarkdownReader.svelte";
@@ -549,6 +551,7 @@
     );
     loadInboxCount();
     senderList.ensure();
+    watchUnlocks();
     loadHealthBadge();
     loadComingCounts(true);
     loadSavedSearches();
@@ -2550,6 +2553,7 @@
             <span class="file-icon"><Icon name={h.kind === "pdf" ? "pdf" : "file"} size={15} /></span>
             <span class="star-space"></span>
             <strong>{h.title ?? h.name}</strong>
+            {#if h.protected}<LockMark />{/if}
             {#if h.title}<span class="muted r-name">{h.name}</span>{/if}
           </div>
           {#if h.snippet}
@@ -2750,6 +2754,7 @@
                         {:else}
                           <span class="file-name" title={e.title ?? undefined}>{e.name}</span>
                         {/if}
+                        {#if e.protected}<LockMark />{/if}
                         {#if e.tags?.length}<span class="row-tags">{@render tagChips(e.tags)}</span>{/if}
                         {#if e.cloud === "cloudOnly"}
                           <CloudBadge sourceId={source.id} doc={e} onclick={() => downloadDoc(source.id, e)} />

@@ -17,6 +17,7 @@ use pdfium_render::prelude::*;
 use crate::error::{Error, Result};
 use crate::file_kind::FileKind;
 use crate::find::{self, FindQuery, FoundHit};
+use crate::passwords;
 
 /// Stop after this many pages or characters; enough to find any document,
 /// and keeps scanned books from bloating the index.
@@ -222,9 +223,7 @@ fn serve(pdfium: &Pdfium, request: Request) {
             let _ = reply.send(open(pdfium, &path).and_then(|d| document_text(&d)));
         }
         Request::ExtractBytes(bytes, reply) => {
-            let result = pdfium
-                .load_pdf_from_byte_slice(&bytes, None)
-                .map_err(pdf_err)
+            let result = with_passwords(|pw| pdfium.load_pdf_from_byte_slice(&bytes, pw))
                 .and_then(|d| document_text(&d));
             let _ = reply.send(result);
         }
@@ -263,7 +262,34 @@ fn serve(pdfium: &Pdfium, request: Request) {
 }
 
 fn open<'a>(pdfium: &'a Pdfium, path: &Path) -> Result<PdfDocument<'a>> {
-    pdfium.load_pdf_from_file(path, None).map_err(pdf_err)
+    with_passwords(|pw| pdfium.load_pdf_from_file(path, pw))
+}
+
+/// Loads a PDF, with each known password if it needs one (#183);
+/// [`Error::Locked`] if none opens it.
+fn with_passwords<T>(
+    load: impl Fn(Option<&str>) -> std::result::Result<T, PdfiumError>,
+) -> Result<T> {
+    let locked = |e: &PdfiumError| {
+        matches!(
+            e,
+            PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError)
+        )
+    };
+    match load(None) {
+        Ok(doc) => Ok(doc),
+        Err(e) if locked(&e) => {
+            for password in passwords::known() {
+                match load(Some(&password)) {
+                    Ok(doc) => return Ok(doc),
+                    Err(e) if locked(&e) => {}
+                    Err(e) => return Err(pdf_err(e)),
+                }
+            }
+            Err(Error::Locked)
+        }
+        Err(e) => Err(pdf_err(e)),
+    }
 }
 
 fn pdf_err(e: impl std::fmt::Display) -> Error {
@@ -551,6 +577,40 @@ pub(crate) mod tests {
         let pdfium = shared_pdfium().unwrap();
         crate::text_layer::add(&path, &pages, |b| pdfium.extract_pdf_bytes(b)).unwrap();
         path
+    }
+
+    #[test]
+    fn protected_pdfs_are_read_with_a_known_password() {
+        use crate::pdf_meta::tests::{protect, readable_in};
+        let Some(pdfium) = shared_pdfium() else {
+            return;
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let path = pdf_with_words(dir.path(), 0);
+        protect(&path, "text-pw", "text-owner", true);
+        assert!(matches!(pdfium.extract(&path), Err(Error::Locked)));
+        assert!(matches!(
+            pdfium.render_page(&path, 0, 100, 1.0, false),
+            Err(Error::Locked)
+        ));
+        crate::passwords::add("text-pw");
+        assert!(pdfium.extract(&path).unwrap().unwrap().contains("Señor"));
+        assert!(pdfium.render_page(&path, 0, 100, 1.0, false).is_ok());
+
+        // A text layer added to a protected scan is encrypted too.
+        let scan = dir.path().join("scan.pdf");
+        crate::pdf_meta::tests::make_pdf(&scan, None);
+        protect(&scan, "text-pw", "text-owner", true);
+        let pages = [crate::text_layer::PageWords {
+            index: 0,
+            words: vec![crate::text_layer::PlacedWord {
+                text: "Reisepass".into(),
+                quad: [(72.0, 714.0), (152.0, 714.0), (152.0, 700.0), (72.0, 700.0)],
+            }],
+        }];
+        crate::text_layer::add(&scan, &pages, |b| pdfium.extract_pdf_bytes(b)).unwrap();
+        assert_eq!(pdfium.extract(&scan).unwrap().as_deref(), Some("Reisepass"));
+        assert!(!readable_in(&scan, "Reisepass"));
     }
 
     #[test]

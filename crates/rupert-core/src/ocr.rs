@@ -415,7 +415,7 @@ pub fn recognize_in_place(
                 beside: None,
             };
             if let Some(e) = r.layer_error.filter(|_| r.pages_recognized > 0) {
-                crate::sidecar::write_text(path, &r.text, RUPERT_OCR, true)?;
+                crate::meta::write_text_beside(path, &r.text, RUPERT_OCR, true)?;
                 out.beside = Some(e);
             }
             Ok(out)

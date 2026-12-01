@@ -354,6 +354,31 @@
     <li><b>Renombrar…</b> cambia el nombre que se muestra en Rupert, no el nombre de la carpeta en el disco.</li>
     <li><b>Quitar de Rupert…</b> deja de mostrar la carpeta. La carpeta y sus archivos quedan exactamente donde están.</li>
   </ul>
+  <h3 id="protected">PDF protegidos</h3>
+  <p>
+    Algunos PDF piden una contraseña para abrirse, como muchos resúmenes bancarios. Rupert la pide en los detalles (o en la
+    bandeja de entrada) y después muestra el documento, lo lee y busca en él como en cualquier otro. Guarda la contraseña en
+    {keychain} y la prueba con otros PDF protegidos, así que una misma contraseña para todos tus resúmenes se ingresa una
+    sola vez. El archivo sigue protegido; otros programas siguen pidiendo la contraseña. <b>Configuración ▸ Biblioteca ▸ PDF
+    protegidos</b> olvida las contraseñas, y Estado de la biblioteca muestra los documentos que todavía <b>necesitan
+    contraseña</b>.
+  </p>
+  <ul>
+    <li>
+      Los títulos, etiquetas y notas que agregues se guardan dentro del PDF, cifrados con él. Si el PDF no permite cambios o
+      está firmado, se guardan junto a él, cifrados con la misma contraseña. Sin la contraseña no se pueden guardar detalles; un escaneo de la bandeja de entrada igual se puede renombrar y archivar.
+    </li>
+    <li>
+      Lo que dice un PDF protegido nunca se pone en el catálogo compartido de la carpeta, así que los otros dispositivos solo
+      conocen el nombre del archivo hasta tenerlo a él y a su contraseña. El índice de búsqueda y las imágenes de las páginas
+      en esta computadora no están cifrados.
+    </li>
+    <li>Preguntale a Rupert lee los PDF protegidos solo con IA local, nunca con un modelo en la nube.</li>
+    <li>
+      Usá esta versión de Rupert o una más nueva en todas tus computadoras: las anteriores guardan los detalles de los PDF
+      protegidos en forma legible junto a ellos.
+    </li>
+  </ul>
   <h3 id="online-only">Archivos solo en línea</h3>
   <p>
     iCloud Drive, OneDrive y Google Drive pueden dejar archivos solo en la nube, para ahorrar espacio. Rupert los muestra
@@ -438,7 +463,8 @@
       <b>Nombres de escáner</b> (“Scan 2026-11-12 08.31.pdf”): la lista va por carpeta, con <b>Cambiar el nombre de
       documentos en esta carpeta…</b> para cada una.
     </li>
-    <li><b>No se pudieron leer</b>: PDF cifrados o dañados.</li>
+    <li><b>Necesitan contraseña</b>: <a href="#protected">PDF protegidos</a> cuya contraseña Rupert todavía no conoce.</li>
+    <li><b>No se pudieron leer</b>: PDF dañados.</li>
   </ul>
 </section>
 
@@ -1317,7 +1343,9 @@
       <code>.rupert/catalog</code> guarda el texto que Rupert leyó, para que tus otros dispositivos puedan buscar en
       documentos solo en línea.
     </li>
-    <li><b>Las claves de API</b> se guardan en {keychain}.</li>
+    <li>
+      <b>Las claves de API</b> y las contraseñas de los <a href="#protected">PDF protegidos</a> se guardan en {keychain}.
+    </li>
     <li>
       <b>El idioma</b> no cambia nada en el disco: las carpetas y los archivos que crea Rupert (como <code>.rupert</code>)
       se llaman igual en todos los idiomas, porque los comparten dispositivos que pueden estar en idiomas distintos.

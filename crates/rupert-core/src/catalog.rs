@@ -43,6 +43,10 @@ pub struct CatalogEntry {
     /// whichever computer got to it first. Older versions ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meaning: Option<Stored>,
+    /// A protected PDF (#183): nothing else is said about it here, only
+    /// that it's one, so no computer downloads it again to find out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub protected: bool,
 }
 
 /// Serializable mirror of [`Storage`].
@@ -92,6 +96,22 @@ impl CatalogEntry {
             storage: storage.into(),
             text,
             meaning: None,
+            protected: false,
+        }
+    }
+
+    /// The entry of a protected PDF: no details, no text, no vectors.
+    pub fn protected(rel_path: &str, size: u64, modified_ms: Option<i64>) -> Self {
+        Self {
+            protected: true,
+            ..Self::new(
+                rel_path,
+                size,
+                modified_ms,
+                DocMeta::default(),
+                Storage::None,
+                None,
+            )
         }
     }
 
@@ -208,6 +228,17 @@ pub fn remove(root: &Path, rel_path: &str) -> Result<()> {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
         _ => Ok(()),
     }
+}
+
+/// Whether the catalog of the library folder around `path` says it's a
+/// protected PDF (#183). For files that aren't read (online-only).
+pub fn says_protected(path: &Path) -> bool {
+    path.ancestors().skip(1).any(|root| {
+        dir(root).is_dir()
+            && crate::listing::relative(root, path)
+                .and_then(|rel| read(root, &rel).ok().flatten())
+                .is_some_and(|e| e.protected)
+    })
 }
 
 /// Deletes entries for documents that no longer exist, plus leftovers such

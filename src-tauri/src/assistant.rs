@@ -578,13 +578,18 @@ pub async fn assistant_send(text: String, app: AppHandle) -> CmdResult<Assistant
         let index = Index::open(&state.index_path).map_err(err)?;
         // Searches also find documents close in meaning, if that's on (#114).
         let meaning = app.state::<crate::meaning::MeaningState>();
-        let tools = LibraryTools::new(&index, &sources).with_meaning(&meaning.service);
+        let mut tools = LibraryTools::new(&index, &sources).with_meaning(&meaning.service);
+        let cloud = is_cloud(&settings);
+        // Protected PDFs (#183) are never shown to a cloud model.
+        if cloud {
+            tools = tools.for_cloud().map_err(err)?;
+        }
         let assistant = app.state::<AssistantState>();
         let mut chat = assistant.chat.lock().unwrap();
+        chat.set_cloud(cloud);
         let result = chat.send(&backend, &tools, &text, &cancel, &mut |step| {
             let _ = app.emit(ASSISTANT_STEP, step);
         });
-        let cloud = is_cloud(&settings);
         match result {
             Ok(reply) => Ok(AssistantReply {
                 citations: tools.citations(&reply.text),

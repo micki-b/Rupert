@@ -86,12 +86,12 @@ export interface Overview {
 }
 
 export interface Listed extends Entry {
-  meta: { title: string | null; tags: string[]; favorite: boolean; documentDate: string | null } | null;
+  meta: { title: string | null; tags: string[]; favorite: boolean; documentDate: string | null; protected: boolean } | null;
 }
 
 export interface DocInfo extends Hit {
   notes: string | null;
-  textState: "extracted" | "catalog" | "sidecar" | "empty" | "cloudOnly" | "unsupported" | "failed";
+  textState: "extracted" | "catalog" | "sidecar" | "empty" | "cloudOnly" | "unsupported" | "locked" | "failed";
 }
 
 export type ScanMode = "color" | "gray" | "bw";

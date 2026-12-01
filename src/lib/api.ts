@@ -48,6 +48,8 @@ export interface ListedEntry extends Entry {
   dueDate?: string | null;
   /** When it was marked done (#109): its due date is no longer overdue. */
   done?: string | null;
+  /** #183: a PDF protected with a password. */
+  protected?: boolean;
 }
 
 export interface Hit extends Entry {
@@ -66,6 +68,8 @@ export interface Hit extends Entry {
   /** YYYY-MM-DD: to pay by, or valid until. */
   dueDate?: string | null;
   done?: string | null;
+  /** #183: a PDF protected with a password. */
+  protected?: boolean;
 }
 
 export interface TagCount {
@@ -122,8 +126,8 @@ export interface SearchArgs {
 }
 
 /** Library health (#113): its rows, and how many documents each has. */
-export type HealthRow = "noText" | "onlineUnknown" | "noDate" | "noTags" | "scannerNames" | "unreadable";
-export type HealthCounts = Record<"noText" | "onlineUnknown" | "noDate" | "noTags" | "scannerNames" | "unreadable", number>;
+export type HealthRow = "noText" | "onlineUnknown" | "noDate" | "noTags" | "scannerNames" | "locked" | "unreadable";
+export type HealthCounts = Record<HealthRow, number>;
 
 /** Duplicates (#111): the same bytes, the same text, or probably the same. */
 export type DupKind = "sameFile" | "sameText" | "probably";
@@ -255,6 +259,8 @@ export interface MetaRecord {
   meta: DocMeta;
   storage: Storage;
   note: string | null;
+  /** #183: whether it's a PDF that needs a password, and whether Rupert has it. */
+  protection: "none" | "locked" | "unlocked";
 }
 
 export interface MetaResponse {
@@ -603,6 +609,8 @@ export interface IntakeItem {
     reason: string;
     learnedFrom: { title: string; folder: string; tags: string[] }[];
   } | null;
+  /** #183: a protected PDF whose password Rupert doesn't know. */
+  locked: boolean;
 }
 
 export interface Filing {
@@ -690,6 +698,11 @@ export const api = {
   pageCount: (sourceId: string, relPath: string) => invoke<number | null>("page_count", { sourceId, relPath }),
   revealEntry: (sourceId: string, relPath: string) =>
     invoke<void>("reveal_entry", { sourceId, relPath }),
+  /** #183: opens a protected PDF and keeps its password; how many documents it opened. */
+  unlockDocument: (sourceId: string, relPath: string, password: string) =>
+    invoke<number>("unlock_document", { sourceId, relPath, password }),
+  pdfPasswordsCount: () => invoke<number>("pdf_passwords_count"),
+  forgetPdfPasswords: () => invoke<void>("forget_pdf_passwords"),
   readMeta: (sourceId: string, relPath: string, allowDownload = false) =>
     invoke<MetaResponse>("read_meta", { sourceId, relPath, allowDownload }),
   writeMeta: (sourceId: string, relPath: string, meta: DocMeta) =>
@@ -1093,6 +1106,11 @@ export function onImportDone(handler: (r: ImportReport) => void): Promise<Unlist
 
 export function onIndexProgress(handler: (p: Progress) => void): Promise<UnlistenFn> {
   return listen<Progress>("index-progress", (e) => handler(e.payload));
+}
+
+/** #183: Rupert learned a PDF's password, or forgot them all. */
+export function onPasswordsChanged(handler: () => void): Promise<UnlistenFn> {
+  return listen("pdf-passwords-changed", () => handler());
 }
 
 export function onIndexChanged(handler: () => void): Promise<UnlistenFn> {

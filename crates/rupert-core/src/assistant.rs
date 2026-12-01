@@ -260,6 +260,8 @@ pub struct Chat {
     system: String,
     format: Option<Format>,
     history: Vec<Value>,
+    /// It has turns that stayed on this computer and the local network.
+    private_turns: bool,
 }
 
 impl Chat {
@@ -268,7 +270,18 @@ impl Chat {
             system: system.into(),
             format: None,
             history: Vec::new(),
+            private_turns: false,
         }
+    }
+
+    /// Say before each message whether it goes to a cloud service. A
+    /// conversation that so far stayed local starts over then: it may hold
+    /// what a protected PDF says (#183), which never goes to the cloud.
+    pub fn set_cloud(&mut self, cloud: bool) {
+        if cloud && self.private_turns {
+            self.history.clear();
+        }
+        self.private_turns = !cloud;
     }
 
     pub fn is_empty(&self) -> bool {
@@ -1181,7 +1194,12 @@ pub struct LibraryTools<'a> {
     /// (for [`LibraryTools::take_suggestions`]).
     read: RefCell<Vec<(String, String)>>,
     searched: RefCell<Option<UiAction>>,
+    /// Protected PDFs (#183) the model isn't told about (a cloud model).
+    withheld: std::collections::HashSet<(String, String)>,
 }
+
+/// What a cloud model is told about a protected PDF.
+const WITHHELD: &str = "This document is protected with a password. Its details and text are only                         for Local AI, never for a cloud model. The person can open it themselves.";
 
 impl<'a> LibraryTools<'a> {
     pub fn new(index: &'a Index, sources: &'a [Source]) -> Self {
@@ -1192,7 +1210,24 @@ impl<'a> LibraryTools<'a> {
             actions: RefCell::new(Vec::new()),
             read: RefCell::new(Vec::new()),
             searched: RefCell::new(None),
+            withheld: Default::default(),
         }
+    }
+
+    /// For a cloud model: nothing about protected PDFs (#183) except their
+    /// file names in a folder. `index` must be a connection of its own; it
+    /// hides them from here on.
+    pub fn for_cloud(mut self) -> Result<Self> {
+        self.withheld = self.index.protected_docs()?;
+        self.index.hide_protected()?;
+        Ok(self)
+    }
+
+    fn is_withheld(&self, source: &Source, rel: &str) -> bool {
+        !self.withheld.is_empty()
+            && self
+                .withheld
+                .contains(&(source.id.clone(), rel.to_string()))
     }
 
     /// Searches also find documents close in meaning (#114), while the
@@ -1274,6 +1309,9 @@ impl<'a> LibraryTools<'a> {
             .flatten()
             .is_some()
         {
+            return Some(rel.to_string());
+        }
+        if self.is_withheld(source, rel) {
             return Some(rel.to_string());
         }
         let (dir, name) = rel.rsplit_once('/').unwrap_or(("", rel));
@@ -1665,6 +1703,10 @@ impl<'a> LibraryTools<'a> {
                         folders.push(json!(e.name));
                     } else {
                         let m = meta.get(&e.rel_path);
+                        if self.is_withheld(source, &e.rel_path) {
+                            docs.push(json!({"name": e.name, "note": WITHHELD}));
+                            continue;
+                        }
                         docs.push(json!({
                             "name": e.name,
                             "title": m.and_then(|m| m.title.clone()),
@@ -1682,6 +1724,9 @@ impl<'a> LibraryTools<'a> {
             }
             "read_document" => {
                 let (source, rel) = self.find_document(input)?;
+                if self.is_withheld(source, &rel) {
+                    return Err(WITHHELD.into());
+                }
                 let max = input
                     .get("max_chars")
                     .and_then(Value::as_u64)
@@ -2253,6 +2298,7 @@ mod tests {
                 text_state: TextState::Extracted,
                 sidecar_ms: None,
                 catalog_ms: None,
+                protected: false,
             },
             Some("Harbor Marine Supply. Raw water impeller. Total due $412.50"),
         )
@@ -2333,6 +2379,7 @@ mod tests {
                 text_state: TextState::Extracted,
                 sidecar_ms: None,
                 catalog_ms: None,
+                protected: false,
             };
             idx.upsert(&row, Some(text)).unwrap();
         }
@@ -2379,6 +2426,7 @@ mod tests {
             text_state: TextState::Extracted,
             sidecar_ms: None,
             catalog_ms: None,
+            protected: false,
         };
         let body = "Residential lease\n\u{c}\n\u{c}\nThe tenant pays\nA monthly rent of $1,200 on the first\nNo pets";
         idx.upsert(&lease, Some(body)).unwrap();
@@ -2532,6 +2580,75 @@ mod tests {
         assert_eq!(totals["documents_without_amount"], 0);
         let senders = call("list_senders", json!({"filter": "harb"}));
         assert_eq!(senders["senders"][0]["from"], "Harbor Marine Supply");
+    }
+
+    #[test]
+    fn a_cloud_model_isnt_told_about_protected_pdfs() {
+        let (_dir, idx, sources) = library();
+        let path = "Boat/Engine/impeller.pdf";
+        let row = DocRow {
+            source_id: "s1".into(),
+            rel_path: path.into(),
+            name: "impeller.pdf".into(),
+            kind: FileKind::Pdf,
+            size: 1,
+            modified_ms: None,
+            cloud: CloudState::Local,
+            meta: crate::DocMeta {
+                title: Some("Impeller invoice".into()),
+                sender: Some("Harbor Marine Supply".into()),
+                amount: Some("412.50".into()),
+                ..Default::default()
+            },
+            storage: crate::Storage::Embedded,
+            text_state: TextState::Extracted,
+            sidecar_ms: None,
+            catalog_ms: None,
+            protected: true,
+        };
+        idx.upsert(&row, Some("Impeller kit $412.50")).unwrap();
+        let read = json!({"source": "documents", "path": path});
+        // Local AI may read it.
+        let local = LibraryTools::new(&idx, &sources);
+        assert!(local.call("read_document", &read).contains("412.50"));
+
+        let cloud = LibraryTools::new(&idx, &sources).for_cloud().unwrap();
+        for (tool, input) in [
+            ("search_documents", json!({"query": "impeller"})),
+            ("read_document", read.clone()),
+            (
+                "list_folder",
+                json!({"source": "Documents", "path": "Boat/Engine"}),
+            ),
+            ("total_amounts", json!({})),
+            ("list_senders", json!({})),
+        ] {
+            let said = cloud.call(tool, &input);
+            for secret in ["412.50", "Harbor Marine", "Impeller invoice"] {
+                assert!(!said.contains(secret), "{tool}: {said}");
+            }
+        }
+        assert!(cloud.call("read_document", &read).contains("Local AI"));
+        // It can still be shown to the person.
+        assert_eq!(cloud.call("show_document", &read), "\"Shown.\"");
+    }
+
+    #[test]
+    fn a_local_conversation_doesnt_go_on_in_the_cloud() {
+        let mut chat = Chat::new("s");
+        chat.set_cloud(false);
+        chat.history.push(json!({"role": "user", "content": "hi"}));
+        chat.set_cloud(false);
+        assert!(!chat.is_empty());
+        chat.set_cloud(true);
+        assert!(chat.is_empty());
+        chat.history.push(json!({"role": "user", "content": "hi"}));
+        chat.set_cloud(true);
+        assert!(!chat.is_empty());
+        // Back and forth: the local turns don't come along either.
+        chat.set_cloud(false);
+        chat.set_cloud(true);
+        assert!(chat.is_empty());
     }
 
     #[test]

@@ -34,13 +34,14 @@ use serde::Serialize;
 
 use crate::catalog::{self, CatalogEntry};
 use crate::cloud;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::file_kind::FileKind;
 use crate::folder_info::{self, FolderInfo};
 use crate::index::{DocRow, Index, Stamp, TextState};
 use crate::listing::{CloudState, Entry, cloud_state, list_dir};
 use crate::meaning::{self, Embedder, Stored, Vectors};
 use crate::meta::{self, DocMeta, PartialMeta, Storage};
+use crate::pdf_meta::Protection;
 use crate::sidecar::{self, Sidecar};
 use crate::source::Source;
 use crate::text::TextExtractor;
@@ -589,16 +590,24 @@ impl Worker {
 
         // Vectors another computer made (#114), from the catalog.
         let mut shared: Option<Stored> = None;
+        let protected;
         let (meta, storage, text_state, body) = if e.cloud == CloudState::CloudOnly {
             // Never read online-only files. Use the catalog if it's current.
             let entry = catalog::read(&source.root, &f.rel_path)?
                 .filter(|c| c.matches(e.size, e.modified_ms));
             shared = entry.as_ref().and_then(|c| c.meaning.clone());
+            protected = known_protected(entry.as_ref(), side.as_ref());
             online_only_details(entry, side.as_ref())
         } else {
-            let record = meta::read_meta(&path)?;
+            let mut record = meta::read_meta(&path)?;
+            // A protected PDF (#183): what's known of it stays here.
+            protected = record.protection.is_protected();
+            let locked = record.protection == Protection::Locked;
+            let side_text = record.private_text.take().or(side_text);
             let (mut state, mut body) = match self.extractor.extract(&path) {
                 Ok(Some(t)) if !t.is_empty() => (TextState::Extracted, Some(t)),
+                Err(Error::Locked) => (TextState::Locked, None),
+                Ok(None) if locked => (TextState::Locked, None),
                 _ if side_text.is_some() => (TextState::Sidecar, side_text),
                 Ok(Some(_)) => (TextState::Empty, None),
                 Ok(None) => (TextState::Unsupported, None),
@@ -608,6 +617,7 @@ impl Worker {
             // but another one may have: use its catalog entry, and keep it.
             let mut from_catalog = false;
             if matches!(state, TextState::Unsupported | TextState::Failed)
+                && !protected
                 && self.reads_catalog(source)
                 && let Some(text) = catalog::read(&source.root, &f.rel_path)?
                     .filter(|c| c.matches(e.size, e.modified_ms))
@@ -619,6 +629,7 @@ impl Worker {
             // Vectors for this text another computer made, if this one
             // has none yet.
             if self.reads_catalog(source)
+                && !protected
                 && let Some(input) = meaning::input(record.meta.title.as_deref(), body.as_deref())
                 && self
                     .index
@@ -629,7 +640,13 @@ impl Worker {
                     .filter(|c| c.matches(e.size, e.modified_ms))
                     .and_then(|c| c.meaning);
             }
-            if self.writes_catalog(source) && !from_catalog {
+            if self.writes_catalog(source) && protected {
+                // Says only that it's protected, whatever was there before.
+                let entry = CatalogEntry::protected(&f.rel_path, e.size, e.modified_ms);
+                if let Err(err) = catalog::write(&source.root, &entry) {
+                    eprintln!("rupert: couldn't write catalog for {}: {err}", f.rel_path);
+                }
+            } else if self.writes_catalog(source) && !from_catalog {
                 if always_catalog || body.is_some() || !record.meta.is_empty() {
                     let entry = CatalogEntry::new(
                         &f.rel_path,
@@ -650,6 +667,7 @@ impl Worker {
                 && shares_catalog(source)
                 && let Some(thumbs) = &self.pictures.thumbs
                 && let Err(err) = thumbs.keep(&self.extractor, &path)
+                && !matches!(err, Error::Locked)
             {
                 eprintln!("rupert: no kept picture of {}: {err}", f.rel_path);
             }
@@ -671,6 +689,7 @@ impl Worker {
                 text_state,
                 sidecar_ms: f.sidecar_ms,
                 catalog_ms: f.catalog_ms,
+                protected,
             },
             body.as_deref(),
         )?;
@@ -1180,11 +1199,25 @@ impl Worker {
 /// What is known about a document without reading it: its current catalog
 /// entry (an entry without text means a machine read the file and found
 /// none) and its sidecar, whose details and text win.
+///
+/// A protected PDF's catalog entry says nothing (#183); what's sealed beside
+/// it counts if its password is known.
 pub(crate) fn online_only_details(
     entry: Option<CatalogEntry>,
     side: Option<&Sidecar>,
 ) -> (DocMeta, Storage, TextState, Option<String>) {
     let (mut meta, mut storage, mut state, mut body) = match entry {
+        Some(c) if c.protected => {
+            let private = side.and_then(Sidecar::unseal).unwrap_or_default();
+            let (state, text) = match private.text {
+                Some(t) => (TextState::Catalog, Some(t)),
+                None => (TextState::Locked, None),
+            };
+            match private.meta {
+                Some(m) => (m, Storage::Sidecar, state, text),
+                None => (DocMeta::default(), Storage::None, state, text),
+            }
+        }
         Some(c) => {
             let state = if c.text.as_deref().is_some_and(|t| !t.is_empty()) {
                 TextState::Catalog
@@ -1217,6 +1250,11 @@ pub(crate) fn online_only_details(
         (state, body) = (TextState::Sidecar, side_text);
     }
     (meta, storage, state, body)
+}
+
+/// Whether an online-only document is known to be a protected PDF (#183).
+pub(crate) fn known_protected(entry: Option<&CatalogEntry>, side: Option<&Sidecar>) -> bool {
+    entry.is_some_and(|c| c.protected) || side.is_some_and(|s| s.sealed.is_some())
 }
 
 /// Cloud sources share a catalog so other machines can search online-only
@@ -1998,6 +2036,73 @@ pub(crate) mod tests {
         w.queue_downloads(&off).unwrap();
         w.download_batch();
         assert_eq!(w.progress.download_total, 0, "queue drained");
+    }
+
+    #[test]
+    fn protected_pdfs_stay_out_of_the_catalog() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let pdf = root.join("pass.pdf");
+        crate::pdf_meta::tests::make_pdf(&pdf, None);
+        crate::pdf_meta::tests::protect(&pdf, "indexer-pw", "indexer-owner", false);
+        // What an older Rupert left: readable details, also in the catalog.
+        sidecar::write_text(&pdf, "reisepass harbor", "test", true).unwrap();
+        let modified = list_dir(root, "", false).unwrap().remove(0);
+        let mut old = CatalogEntry::new(
+            "pass.pdf",
+            modified.size,
+            modified.modified_ms,
+            DocMeta::default(),
+            Storage::None,
+            Some("reisepass harbor".into()),
+        );
+        old.meta.title = Some("Ausweis".into());
+        catalog::write(root, &old).unwrap();
+
+        let src = source(root, Provider::OneDrive);
+        let mut a = worker(Index::open_in_memory().unwrap());
+        a.extractor = crate::text::tests::shared_pdfium()
+            .cloned()
+            .unwrap_or_else(|| TextExtractor::new(None));
+        a.sync(&src, "", true).unwrap();
+        let locked = a.index.locked_docs().unwrap();
+        assert_eq!(locked, [(src.id.clone(), "pass.pdf".to_string())]);
+        let entry = catalog::read(root, "pass.pdf").unwrap().unwrap();
+        assert!(entry.protected && entry.text.is_none() && entry.meta.is_empty());
+
+        // With its password: secured beside it, searchable here, and still
+        // nothing in the catalog.
+        crate::passwords::add("indexer-pw");
+        assert!(meta::secure_beside(&pdf).unwrap());
+        a.handle(Job::File {
+            source: src.clone(),
+            rel_path: "pass.pdf".into(),
+        })
+        .unwrap();
+        assert_eq!(search(&a, "harbor"), ["pass.pdf"]);
+        assert!(a.index.locked_docs().unwrap().is_empty());
+        let entry = catalog::read(root, "pass.pdf").unwrap().unwrap();
+        assert!(entry.protected && entry.text.is_none() && entry.meta.is_empty());
+
+        // A cloud model's connection doesn't see it; nor is it downloaded
+        // to read its text.
+        assert_eq!(a.index.protected_docs().unwrap().len(), 1);
+        a.index.hide_protected().unwrap();
+        assert!(search(&a, "harbor").is_empty());
+        assert_eq!(a.index.protected_docs().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn online_only_protected_pdfs_arent_downloaded() {
+        let side = Sidecar::default();
+        let entry = CatalogEntry::protected("a.pdf", 1, Some(1));
+        let (meta, storage, state, body) = online_only_details(Some(entry.clone()), Some(&side));
+        assert_eq!(
+            (meta.is_empty(), storage, state, body),
+            (true, Storage::None, TextState::Locked, None)
+        );
+        assert!(known_protected(Some(&entry), None));
+        assert!(!known_protected(None, Some(&side)));
     }
 
     #[test]

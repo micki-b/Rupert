@@ -732,6 +732,7 @@ fn list_remote(source_id: &str, rel_path: &str, state: &AppState) -> CmdResult<V
             currency: h.currency,
             due_date: h.due_date,
             done: h.done,
+            protected: h.protected,
         }),
         entry: Entry {
             name: h.name,

@@ -775,4 +775,33 @@ pub(super) static MESSAGES: &[(&str, &str)] = &[
         "Only one document like it filed so far.",
         "Bisher ist erst ein ähnliches Dokument abgelegt.",
     ),
+    // Protected PDFs (#183).
+    (
+        "the PDF doesn't allow changes, so details are kept beside it, encrypted with its password",
+        "Das PDF lässt keine Änderungen zu, daher werden die Angaben daneben gespeichert, mit seinem Passwort verschlüsselt",
+    ),
+    (
+        "the PDF is digitally signed, so details are kept beside it, encrypted with its password",
+        "Das PDF ist digital signiert, daher werden die Angaben daneben gespeichert, mit seinem Passwort verschlüsselt",
+    ),
+    (
+        "the PDF doesn't allow changes, so Rupert won't add a text layer to it",
+        "Das PDF lässt keine Änderungen zu, daher fügt Rupert keine Textebene hinzu",
+    ),
+    (
+        "This PDF is protected with a password. Enter it to open the document in Rupert.",
+        "Dieses PDF ist mit einem Passwort geschützt. Geben Sie es ein, um das Dokument in Rupert zu öffnen.",
+    ),
+    (
+        "The details beside this PDF are encrypted with another password. Enter that one too.",
+        "Die Angaben neben diesem PDF sind mit einem anderen Passwort verschlüsselt. Geben Sie auch dieses ein.",
+    ),
+    (
+        "This PDF is protected with a password. Download it first, so its details can be saved inside it.",
+        "Dieses PDF ist mit einem Passwort geschützt. Laden Sie es zuerst herunter, damit seine Angaben darin gespeichert werden können.",
+    ),
+    (
+        "This password doesn't open the PDF.",
+        "Dieses Passwort öffnet das PDF nicht.",
+    ),
 ];

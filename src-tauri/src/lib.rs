@@ -24,6 +24,7 @@ mod help;
 mod inbox_import;
 mod meaning;
 mod notify;
+mod pdf_passwords;
 mod print_entry;
 mod reminders;
 mod rename;
@@ -792,6 +793,8 @@ async fn read_meta(
                     meta,
                     storage: rupert_core::Storage::Sidecar,
                     note: None,
+                    protection: Default::default(),
+                    private_text: None,
                 }),
             });
         }
@@ -1991,6 +1994,8 @@ pub fn run() {
                 eprintln!("rupert: source {id} needs to be picked again: {e}");
             }
             let index_path = data_dir.join("index.sqlite");
+            // Before the indexer, which opens protected PDFs with them (#183).
+            pdf_passwords::load(app.handle());
 
             // Indexer first: it creates the database the read connection uses.
             let progress_handle = app.handle().clone();
@@ -2129,6 +2134,9 @@ pub fn run() {
             read_meta,
             write_meta,
             set_favorite,
+            pdf_passwords::unlock_document,
+            pdf_passwords::pdf_passwords_count,
+            pdf_passwords::forget_pdf_passwords,
             download_file,
             search,
             quick_find,

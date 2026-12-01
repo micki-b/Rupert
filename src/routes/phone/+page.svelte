@@ -4,6 +4,7 @@
   import { onMount } from "svelte";
   import { onBackButtonPress } from "@tauri-apps/api/app";
   import type { PluginListener } from "@tauri-apps/api/core";
+  import LockMark from "#lib/LockMark.svelte";
   import Icon from "#lib/Icon.svelte";
   import RupertOwl, { type OwlMood } from "#lib/RupertOwl.svelte";
   import TagFilter from "#lib/TagFilter.svelte";
@@ -1047,6 +1048,7 @@
                     </span>
                   {/if}
                 </span>
+                {#if e.meta?.protected}<LockMark size={15} />{/if}
                 {#if e.cloud === "cloudOnly"}<span class="cloud" title={m.phone.inTheCloud}><Icon name="cloud" /></span>{/if}
                 {#if e.isDir}<Icon name="chevron" />{/if}
               </button>
@@ -1537,6 +1539,7 @@
               </span>
             {/if}
           </span>
+          {#if h.protected}<LockMark size={15} />{/if}
           {#if h.cloud === "cloudOnly"}<span class="cloud"><Icon name="cloud" /></span>{/if}
         </button>
       </li>
