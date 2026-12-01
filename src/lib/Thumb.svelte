@@ -1,11 +1,14 @@
 <script lang="ts" module>
   import { convertFileSrc } from "@tauri-apps/api/core";
   import type { Entry } from "#lib/api.ts";
+  import { unlocks } from "#lib/unlocks.svelte.ts";
 
   /** The `thumb:` URL of a document's picture (see `src-tauri/src/thumbs.rs`). */
   export function thumbUrl(sourceId: string, entry: Entry, page: number, side: number): string {
     return (
-      convertFileSrc(`${sourceId}/${entry.relPath}`, "thumb") + `?w=${side}&p=${page}&m=${entry.modifiedMs ?? 0}`
+      convertFileSrc(`${sourceId}/${entry.relPath}`, "thumb") + `?w=${side}&p=${page}&m=${entry.modifiedMs ?? 0}` +
+      // A password learned meanwhile (#183): ask again.
+      (unlocks.n ? `&u=${unlocks.n}` : "")
     );
   }
 </script>

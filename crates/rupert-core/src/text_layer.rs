@@ -24,7 +24,7 @@ use lopdf::{Dictionary, Document, IncrementalDocument, Object, ObjectId, Stream}
 
 use crate::error::{Error, Result};
 use crate::i18n::tr;
-use crate::pdf_meta::{append, unwritable};
+use crate::pdf_meta::{Unwritable, append, incremental, open_bytes};
 
 /// Glyph width in the font's 1000-unit space; every glyph is the same.
 const GLYPH_WIDTH: f64 = 500.0;
@@ -60,11 +60,8 @@ pub fn add(
     extract: impl Fn(Vec<u8>) -> Result<String>,
 ) -> Result<()> {
     let before = fs::metadata(path)?;
-    let mut inc = IncrementalDocument::load(path).map_err(pdf_err)?;
+    let mut inc = incremental(path, Unwritable::text_layer_reason)?;
     let prev = inc.get_prev_documents();
-    if let Some(why) = unwritable(prev) {
-        return Err(Error::Unsupported(why.text_layer_reason()));
-    }
     let page_ids = prev.get_pages(); // 1-based page number → object id
 
     let font = glyphless_font(&mut inc.new_document);
@@ -541,8 +538,7 @@ fn verify(
     pages: &[PageWords],
     extract: &impl Fn(Vec<u8>) -> Result<String>,
 ) -> Result<()> {
-    Document::load_mem(updated)
-        .map_err(|e| Error::Pdf(format!("updated PDF didn't parse: {e}")))?;
+    open_bytes(updated).map_err(|e| Error::Pdf(format!("updated PDF didn't parse: {e}")))?;
     let text = extract(updated.to_vec())?.to_lowercase();
     let sample: Vec<String> = pages
         .iter()

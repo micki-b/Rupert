@@ -96,10 +96,14 @@ struct PartsHeader {
 /// The values to save for `c`: first a header naming how many parts follow,
 /// then the parts, each short enough for any system keychain.
 pub fn keychain_parts(c: &Credentials) -> Result<Vec<String>> {
-    let json = serde_json::to_string(c).map_err(err)?;
+    split_for_keychain(&serde_json::to_string(c).map_err(err)?)
+}
+
+/// [`keychain_parts`] for any text.
+pub fn split_for_keychain(text: &str) -> Result<Vec<String>> {
     let mut parts = Vec::new();
     let (mut part, mut len) = (String::new(), 0);
-    for ch in json.chars() {
+    for ch in text.chars() {
         if len + ch.len_utf16() > KEYCHAIN_PART_LEN {
             parts.push(std::mem::take(&mut part));
             len = 0;
@@ -126,16 +130,21 @@ pub fn keychain_part_count(first: &str) -> Option<usize> {
 /// first entry, as Rupert 0.1.0 did. `None` if anything is missing.
 pub fn from_keychain_parts(
     first: &str,
-    mut part: impl FnMut(usize) -> Option<String>,
+    part: impl FnMut(usize) -> Option<String>,
 ) -> Option<Credentials> {
+    serde_json::from_str(&join_from_keychain(first, part)?).ok()
+}
+
+/// The text [`split_for_keychain`] split (or `first` itself, if it isn't
+/// the header of one).
+pub fn join_from_keychain(
+    first: &str,
+    mut part: impl FnMut(usize) -> Option<String>,
+) -> Option<String> {
     let Some(count) = keychain_part_count(first) else {
-        return serde_json::from_str(first).ok();
+        return Some(first.to_string());
     };
-    let mut json = String::new();
-    for i in 1..=count {
-        json.push_str(&part(i)?);
-    }
-    serde_json::from_str(&json).ok()
+    (1..=count).map(&mut part).collect()
 }
 
 /// An opaque, stable id for this computer (`urn:uuid:…`), made once.

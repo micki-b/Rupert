@@ -34,7 +34,6 @@ use crate::i18n::trf;
 use crate::index::{Index, TextState};
 use crate::listing::{CloudState, Entry, cloud_state, list_dir, relative, resolve};
 use crate::meta::{self, DocMeta, Storage};
-use crate::sidecar;
 use crate::source::Source;
 
 const MAIN_DB: &str = "ScanSnapHome.sqlite";
@@ -737,7 +736,7 @@ pub fn apply_item(source: &Source, item: &ImportItem) -> Result<Outcome> {
         };
     }
     if let Some(text) = &item.text
-        && sidecar::write_text(&path, text, TEXT_SOURCE, local)?
+        && meta::write_text_beside(&path, text, TEXT_SOURCE, local)?
         && outcome == Outcome::Unchanged
     {
         outcome = Outcome::Sidecar;
@@ -797,6 +796,7 @@ fn merge(mut meta: DocMeta, item: &ImportItem) -> DocMeta {
 mod tests {
     use super::*;
     use crate::index::DocRow;
+    use crate::sidecar;
     use crate::source::Provider;
 
     const MAIN_SCHEMA: &str = "
@@ -1083,6 +1083,7 @@ mod tests {
                     text_state: TextState::Empty,
                     sidecar_ms: None,
                     catalog_ms: None,
+                    protected: false,
                 },
                 None,
             )

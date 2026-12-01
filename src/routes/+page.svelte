@@ -50,6 +50,7 @@
     onShareProgress,
   } from "#lib/api.ts";
   import { changes } from "#lib/changes.svelte.ts";
+  import { watchUnlocks } from "#lib/unlocks.svelte.ts";
   import { addUp, formatDate, formatDay, formatMoney, formatSize, formatTotals, kindLabel, shortCount } from "#lib/format.ts";
   import { findsText as describeSearch } from "#lib/savedSearch.ts";
   import { senderList } from "#lib/details.svelte.ts";
@@ -549,6 +550,7 @@
     );
     loadInboxCount();
     senderList.ensure();
+    watchUnlocks();
     loadHealthBadge();
     loadComingCounts(true);
     loadSavedSearches();

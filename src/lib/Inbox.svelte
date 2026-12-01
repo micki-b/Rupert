@@ -20,6 +20,8 @@
     type Settings,
     type Source,
   } from "#lib/api.ts";
+  import UnlockBox from "#lib/UnlockBox.svelte";
+  import { unlocks } from "#lib/unlocks.svelte.ts";
   import Icon from "#lib/Icon.svelte";
   import Thumb, { thumbUrl } from "#lib/Thumb.svelte";
   import FolderPicker from "#lib/FolderPicker.svelte";
@@ -378,7 +380,7 @@
   // after OCR).
   $effect(() => {
     const item = selected;
-    const key = item ? `${item.relPath}\n${item.size}\n${page}` : null;
+    const key = item ? `${item.relPath}\n${item.size}\n${page}\n${unlocks.n}` : null;
     const p = page;
     untrack(() => loadPreview(item, key, p));
   });
@@ -829,6 +831,9 @@
           <p class="working"><span class="spinner"></span>{stageText(selected)}</p>
         {/if}
         {#if selected.ocr}<p class="muted small">{selected.ocr}.</p>{/if}
+        {#if selected.locked}
+          <UnlockBox sourceId={selected.sourceId} relPath={selected.relPath} />
+        {/if}
         {#if selected.note}<p class="note small"><Icon name="warning" size={12} /> {selected.note}</p>{/if}
 
         <label class="field">
@@ -1079,7 +1084,7 @@
       src={previewUrl}
       alt={m.inbox.firstPage(selected.name)}
       loading={previewLoading}
-      empty={selected.cloud === "cloudOnly" ? m.inbox.onlineOnly : m.inbox.noPreview}
+      empty={selected.cloud === "cloudOnly" ? m.inbox.onlineOnly : selected.locked ? m.protectedPdf.title : m.inbox.noPreview}
       {pages}
       bind:page
       {big}

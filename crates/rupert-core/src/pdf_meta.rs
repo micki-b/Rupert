@@ -11,11 +11,16 @@ use std::io::Write;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use lopdf::{Dictionary, Document, IncrementalDocument, Object, ObjectId, Stream, text_string};
+use lopdf::{
+    Dictionary, Document, IncrementalDocument, LoadOptions, Object, ObjectId, Permissions, Stream,
+    text_string,
+};
+use serde::Serialize;
 
 use crate::error::{Error, Result};
 use crate::i18n::tr;
 use crate::meta::{DocMeta, PartialMeta, split_keywords};
+use crate::passwords;
 use crate::xmp;
 
 // MARK: - Clean copies
@@ -25,38 +30,167 @@ use crate::xmp;
 /// old details, e.g. notes since removed). For copies that are sent away;
 /// never for the user's own files.
 pub fn rewrite_whole(path: &Path) -> Result<()> {
-    let mut doc = Document::load(path).map_err(pdf_err)?;
-    if let Some(why) = unwritable(&doc) {
+    let mut opened = open(path)?;
+    if let Some(why) = unwritable(&opened) {
         return Err(Error::Unsupported(why.sidecar_reason()));
     }
+    let doc = &mut opened.doc;
     doc.prune_objects();
-    doc.save(path).map_err(pdf_err)?;
+    if opened.access.is_some() {
+        // Protected: it stays so, with the same passwords (#183). Opening
+        // it decrypted it, and saving it as it is now would leave it so.
+        let state = doc
+            .encryption_state
+            .clone()
+            .ok_or_else(|| Error::Pdf("the PDF's protection is missing".into()))?;
+        doc.encrypt(&state).map_err(pdf_err)?;
+    }
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).map_err(Error::Io)?;
+    // Never write a protected PDF that came out readable.
+    if opened.access.is_some() != open_bytes(&bytes)?.access.is_some() {
+        return Err(Error::Pdf("the rewritten PDF isn't protected".into()));
+    }
+    fs::write(path, bytes)?;
     Ok(())
+}
+
+// MARK: - Opening
+
+/// Whether a PDF needs a password, and whether Rupert has it (#183). A PDF
+/// that anyone can open but that restricts what they do with it isn't
+/// protected in this sense.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Protection {
+    #[default]
+    None,
+    /// Needs a password Rupert doesn't know.
+    Locked,
+    /// Opened with a known password.
+    Unlocked,
+}
+
+impl Protection {
+    pub fn is_protected(self) -> bool {
+        self != Self::None
+    }
+}
+
+/// How a protected PDF was opened.
+pub(crate) struct Access {
+    pub password: String,
+    /// With its owner's password, which allows everything.
+    owner: bool,
+}
+
+pub(crate) struct Opened {
+    pub doc: Document,
+    /// `None` if it needs no password.
+    pub access: Option<Access>,
+}
+
+/// Opens a PDF, with a known password if it needs one ([`Error::Locked`]
+/// if none fits).
+pub(crate) fn open(path: &Path) -> Result<Opened> {
+    open_bytes(&fs::read(path)?)
+}
+
+pub(crate) fn open_bytes(bytes: &[u8]) -> Result<Opened> {
+    open_with(bytes, &passwords::known())
+}
+
+fn open_with(bytes: &[u8], passwords: &[String]) -> Result<Opened> {
+    let doc = match Document::load_mem(bytes) {
+        Ok(doc) if !doc.is_encrypted() => return Ok(Opened { doc, access: None }),
+        Ok(doc) => Some(doc),
+        // Too damaged to tell, unless it names its encryption.
+        Err(_) if bytes.windows(8).any(|w| w == b"/Encrypt") => None,
+        Err(e) => return Err(pdf_err(e)),
+    };
+    for password in passwords {
+        if doc
+            .as_ref()
+            .is_some_and(|d| d.authenticate_password(password).is_err())
+        {
+            continue;
+        }
+        if let Ok(opened) =
+            Document::load_mem_with_options(bytes, LoadOptions::with_password(password))
+            && !opened.is_encrypted()
+        {
+            let owner = doc
+                .as_ref()
+                .is_some_and(|d| d.authenticate_owner_password(password).is_ok());
+            return Ok(Opened {
+                doc: opened,
+                access: Some(Access {
+                    password: password.clone(),
+                    owner,
+                }),
+            });
+        }
+    }
+    Err(Error::Locked)
+}
+
+/// Whether `password` opens the PDF at `path`. `Ok(false)` too if the PDF
+/// needs none.
+pub fn opens_with(path: &Path, password: &str) -> Result<bool> {
+    match open_with(&fs::read(path)?, &[password.to_string()]) {
+        Ok(o) => Ok(o.access.is_some()),
+        Err(Error::Locked) => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
+/// The password that opens the PDF at `path`: `None` if it needs none,
+/// [`Error::Locked`] if it's not known. Parses the file only if it names an
+/// encryption (which is always readable).
+pub(crate) fn password_of(path: &Path) -> Result<Option<String>> {
+    let bytes = fs::read(path)?;
+    if !bytes.windows(8).any(|w| w == b"/Encrypt") {
+        return Ok(None);
+    }
+    match open_bytes(&bytes) {
+        Ok(o) => Ok(o.access.map(|a| a.password)),
+        Err(Error::Pdf(_)) => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 // MARK: - Reading
 
-#[derive(Debug)]
 pub struct PdfRead {
     /// XMP values, with gaps filled from the Info dictionary.
     pub meta: PartialMeta,
     /// `Some(reason)` if Rupert won't write into this PDF.
     pub unwritable_reason: Option<String>,
+    /// Whether a (known) password was needed.
+    pub protection: Protection,
+    /// The password that opened it.
+    pub(crate) password: Option<String>,
 }
 
+/// [`Error::Locked`] if it needs a password Rupert doesn't know.
 pub fn read(path: &Path) -> Result<PdfRead> {
-    let doc = Document::load(path).map_err(pdf_err)?;
-    Ok(read_doc(&doc))
+    Ok(read_doc(&open(path)?))
 }
 
-fn read_doc(doc: &Document) -> PdfRead {
+fn read_doc(opened: &Opened) -> PdfRead {
+    let doc = &opened.doc;
     let from_xmp = existing_xmp(doc)
         .map(|(_, xml)| xmp::read(&xml))
         .unwrap_or_default();
     let from_info = info_dict(doc).map(read_info).unwrap_or_default();
     PdfRead {
         meta: from_xmp.or(from_info),
-        unwritable_reason: unwritable(doc).map(Unwritable::sidecar_reason),
+        unwritable_reason: unwritable(opened).map(Unwritable::sidecar_reason),
+        protection: match opened.access {
+            Some(_) => Protection::Unlocked,
+            None => Protection::None,
+        },
+        password: opened.access.as_ref().map(|a| a.password.clone()),
     }
 }
 
@@ -102,6 +236,11 @@ fn existing_xmp(doc: &Document) -> Option<(Option<ObjectId>, String)> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Unwritable {
     Encrypted,
+    /// Protected, and it doesn't allow changes (or leaves its details
+    /// readable without the password).
+    Protected,
+    /// Protected and signed.
+    ProtectedSigned,
     SignaturePermissions,
     Signed,
 }
@@ -112,6 +251,12 @@ impl Unwritable {
         match self {
             Unwritable::Encrypted => {
                 tr("the PDF is encrypted, so details are kept in a sidecar file")
+            }
+            Unwritable::Protected => {
+                tr("the PDF doesn't allow changes, so details are kept beside it, encrypted with its password")
+            }
+            Unwritable::ProtectedSigned => {
+                tr("the PDF is digitally signed, so details are kept beside it, encrypted with its password")
             }
             Unwritable::SignaturePermissions => {
                 tr("the PDF has signature permissions, so details are kept in a sidecar file")
@@ -129,10 +274,13 @@ impl Unwritable {
             Unwritable::Encrypted => {
                 tr("the PDF is encrypted, so Rupert won't add a text layer to it")
             }
+            Unwritable::Protected => {
+                tr("the PDF doesn't allow changes, so Rupert won't add a text layer to it")
+            }
             Unwritable::SignaturePermissions => {
                 tr("the PDF has signature permissions, so Rupert won't add a text layer to it")
             }
-            Unwritable::Signed => {
+            Unwritable::Signed | Unwritable::ProtectedSigned => {
                 tr("the PDF is digitally signed, so Rupert won't add a text layer to it")
             }
         }
@@ -140,12 +288,33 @@ impl Unwritable {
     }
 }
 
-/// Encrypted or signed PDFs are left untouched; their metadata goes to a
-/// sidecar instead.
-pub(crate) fn unwritable(doc: &Document) -> Option<Unwritable> {
-    if doc.trailer.has(b"Encrypt") || doc.encryption_state.is_some() {
-        return Some(Unwritable::Encrypted);
+/// Restricted or signed PDFs are left untouched; their metadata goes to a
+/// sidecar instead. So do protected ones (#183) that don't allow changes;
+/// the others can be changed once opened.
+pub(crate) fn unwritable(opened: &Opened) -> Option<Unwritable> {
+    let doc = &opened.doc;
+    match (&opened.access, &doc.encryption_state) {
+        (None, state) => {
+            if doc.trailer.has(b"Encrypt") || state.is_some() {
+                return Some(Unwritable::Encrypted);
+            }
+        }
+        (Some(access), state) => {
+            if signature(doc).is_some() {
+                return Some(Unwritable::ProtectedSigned);
+            }
+            let allowed = state.as_ref().is_some_and(|s| {
+                s.encrypt_metadata()
+                    && (access.owner || s.permissions().contains(Permissions::MODIFIABLE))
+            });
+            return (!allowed).then_some(Unwritable::Protected);
+        }
     }
+    signature(doc)
+}
+
+/// Why a signature means it isn't changed.
+fn signature(doc: &Document) -> Option<Unwritable> {
     let catalog = doc.catalog().ok()?;
     if catalog.has(b"Perms") {
         return Some(Unwritable::SignaturePermissions);
@@ -166,16 +335,14 @@ pub(crate) fn unwritable(doc: &Document) -> Option<Unwritable> {
 
 /// Appends an incremental update carrying `meta` to the PDF at `path`.
 ///
-/// Returns [`Error::Unsupported`] for PDFs Rupert won't modify (encrypted,
-/// signed) and [`Error::Pdf`] for PDFs it can't parse; the file is unchanged
+/// Returns [`Error::Unsupported`] for PDFs Rupert won't modify (restricted,
+/// signed), [`Error::Locked`] for ones whose password it doesn't know, and
+/// [`Error::Pdf`] for PDFs it can't parse; the file is unchanged
 /// in both cases.
 pub fn write(path: &Path, meta: &DocMeta) -> Result<()> {
     let before = fs::metadata(path)?;
-    let mut inc = IncrementalDocument::load(path).map_err(pdf_err)?;
+    let mut inc = incremental(path, Unwritable::sidecar_reason)?;
     let prev = inc.get_prev_documents();
-    if let Some(why) = unwritable(prev) {
-        return Err(Error::Unsupported(why.sidecar_reason()));
-    }
 
     let catalog_id = prev
         .trailer
@@ -263,6 +430,21 @@ pub fn write(path: &Path, meta: &DocMeta) -> Result<()> {
     append(path, prev_len as u64, &updated[prev_len..])
 }
 
+/// The PDF at `path`, ready for an incremental update; a protected one
+/// opened, so what's appended is encrypted like the rest. `reason` words
+/// why it can't be changed ([`Error::Unsupported`]).
+pub(crate) fn incremental(
+    path: &Path,
+    reason: impl Fn(Unwritable) -> String,
+) -> Result<IncrementalDocument> {
+    let bytes = fs::read(path)?;
+    let opened = open_bytes(&bytes)?;
+    if let Some(why) = unwritable(&opened) {
+        return Err(Error::Unsupported(reason(why)));
+    }
+    Ok(IncrementalDocument::create_from(bytes, opened.doc))
+}
+
 fn set_or_remove(dict: &mut Dictionary, key: &str, value: Option<&str>) {
     match value {
         Some(v) => dict.set(key, text_string(v)),
@@ -274,9 +456,9 @@ fn set_or_remove(dict: &mut Dictionary, key: &str, value: Option<&str>) {
 
 /// Parses the updated file and confirms it reads back as `meta`.
 fn verify(updated: &[u8], meta: &DocMeta) -> Result<()> {
-    let doc = Document::load_mem(updated)
-        .map_err(|e| Error::Pdf(format!("updated PDF didn't parse: {e}")))?;
-    let read_back = read_doc(&doc).meta.into_meta();
+    let opened =
+        open_bytes(updated).map_err(|e| Error::Pdf(format!("updated PDF didn't parse: {e}")))?;
+    let read_back = read_doc(&opened).meta.into_meta();
     if &read_back != meta {
         return Err(Error::Pdf(format!(
             "updated PDF read back differently: {read_back:?}"
@@ -376,6 +558,202 @@ pub(crate) mod tests {
         doc.save(path).unwrap();
     }
 
+    /// Protects the PDF at `path` (AES-256): `user` opens it, and `owner`
+    /// allows everything. `modifiable`: it allows changes to anyone.
+    pub(crate) fn protect(path: &Path, user: &str, owner: &str, modifiable: bool) {
+        use lopdf::encryption::crypt_filters::{Aes256CryptFilter, CryptFilter};
+        use lopdf::{EncryptionState, EncryptionVersion};
+        use std::sync::Arc;
+        let mut doc = Document::load(path).unwrap();
+        let id = Object::string_literal("0123456789abcdef");
+        doc.trailer.set("ID", Object::Array(vec![id.clone(), id]));
+        let filter: Arc<dyn CryptFilter> = Arc::new(Aes256CryptFilter);
+        let mut permissions = Permissions::all();
+        permissions.set(Permissions::MODIFIABLE, modifiable);
+        let state = EncryptionState::try_from(EncryptionVersion::V5 {
+            encrypt_metadata: true,
+            crypt_filters: [(b"StdCF".to_vec(), filter)].into(),
+            file_encryption_key: &[7; 32],
+            stream_filter: b"StdCF".to_vec(),
+            string_filter: b"StdCF".to_vec(),
+            owner_password: owner,
+            user_password: user,
+            permissions,
+        })
+        .unwrap();
+        doc.encrypt(&state).unwrap();
+        doc.save(path).unwrap();
+    }
+
+    /// Whether `word` can be read in the file's bytes, as is or as a PDF
+    /// string (UTF-16).
+    pub(crate) fn readable_in(path: &Path, word: &str) -> bool {
+        let bytes = fs::read(path).unwrap();
+        let wide: Vec<u8> = word.encode_utf16().flat_map(u16::to_be_bytes).collect();
+        bytes
+            .windows(word.len())
+            .any(|w| w.eq_ignore_ascii_case(word.as_bytes()))
+            || bytes.windows(wide.len()).any(|w| w == wide)
+    }
+
+    // Passwords are shared by all tests: each test has its own, and one
+    // that's never added stays unknown.
+
+    #[test]
+    fn protected_pdfs_open_with_a_known_password() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.pdf");
+        make_pdf(
+            &path,
+            Some(dictionary! { "Title" => text_string("Geheimnis") }),
+        );
+        protect(&path, "open-a", "owner-a", true);
+        assert!(!readable_in(&path, "Geheimnis"));
+
+        assert!(matches!(read(&path), Err(Error::Locked)));
+        assert!(matches!(password_of(&path), Err(Error::Locked)));
+        assert!(matches!(write(&path, &sample()), Err(Error::Locked)));
+        assert!(!opens_with(&path, "wrong").unwrap());
+        assert!(opens_with(&path, "open-a").unwrap());
+        assert!(opens_with(&path, "owner-a").unwrap());
+
+        passwords::add("open-a");
+        let got = read(&path).unwrap();
+        assert_eq!(got.protection, Protection::Unlocked);
+        assert_eq!(got.unwritable_reason, None);
+        assert_eq!(got.meta.title.as_deref(), Some("Geheimnis"));
+        assert_eq!(password_of(&path).unwrap().as_deref(), Some("open-a"));
+
+        // A PDF that needs none.
+        let plain = dir.path().join("b.pdf");
+        make_pdf(&plain, None);
+        assert_eq!(password_of(&plain).unwrap(), None);
+        assert!(!opens_with(&plain, "open-a").unwrap());
+        assert_eq!(read(&plain).unwrap().protection, Protection::None);
+    }
+
+    #[test]
+    fn details_go_encrypted_into_a_protected_pdf() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.pdf");
+        make_pdf(&path, None);
+        protect(&path, "open-details", "owner-details", true);
+        let before = fs::read(&path).unwrap();
+        passwords::add("open-details");
+
+        write(&path, &sample()).unwrap();
+        let after = fs::read(&path).unwrap();
+        assert!(after.starts_with(&before), "appended");
+        for word in ["facture", "Utilities", "Paid", "84.20", "documentDate"] {
+            assert!(!readable_in(&path, word), "{word} is readable");
+        }
+        assert_eq!(read(&path).unwrap().meta.into_meta(), sample());
+        // Again, over the first update.
+        let other = DocMeta {
+            title: Some("Neu".into()),
+            ..sample()
+        };
+        write(&path, &other).unwrap();
+        assert_eq!(read(&path).unwrap().meta.into_meta(), other);
+        // Still protected, and other software can open it too.
+        assert!(open_with(&fs::read(&path).unwrap(), &[]).is_err());
+        if let Some(pdfium) = crate::text::tests::shared_pdfium() {
+            assert_eq!(pdfium.page_count(&path).unwrap(), 1);
+        }
+    }
+
+    #[test]
+    fn restrictions_and_signatures_are_respected() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.pdf");
+        make_pdf(&path, None);
+        protect(&path, "open-restricted", "owner-restricted", false);
+        let before = fs::read(&path).unwrap();
+        passwords::add("open-restricted");
+        assert!(matches!(
+            write(&path, &sample()),
+            Err(Error::Unsupported(_))
+        ));
+        assert_eq!(fs::read(&path).unwrap(), before);
+        // Its owner may change it.
+        let opened = open_with(&before, &["owner-restricted".into()]).unwrap();
+        assert_eq!(unwritable(&opened), None);
+
+        // Anyone can open this one, but it's restricted: as before #183.
+        let plain = dir.path().join("b.pdf");
+        make_pdf(&plain, None);
+        protect(&plain, "", "owner-only", false);
+        let got = read(&plain).unwrap();
+        assert_eq!(got.protection, Protection::None);
+        assert!(got.unwritable_reason.is_some());
+        assert_eq!(password_of(&plain).unwrap(), None);
+
+        // Signed.
+        let signed = dir.path().join("c.pdf");
+        make_pdf(&signed, None);
+        let mut doc = Document::load(&signed).unwrap();
+        let catalog = doc.trailer.get(b"Root").unwrap().as_reference().unwrap();
+        doc.get_object_mut(catalog)
+            .and_then(Object::as_dict_mut)
+            .unwrap()
+            .set("AcroForm", dictionary! { "SigFlags" => 3 });
+        doc.save(&signed).unwrap();
+        protect(&signed, "open-signed", "owner-signed", true);
+        let opened = open_with(&fs::read(&signed).unwrap(), &["owner-signed".into()]).unwrap();
+        assert_eq!(unwritable(&opened), Some(Unwritable::ProtectedSigned));
+    }
+
+    #[test]
+    fn rewriting_keeps_the_protection() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.pdf");
+        make_pdf(&path, None);
+        protect(&path, "open-rewrite", "owner-rewrite", true);
+        passwords::add("open-rewrite");
+        write(&path, &sample()).unwrap();
+        let no_notes = DocMeta {
+            notes: None,
+            ..sample()
+        };
+        write(&path, &no_notes).unwrap();
+        rewrite_whole(&path).unwrap();
+        assert!(open_with(&fs::read(&path).unwrap(), &[]).is_err());
+        for word in ["facture", "Utilities", "Paid"] {
+            assert!(!readable_in(&path, word), "{word} is readable");
+        }
+        assert_eq!(read(&path).unwrap().meta.into_meta(), no_notes);
+        assert!(opens_with(&path, "owner-rewrite").unwrap());
+        if let Some(pdfium) = crate::text::tests::shared_pdfium() {
+            assert_eq!(pdfium.page_count(&path).unwrap(), 1);
+        }
+    }
+
+    #[test]
+    fn protected_pdfs_with_object_streams_open() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.pdf");
+        make_pdf(
+            &path,
+            Some(dictionary! { "Title" => text_string("Geheimnis") }),
+        );
+        protect(&path, "open-objstm", "owner-objstm", true);
+        // As most programs write them: objects packed and compressed. The
+        // encryption dictionary and the trailer stay readable.
+        let mut doc = open_with(&fs::read(&path).unwrap(), &["open-objstm".into()])
+            .unwrap()
+            .doc;
+        let state = doc.encryption_state.clone().unwrap();
+        doc.encrypt(&state).unwrap();
+        let mut bytes = Vec::new();
+        doc.save_modern(&mut bytes).unwrap();
+        fs::write(&path, &bytes).unwrap();
+        assert!(matches!(read(&path), Err(Error::Locked)));
+        assert!(opens_with(&path, "open-objstm").unwrap());
+        passwords::add("open-objstm");
+        write(&path, &sample()).unwrap();
+        assert_eq!(read(&path).unwrap().meta.into_meta(), sample());
+    }
+
     fn sample() -> DocMeta {
         DocMeta {
             id: Some("id-1".into()),
@@ -425,7 +803,7 @@ pub(crate) mod tests {
         assert!(updated.len() > original.len());
 
         let doc = Document::load(&path).unwrap();
-        assert_eq!(read_doc(&doc).meta.into_meta(), sample());
+        assert_eq!(read(&path).unwrap().meta.into_meta(), sample());
         let info = info_dict(&doc).unwrap();
         assert_eq!(
             lopdf::decode_text_string(info.get(b"Producer").unwrap()).unwrap(),

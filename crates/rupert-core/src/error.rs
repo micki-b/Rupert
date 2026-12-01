@@ -45,6 +45,13 @@ pub enum Error {
     #[error("{}", trf("PDF problem: {0}", &[&.0]))]
     Pdf(String),
 
+    /// The PDF needs a password, and none that's known opens it (#183).
+    #[error(
+        "{}",
+        tr("This PDF is protected with a password. Enter it to open the document in Rupert.")
+    )]
+    Locked,
+
     /// Rupert deliberately won't modify this file (e.g. encrypted or signed PDF).
     #[error("{0}")]
     Unsupported(String),

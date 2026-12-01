@@ -91,7 +91,7 @@ export interface Listed extends Entry {
 
 export interface DocInfo extends Hit {
   notes: string | null;
-  textState: "extracted" | "catalog" | "sidecar" | "empty" | "cloudOnly" | "unsupported" | "failed";
+  textState: "extracted" | "catalog" | "sidecar" | "empty" | "cloudOnly" | "unsupported" | "locked" | "failed";
 }
 
 export type ScanMode = "color" | "gray" | "bw";

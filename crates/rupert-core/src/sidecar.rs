@@ -10,6 +10,8 @@
 //!   PDF lacks and moves into the PDF the next time it's saved in Rupert.
 //! - **text** from elsewhere (e.g. ScanSnap Home's OCR) for files whose own
 //!   text can't be extracted, so they can be searched.
+//! - for a protected PDF (#183), details and text **sealed** with its
+//!   password (see [`crate::sealed`]), never readable ones.
 //!
 //! Each sidecar records the file's size and (when the file is local) a
 //! SHA-256 of its contents, so a sidecar separated from its file by a move
@@ -25,6 +27,7 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{Error, Result};
 use crate::meta::DocMeta;
+use crate::{passwords, sealed};
 
 pub const DIR_NAME: &str = ".rupert";
 const VERSION: u32 = 1;
@@ -38,10 +41,44 @@ pub struct Sidecar {
     pub text: Option<String>,
     /// Where `text` came from, e.g. "ScanSnap Home".
     pub text_source: Option<String>,
+    /// A protected PDF's [`Private`] part, sealed with its password (#183).
+    pub sealed: Option<String>,
 }
 
 impl Sidecar {
     pub fn is_empty(&self) -> bool {
+        self.meta.is_none() && self.text.is_none() && self.sealed.is_none()
+    }
+
+    /// What's sealed in it, if a known password opens it.
+    pub fn unseal(&self) -> Option<Private> {
+        self.unseal_trying(None)
+    }
+
+    /// The same, trying the PDF's own password first: each try takes a
+    /// noticeable moment, on purpose.
+    pub fn unseal_trying(&self, first: Option<&str>) -> Option<Private> {
+        let sealed = self.sealed.as_deref()?;
+        let mut passwords = passwords::known();
+        passwords.sort_by_key(|p| Some(p.as_str()) != first);
+        serde_json::from_slice(&sealed::open(sealed, &passwords)?).ok()
+    }
+}
+
+/// What Rupert keeps beside a protected PDF, sealed (#183).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Private {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<DocMeta>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_source: Option<String>,
+}
+
+impl Private {
+    fn is_empty(&self) -> bool {
         self.meta.is_none() && self.text.is_none()
     }
 }
@@ -63,6 +100,8 @@ struct SidecarFile {
     text: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     text_source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sealed: Option<String>,
 }
 
 // MARK: - Paths
@@ -98,6 +137,7 @@ pub fn parse(bytes: &[u8]) -> Result<Sidecar> {
         pending: f.pending,
         text: f.text,
         text_source: f.text_source,
+        sealed: f.sealed,
     })
 }
 
@@ -136,6 +176,7 @@ pub fn write(file: &Path, sidecar: &Sidecar, hash_contents: bool) -> Result<()> 
         pending: sidecar.pending && sidecar.meta.is_some(),
         text: sidecar.text.clone(),
         text_source: sidecar.text.as_ref().and(sidecar.text_source.clone()),
+        sealed: sidecar.sealed.clone(),
     };
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, serde_json::to_vec_pretty(&record)?)?;
@@ -174,6 +215,36 @@ pub fn write_text(file: &Path, text: &str, source: &str, hash: bool) -> Result<b
         hash,
     )?;
     Ok(true)
+}
+
+/// Replaces what the sidecar holds with `private`, sealed with `password`
+/// (#183): nothing readable is left. Not written again if it already holds
+/// just that, so it isn't uploaded for nothing (sealing the same twice gives
+/// different bytes).
+pub fn write_sealed(file: &Path, private: &Private, password: &str) -> Result<()> {
+    let current = read(file)?.unwrap_or_default();
+    if private.is_empty() {
+        return if current.is_empty() {
+            Ok(())
+        } else {
+            remove(file)
+        };
+    }
+    if current.meta.is_none()
+        && current.text.is_none()
+        && current.unseal_trying(Some(password)).as_ref() == Some(private)
+    {
+        return Ok(());
+    }
+    let sealed = sealed::seal(&serde_json::to_vec(private)?, password)?;
+    write(
+        file,
+        &Sidecar {
+            sealed: Some(sealed),
+            ..Default::default()
+        },
+        true,
+    )
 }
 
 /// Deletes the file's sidecar if there is one, and the `.rupert/` folder if

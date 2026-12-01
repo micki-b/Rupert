@@ -92,6 +92,8 @@ pub struct IntakeItem {
     pub note: Option<String>,
     /// Whether the suggestion is sure (#112), and why.
     pub confidence: Option<Confidence>,
+    /// A protected PDF (#183) whose password isn't known.
+    pub locked: bool,
 }
 
 /// Whether a suggestion agrees with how similar documents were filed
@@ -129,6 +131,8 @@ struct Done {
     note: Option<String>,
     #[serde(default)]
     confidence: Option<Confidence>,
+    #[serde(default)]
+    locked: bool,
 }
 
 // MARK: - Handle
@@ -331,6 +335,7 @@ impl Worker {
                 folders: Vec::new(),
                 note: None,
                 confidence: None,
+                locked: false,
             };
             if let Some(d) = done {
                 item.stage = Stage::Ready;
@@ -340,6 +345,7 @@ impl Worker {
                 item.note = d.note.clone();
                 item.suggested_folder = suggested_folder(&item);
                 item.confidence = d.confidence.clone();
+                item.locked = d.locked;
             } else if e.cloud == CloudState::CloudOnly && !streamed {
                 // Waiting for its download (below), or it couldn't be had.
                 item.stage = Stage::Ready;
@@ -444,11 +450,14 @@ impl Worker {
         };
         let kind = FileKind::from_path(&path);
         let mut notes: Vec<String> = Vec::new();
+        let locked = kind == FileKind::Pdf
+            && matches!(crate::pdf_meta::password_of(&path), Err(Error::Locked));
 
         // 1. OCR.
         let mut ocr_summary = None;
         let mut ocr_text = None;
         if self.settings.ocr
+            && !locked
             && let Some(engine) = self.engine.clone()
         {
             match kind {
@@ -466,7 +475,12 @@ impl Worker {
                             // The PDF couldn't take a text layer: keep the
                             // text beside it (searchable) and suggest from it.
                             if let Some(e) = r.layer_error {
-                                match sidecar::write_text(&path, &r.text, OCR_TEXT_SOURCE, true) {
+                                match meta::write_text_beside(
+                                    &path,
+                                    &r.text,
+                                    OCR_TEXT_SOURCE,
+                                    true,
+                                ) {
                                     Ok(_) => notes.push(trf(
                                         "The text couldn't be added to the PDF itself ({0}); \
                                          Rupert keeps it beside the file, so it can still be searched.",
@@ -613,6 +627,7 @@ impl Worker {
             folders,
             note: (!notes.is_empty()).then(|| notes.join(" ")),
             confidence,
+            locked,
         };
         self.cache.insert(item.rel_path.clone(), done.clone());
         self.save_cache();
@@ -627,6 +642,7 @@ impl Worker {
             i.note = done.note;
             i.suggested_folder = suggested_folder(i);
             i.confidence = done.confidence;
+            i.locked = done.locked;
         });
     }
 

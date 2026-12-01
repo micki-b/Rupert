@@ -4,6 +4,9 @@
 //! - PDFs: inside the file (XMP + Info dictionary), see [`crate::pdf_meta`].
 //! - Everything else, and PDFs that can't be safely changed (encrypted or
 //!   signed): a hidden sidecar file, see [`crate::sidecar`].
+//! - Protected PDFs (#183): inside them once their password is known; where
+//!   that isn't allowed, in the sidecar, sealed with the password. Never
+//!   readable beside them, so nothing can be saved without the password.
 //! - Details recorded for an online-only PDF without downloading it wait in
 //!   the sidecar ("pending") and move into the PDF on its next save.
 
@@ -14,6 +17,8 @@ use serde::{Deserialize, Serialize};
 use crate::error::{Error, Result};
 use crate::file_kind::FileKind;
 use crate::i18n::{tr, trf};
+use crate::pdf_meta::Protection;
+use crate::sidecar::Private;
 use crate::{pdf_meta, sidecar};
 
 // MARK: - DocMeta
@@ -359,6 +364,11 @@ pub struct MetaRecord {
     /// Why metadata for this file goes to a sidecar even though it's a PDF
     /// (e.g. "the PDF is encrypted"), or why the PDF couldn't be read.
     pub note: Option<String>,
+    /// Whether it needs a password, and whether Rupert has it (#183).
+    pub protection: Protection,
+    /// Text kept sealed beside a protected PDF, for the index.
+    #[serde(skip)]
+    pub private_text: Option<String>,
 }
 
 // MARK: - Read / write
@@ -367,7 +377,9 @@ pub struct MetaRecord {
 /// so for online-only files this downloads it; callers decide whether that
 /// is acceptable.
 pub fn read_meta(path: &Path) -> Result<MetaRecord> {
-    let side = sidecar::read(path)?.and_then(|s| s.meta.map(|m| (m, s.pending)));
+    let sidecar = sidecar::read(path)?;
+    let sealed = sidecar.as_ref().filter(|s| s.sealed.is_some()).cloned();
+    let side = sidecar.and_then(|s| s.meta.map(|m| (m, s.pending)));
 
     if FileKind::from_path(path) != FileKind::Pdf {
         return Ok(match side {
@@ -379,38 +391,55 @@ pub fn read_meta(path: &Path) -> Result<MetaRecord> {
     match pdf_meta::read(path) {
         Ok(pdf) => {
             let note = pdf.unwritable_reason;
-            match side {
-                Some((meta, false)) => Ok(record(meta, Storage::Sidecar, note)),
-                Some((meta, true)) => {
-                    let merged = PartialMeta::merge(meta, pdf.meta.into_meta());
+            let Private { meta, text, .. } = sealed
+                .and_then(|s| s.unseal_trying(pdf.password.as_deref()))
+                .unwrap_or_default();
+            let mut out = match (side, meta) {
+                (Some((meta, false)), _) => record(meta, Storage::Sidecar, note),
+                (Some((meta, true)), sealed) => {
+                    let base = sealed.unwrap_or_else(|| pdf.meta.into_meta());
+                    let merged = PartialMeta::merge(meta, base);
                     let note = note.or_else(|| {
                         Some(
                             tr("Some details are kept beside the file until it's next saved in Rupert")
                                 .into(),
                         )
                     });
-                    Ok(record(merged, Storage::Sidecar, note))
+                    record(merged, Storage::Sidecar, note)
                 }
-                None => {
+                (None, Some(sealed)) => record(sealed, Storage::Sidecar, note),
+                (None, None) => {
                     let meta = pdf.meta.into_meta();
                     let storage = if meta.is_empty() && meta.id.is_none() {
                         Storage::None
                     } else {
                         Storage::Embedded
                     };
-                    Ok(record(meta, storage, note))
+                    record(meta, storage, note)
                 }
-            }
+            };
+            out.protection = pdf.protection;
+            out.private_text = text;
+            Ok(out)
         }
         Err(e) => {
-            let note = Some(trf(
-                "couldn't read the PDF ({0}); details are kept in a sidecar",
-                &[&e],
-            ));
-            Ok(match side {
+            let locked = matches!(e, Error::Locked);
+            let note = Some(if locked {
+                e.to_string()
+            } else {
+                trf(
+                    "couldn't read the PDF ({0}); details are kept in a sidecar",
+                    &[&e],
+                )
+            });
+            let mut out = match side {
                 Some((meta, _)) => record(meta, Storage::Sidecar, note),
                 None => record(DocMeta::default(), Storage::None, note),
-            })
+            };
+            if locked {
+                out.protection = Protection::Locked;
+            }
+            Ok(out)
         }
     }
 }
@@ -422,13 +451,18 @@ pub fn read_meta_beside(path: &Path) -> Result<Option<(DocMeta, bool)>> {
 }
 
 /// Saves `meta` for the file at `path`: inside the PDF when possible,
-/// otherwise in a sidecar. Assigns an `id` on first save. `file_is_local`
+/// otherwise in a sidecar ([`Error::Locked`] for a protected PDF whose
+/// password isn't known). Assigns an `id` on first save. `file_is_local`
 /// controls whether the sidecar records a content hash (hashing an
 /// online-only file would download it).
 pub fn write_meta(path: &Path, meta: DocMeta, file_is_local: bool) -> Result<MetaRecord> {
     let meta = prepare(meta)?;
 
     if FileKind::from_path(path) == FileKind::Pdf {
+        // A protected PDF's own password, if it's one (and it's open).
+        if let Some(password) = pdf_meta::password_of(path)? {
+            return write_protected(path, meta, &password);
+        }
         match pdf_meta::write(path, &meta) {
             Ok(()) => {
                 // Drop fallback or pending details that would now shadow the
@@ -447,13 +481,105 @@ pub fn write_meta(path: &Path, meta: DocMeta, file_is_local: bool) -> Result<Met
     read_meta(path)
 }
 
+/// [`write_meta`] for a protected PDF (#183): inside it if it allows that,
+/// otherwise sealed beside it. Anything readable still beside it (from
+/// before Rupert knew its password) is sealed along the way.
+fn write_protected(path: &Path, meta: DocMeta, password: &str) -> Result<MetaRecord> {
+    let side = sidecar::read(path)?.unwrap_or_default();
+    let mut private = match (&side.sealed, side.unseal_trying(Some(password))) {
+        // Sealed with a password this computer doesn't know: not ours to
+        // throw away.
+        (Some(_), None) => {
+            return Err(Error::Unsupported(
+                tr("The details beside this PDF are encrypted with another password. Enter that one too.").into(),
+            ));
+        }
+        (_, private) => private.unwrap_or_default(),
+    };
+    if side.text.is_some() {
+        private.text = side.text;
+        private.text_source = side.text_source;
+    }
+    match pdf_meta::write(path, &meta) {
+        Ok(()) => private.meta = None,
+        Err(Error::Unsupported(_) | Error::Pdf(_)) => private.meta = Some(meta),
+        Err(e) => return Err(e),
+    }
+    sidecar::write_sealed(path, &private, password)?;
+    read_meta(path)
+}
+
+/// Puts text recognized elsewhere (OCR, ScanSnap Home) beside the document
+/// at `path`; beside a protected PDF, sealed (#183; [`Error::Locked`]
+/// without its password). `local`: the file may be read. Whether anything
+/// changed.
+pub fn write_text_beside(path: &Path, text: &str, source: &str, local: bool) -> Result<bool> {
+    if FileKind::from_path(path) == FileKind::Pdf {
+        if !local {
+            if known_protected(path)? {
+                return Err(Error::Locked);
+            }
+        } else if let Some(password) = pdf_meta::password_of(path)? {
+            let meta = read_meta(path)?.meta;
+            let side = sidecar::read(path)?.unwrap_or_default();
+            let old = side.unseal_trying(Some(&password));
+            if side.sealed.is_some() && old.is_none() {
+                return Err(Error::Locked);
+            }
+            let mut private = old.unwrap_or_default();
+            if private.text.as_deref() == Some(text) {
+                return Ok(false);
+            }
+            if side.meta.is_some() {
+                private.meta = Some(meta);
+            }
+            private.text = Some(text.to_string());
+            private.text_source = Some(source.to_string());
+            sidecar::write_sealed(path, &private, &password)?;
+            return Ok(true);
+        }
+    }
+    sidecar::write_text(path, text, source, local)
+}
+
+/// Moves what's readable beside a protected PDF into it, or seals it
+/// (#183), once its password is known. Details kept there before Rupert
+/// did that. Whether there was anything.
+pub fn secure_beside(path: &Path) -> Result<bool> {
+    let Some(side) = sidecar::read(path)? else {
+        return Ok(false);
+    };
+    if side.meta.is_none() && side.text.is_none() {
+        return Ok(false);
+    }
+    let record = read_meta(path)?;
+    if record.protection != Protection::Unlocked {
+        return Ok(false);
+    }
+    write_meta(path, record.meta, true)?;
+    Ok(true)
+}
+
+/// Whether a PDF that isn't read (it's online-only) is known to be
+/// protected: from what's beside it, or the shared catalog.
+fn known_protected(path: &Path) -> Result<bool> {
+    Ok(sidecar::read(path)?.is_some_and(|s| s.sealed.is_some())
+        || crate::catalog::says_protected(path))
+}
+
 /// Saves `meta` without reading or changing the file itself (for
 /// online-only files). For PDFs the details are marked pending and move
 /// into the PDF on its next save; other formats keep them in the sidecar
-/// anyway.
+/// anyway. A PDF known to be protected (#183) has to be downloaded first:
+/// nothing readable is kept beside it.
 pub fn write_meta_beside(path: &Path, meta: DocMeta) -> Result<DocMeta> {
     let meta = prepare(meta)?;
     let pending = FileKind::from_path(path) == FileKind::Pdf;
+    if pending && known_protected(path)? {
+        return Err(Error::Unsupported(
+            tr("This PDF is protected with a password. Download it first, so its details can be saved inside it.").into(),
+        ));
+    }
     sidecar::write_meta(path, Some(meta.clone()), pending, false)?;
     Ok(meta)
 }
@@ -562,6 +688,8 @@ fn record(meta: DocMeta, storage: Storage, note: Option<String>) -> MetaRecord {
         meta,
         storage,
         note,
+        protection: Protection::None,
+        private_text: None,
     }
 }
 
@@ -569,6 +697,158 @@ fn record(meta: DocMeta, storage: Storage, note: Option<String>) -> MetaRecord {
 
 #[cfg(test)]
 mod tests {
+    use crate::pdf_meta::tests::{make_pdf, protect, readable_in};
+
+    /// Everything kept beside `file`, as it is on disk.
+    fn beside(file: &Path) -> String {
+        std::fs::read_to_string(sidecar::path_for(file).unwrap()).unwrap_or_default()
+    }
+
+    fn titled(title: &str) -> DocMeta {
+        DocMeta {
+            title: Some(title.into()),
+            tags: vec!["Reisepass".into()],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn nothing_is_saved_for_a_locked_pdf() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf = dir.path().join("a.pdf");
+        make_pdf(&pdf, None);
+        protect(&pdf, "never-known-1", "never-known-2", true);
+        let before = std::fs::read(&pdf).unwrap();
+        assert!(matches!(
+            write_meta(&pdf, titled("Pass"), true),
+            Err(Error::Locked)
+        ));
+        assert!(matches!(
+            set_favorite(&pdf, true, true, None),
+            Err(Error::Locked)
+        ));
+        assert!(matches!(
+            write_text_beside(&pdf, "passport text", "test", true),
+            Err(Error::Locked)
+        ));
+        let record = read_meta(&pdf).unwrap();
+        assert_eq!(record.protection, Protection::Locked);
+        assert!(record.note.is_some());
+        assert_eq!(std::fs::read(&pdf).unwrap(), before);
+        assert!(!dir.path().join(sidecar::DIR_NAME).exists());
+    }
+
+    #[test]
+    fn unlocked_details_go_inside_the_pdf() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf = dir.path().join("a.pdf");
+        make_pdf(&pdf, None);
+        protect(&pdf, "meta-inside", "meta-inside-owner", true);
+        crate::passwords::add("meta-inside");
+        let saved = write_meta(&pdf, titled("Ausweis"), true).unwrap();
+        assert_eq!(saved.storage, Storage::Embedded);
+        assert_eq!(saved.protection, Protection::Unlocked);
+        assert_eq!(saved.meta.title.as_deref(), Some("Ausweis"));
+        assert!(!readable_in(&pdf, "Ausweis"));
+        assert!(!dir.path().join(sidecar::DIR_NAME).exists());
+    }
+
+    #[test]
+    fn details_a_protected_pdf_cant_take_are_sealed() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf = dir.path().join("a.pdf");
+        make_pdf(&pdf, None);
+        protect(&pdf, "meta-sealed", "meta-sealed-owner", false);
+        let before = std::fs::read(&pdf).unwrap();
+        crate::passwords::add("meta-sealed");
+        let saved = write_meta(&pdf, titled("Ausweis"), true).unwrap();
+        assert_eq!(saved.storage, Storage::Sidecar);
+        assert_eq!(saved.meta.title.as_deref(), Some("Ausweis"));
+        assert!(write_text_beside(&pdf, "recognized words", "test", true).unwrap());
+        assert!(!write_text_beside(&pdf, "recognized words", "test", true).unwrap());
+        let record = read_meta(&pdf).unwrap();
+        assert_eq!(record.private_text.as_deref(), Some("recognized words"));
+        assert_eq!(record.meta.tags, ["Reisepass"]);
+        for word in ["Ausweis", "Reisepass", "recognized"] {
+            assert!(!beside(&pdf).contains(word), "{word} is readable");
+        }
+        assert_eq!(std::fs::read(&pdf).unwrap(), before, "PDF untouched");
+        // Saving again keeps the text.
+        write_meta(&pdf, titled("Neu"), true).unwrap();
+        let record = read_meta(&pdf).unwrap();
+        assert_eq!(record.meta.title.as_deref(), Some("Neu"));
+        assert_eq!(record.private_text.as_deref(), Some("recognized words"));
+    }
+
+    #[test]
+    fn details_sealed_with_another_password_arent_lost() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf = dir.path().join("a.pdf");
+        make_pdf(&pdf, None);
+        protect(&pdf, "meta-user", "meta-other-unknown", false);
+        let private = Private {
+            meta: Some(titled("Ausweis")),
+            ..Default::default()
+        };
+        sidecar::write_sealed(&pdf, &private, "meta-other-unknown").unwrap();
+        let before = beside(&pdf);
+        crate::passwords::add("meta-user");
+        assert!(matches!(
+            write_meta(&pdf, titled("Neu"), true),
+            Err(Error::Unsupported(_))
+        ));
+        assert_eq!(beside(&pdf), before);
+    }
+
+    #[test]
+    fn details_kept_readable_earlier_are_secured_once_unlocked() {
+        let dir = tempfile::tempdir().unwrap();
+        for (name, modifiable) in [("inside.pdf", true), ("sealed.pdf", false)] {
+            let pdf = dir.path().join(name);
+            make_pdf(&pdf, None);
+            let password = format!("meta-earlier-{modifiable}");
+            protect(&pdf, &password, "meta-earlier-owner", modifiable);
+            // As Rupert did before #183.
+            sidecar::write_meta(&pdf, Some(titled("Ausweis")), false, true).unwrap();
+            sidecar::write_text(&pdf, "recognized words", "test", true).unwrap();
+            assert!(!secure_beside(&pdf).unwrap(), "not without the password");
+            assert!(beside(&pdf).contains("Ausweis"));
+            assert_eq!(
+                read_meta(&pdf).unwrap().meta.title.as_deref(),
+                Some("Ausweis"),
+                "still shown"
+            );
+
+            crate::passwords::add(&password);
+            assert!(secure_beside(&pdf).unwrap());
+            for word in ["Ausweis", "Reisepass", "recognized"] {
+                assert!(!beside(&pdf).contains(word), "{word} in {name}");
+            }
+            let record = read_meta(&pdf).unwrap();
+            assert_eq!(record.meta.title.as_deref(), Some("Ausweis"));
+            assert_eq!(record.private_text.as_deref(), Some("recognized words"));
+            assert!(!secure_beside(&pdf).unwrap(), "nothing left to do");
+        }
+    }
+
+    #[test]
+    fn nothing_waits_beside_an_online_only_protected_pdf() {
+        let dir = tempfile::tempdir().unwrap();
+        let sub = dir.path().join("Papers");
+        std::fs::create_dir(&sub).unwrap();
+        let pdf = sub.join("a.pdf");
+        make_pdf(&pdf, None);
+        let entry = crate::catalog::CatalogEntry::protected("Papers/a.pdf", 1, Some(1));
+        crate::catalog::write(dir.path(), &entry).unwrap();
+        assert!(write_meta_beside(&pdf, titled("Ausweis")).is_err());
+        assert!(write_text_beside(&pdf, "words", "test", false).is_err());
+        assert!(!sub.join(sidecar::DIR_NAME).exists());
+        // Others can.
+        let other = sub.join("b.pdf");
+        make_pdf(&other, None);
+        assert!(write_meta_beside(&other, titled("Rechnung")).is_ok());
+    }
+
     #[test]
     fn amounts_and_currencies_read_as_people_write_them() {
         for (text, want) in [

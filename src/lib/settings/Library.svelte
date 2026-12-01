@@ -4,7 +4,7 @@
   // goes along when a document is sent (#69).
   import { ask, open as openDialog } from "@tauri-apps/plugin-dialog";
   import Icon from "#lib/Icon.svelte";
-  import { api, providerLabel, revealLabel, type Settings, type Source } from "#lib/api.ts";
+  import { api, onPasswordsChanged, providerLabel, revealLabel, type Settings, type Source } from "#lib/api.ts";
   import { m } from "#lib/i18n/index.ts";
 
   let {
@@ -35,6 +35,22 @@
       keptDuplicates = Object.fromEntries(ids.map((id, i) => [id, counts[i]]));
     });
   });
+  /** PDF passwords Rupert keeps (#183). */
+  let passwords = $state(0);
+  $effect(() => {
+    const count = () => api.pdfPasswordsCount().then((n) => (passwords = n)).catch(() => {});
+    count();
+    const off = onPasswordsChanged(count);
+    return () => {
+      off.then((f) => f());
+    };
+  });
+
+  async function forgetPasswords() {
+    const ok = await ask(m.protectedPdf.forgetAsk, { title: m.protectedPdf.settings, kind: "warning", okLabel: m.protectedPdf.forget });
+    if (ok) await run(() => api.forgetPdfPasswords());
+  }
+
   const keptSources = $derived(sources.filter((s) => (keptDuplicates[s.id] ?? 0) > 0));
 
   async function resetKept(id: string) {
@@ -218,6 +234,20 @@
     {m.settings.sendNotes}
   </label>
   <p class="note">{m.settings.sendNotesNote}</p>
+</div>
+
+<!-- MARK: Protected PDFs (#183) -->
+<div class="sending">
+  <span class="lab">{m.protectedPdf.settings}</span>
+  {#if passwords}
+    <div class="kept">
+      <span>{m.protectedPdf.keptCount(passwords)}</span>
+      <button onclick={forgetPasswords}>{m.protectedPdf.forget}</button>
+    </div>
+  {:else}
+    <p class="note">{m.protectedPdf.noneKept}</p>
+  {/if}
+  <p class="note">{m.protectedPdf.settingsNote}</p>
 </div>
 
 <!-- MARK: Duplicates kept as they are (#111) -->

@@ -4,6 +4,8 @@
   import { untrack } from "svelte";
   import { api, type DocMeta, type Entry, type MetaRecord } from "./api";
   import Icon from "./Icon.svelte";
+  import UnlockBox from "#lib/UnlockBox.svelte";
+  import { unlocks } from "#lib/unlocks.svelte.ts";
   import NotesBox from "#lib/NotesBox.svelte";
   import { m } from "#lib/i18n/index.ts";
   import { formatAmountInput, formatIsoDay, formatMoney, parseAmount, tidyAmountInput } from "#lib/format.ts";
@@ -112,6 +114,18 @@
     }
   });
 
+  // A password was learned or forgotten (#183): read it again, unless there
+  // are edits to keep.
+  let seenUnlocks = unlocks.n;
+  $effect(() => {
+    const n = unlocks.n;
+    if (n === seenUnlocks) return;
+    seenUnlocks = n;
+    untrack(() => {
+      if (!dirty) load();
+    });
+  });
+
   // The star saves at once, here as on the document in the list. When the
   // list's star changes this document, follow it.
   let seenFavorite: boolean | undefined;
@@ -210,6 +224,22 @@
     }
   }
 
+  /** The details on record, in words. */
+  function inWords(known: DocMeta): string {
+    return [
+      known.title,
+      known.documentDate && m.details.dated(known.documentDate),
+      known.favorite && m.details.favorite,
+      known.tags.length && known.tags.map((t) => `#${t}`).join(" "),
+      known.sender && m.details.fromWho(known.sender),
+      known.amount && formatMoney(known.amount, known.currency),
+      known.dueDate && m.details.dueOn(formatIsoDay(known.dueDate)),
+      known.notes,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
   const storageText = $derived(
     record?.storage === "embedded"
       ? m.details.inPdf
@@ -224,27 +254,17 @@
     <Icon name="cloud" size={16} />
     <p>{m.details.onlineOnly}</p>
     {#if record}
-      {@const known = record.meta}
       <p class="beside">
         {m.details.alreadyKnown}
-        {[
-          known.title,
-          known.documentDate && m.details.dated(known.documentDate),
-          known.favorite && m.details.favorite,
-          known.tags.length && known.tags.map((t) => `#${t}`).join(" "),
-          known.sender && m.details.fromWho(known.sender),
-          known.amount && formatMoney(known.amount, known.currency),
-          known.dueDate && m.details.dueOn(formatIsoDay(known.dueDate)),
-          known.notes,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        {inWords(record.meta)}
       </p>
     {/if}
     <button onclick={() => load(true)} disabled={loading}>
       {loading ? m.details.downloading : m.details.downloadAndShow}
     </button>
   </div>
+{:else if record?.protection === "locked"}
+  <UnlockBox {sourceId} relPath={entry.relPath} known={inWords(record.meta)} onunlocked={() => load()} />
 {:else}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <form class="meta" onsubmit={(e) => { e.preventDefault(); save(); }} {onkeydown}>
@@ -386,6 +406,7 @@
 
     <p class="storage">
       {loading ? m.details.reading : storageText}
+      {#if record?.protection === "unlocked"}<br /><Icon name="lock" size={11} /> {m.protectedPdf.unlocked}{/if}
       {#if record?.note}<br /><span class="note">{record.note}</span>{/if}
     </p>
   </form>

@@ -13,7 +13,7 @@ use crate::error::Result;
 use crate::file_kind::{FileKind, is_ignored_name};
 use crate::folder_info::{self, FolderInfo};
 use crate::index::{DocRow, Index, TextState};
-use crate::indexer::online_only_details;
+use crate::indexer::{known_protected, online_only_details};
 use crate::listing::CloudState;
 use crate::sidecar;
 use crate::source::Source;
@@ -114,6 +114,7 @@ pub fn sync(
             let entry = entry.filter(|c| c.matches(f.size, f.modified_ms));
             // Vectors another computer made for search by meaning (#176).
             let shared = entry.as_ref().and_then(|c| c.meaning.clone());
+            let protected = known_protected(entry.as_ref(), side.as_ref());
             let (meta, storage, text_state, body) = online_only_details(entry, side.as_ref());
             let vectors = shared.and_then(|m| {
                 let input = crate::meaning::input(meta.title.as_deref(), body.as_deref())?;
@@ -135,6 +136,7 @@ pub fn sync(
                     text_state,
                     sidecar_ms: sidecar_ms(f),
                     catalog_ms: catalog_ms(f),
+                    protected,
                 },
                 body.as_deref(),
             )?;

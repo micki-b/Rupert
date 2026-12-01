@@ -96,6 +96,7 @@
     { id: "noDate", icon: "◷", title: m.health.noDate, detail: m.health.noDateDetail, count: cnt("noDate"), action: m.common.ellipsis(m.health.suggest) },
     { id: "noTags", icon: "#", title: m.health.noTags, detail: m.health.noTagsDetail, count: cnt("noTags"), action: m.common.ellipsis(m.health.suggest) },
     { id: "scannerNames", icon: "✎", title: m.health.scannerNames, detail: m.health.scannerNamesDetail, count: cnt("scannerNames"), action: m.common.ellipsis(m.renameDocs.menu.replace(/…$/, "")) },
+    { id: "locked", icon: "🔒", title: m.health.locked, detail: m.health.lockedDetail, count: cnt("locked"), action: m.health.showList },
     { id: "unreadable", icon: "!", title: m.health.unreadable, detail: m.health.unreadableDetail, count: cnt("unreadable"), action: m.health.showList },
   ]);
 
@@ -116,7 +117,7 @@
         : counts !== null && counts[id] === 0;
 
   /** While searching: each row's documents that match, for its count. */
-  const ROWS: HealthRow[] = ["noText", "onlineUnknown", "noDate", "noTags", "scannerNames", "unreadable"];
+  const ROWS: HealthRow[] = ["noText", "onlineUnknown", "noDate", "noTags", "scannerNames", "locked", "unreadable"];
   let matched = $state<Record<string, number> | null>(null);
   $effect(() => {
     const o = only;

@@ -148,6 +148,31 @@ impl Thumbnails {
         }
     }
 
+    /// Forgets that the PDF at `path` couldn't be drawn (its password is
+    /// known now, #183), so its kept picture is made after all.
+    pub fn try_again(&self, path: &Path) {
+        if let Ok(stamp) = Stamp::of(path) {
+            let _ = fs::remove_file(self.kept_path(path, &stamp).with_extension("none"));
+        }
+    }
+
+    /// Removes the pictures of the PDF at `path` that can be told apart by
+    /// its name (the kept one), and every cached page of any document:
+    /// Rupert forgets a protected PDF's password (#183). Pages are drawn
+    /// again when they're next shown.
+    pub fn forget(&self, paths: &[PathBuf]) {
+        for path in paths {
+            if let Ok(stamp) = Stamp::of(path) {
+                let _ = fs::remove_file(self.kept_path(path, &stamp));
+            }
+        }
+        for e in fs::read_dir(&self.dir).into_iter().flatten().flatten() {
+            if e.file_type().is_ok_and(|t| t.is_file()) {
+                let _ = fs::remove_file(e.path());
+            }
+        }
+    }
+
     /// Whether the PDF at `path` has a kept picture for its current version
     /// (or one was tried and couldn't be made). Reads only the file
     /// system's size and date, so it's safe for online-only files.

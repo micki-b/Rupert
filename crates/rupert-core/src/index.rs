@@ -16,7 +16,7 @@ use crate::meta::{DocMeta, Storage};
 
 /// Bump to throw away and rebuild every user's index on schema changes
 /// (or add a step to `upgrade` when the tables can stay).
-const SCHEMA_VERSION: i32 = 10;
+const SCHEMA_VERSION: i32 = 11;
 
 /// Private-use characters marking highlighted words in search snippets, so
 /// the UI can split on them without parsing HTML.
@@ -46,6 +46,8 @@ pub struct DocRow {
     /// entry when it was read, so a newer one (text or vectors another
     /// computer added later) is read again (#176). `None` elsewhere.
     pub catalog_ms: Option<i64>,
+    /// A protected PDF (#183), whether or not its password is known.
+    pub protected: bool,
 }
 
 /// Where the indexed body text came from, or why there is none.
@@ -65,6 +67,9 @@ pub enum TextState {
     CloudOnly,
     /// Format without text support (yet).
     Unsupported,
+    /// A protected PDF (#183) whose password isn't known, or that isn't on
+    /// this computer.
+    Locked,
     /// Extraction failed.
     Failed,
 }
@@ -78,6 +83,7 @@ impl TextState {
             Self::Empty => "empty",
             Self::CloudOnly => "cloudOnly",
             Self::Unsupported => "unsupported",
+            Self::Locked => "locked",
             Self::Failed => "failed",
         }
     }
@@ -89,6 +95,7 @@ impl TextState {
             "empty" => Self::Empty,
             "cloudOnly" => Self::CloudOnly,
             "unsupported" => Self::Unsupported,
+            "locked" => Self::Locked,
             _ => Self::Failed,
         }
     }
@@ -178,7 +185,9 @@ pub enum HealthRow {
     NoTags,
     /// Names like "Scan 2026-11-12 08.31.pdf" or "IMG_2034.jpg".
     ScannerNames,
-    /// Rupert couldn't read them (encrypted, damaged).
+    /// Protected PDFs whose password Rupert doesn't know (#183).
+    Locked,
+    /// Rupert couldn't read them (damaged).
     Unreadable,
 }
 
@@ -191,6 +200,7 @@ pub struct HealthCounts {
     pub no_date: usize,
     pub no_tags: usize,
     pub scanner_names: usize,
+    pub locked: usize,
     pub unreadable: usize,
 }
 
@@ -366,9 +376,9 @@ impl Index {
             "INSERT INTO docs (source_id, rel_path, dir, name, kind, size, mtime_ms, cloud,
                 doc_id, title, tags, notes, document_date, favorite, storage, text_state,
                 sidecar_ms, sender, amount, currency, due_date, remind, done, snoozed, text_hash,
-                catalog_ms)
+                catalog_ms, protected)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)",
+                ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)",
             params![
                 row.source_id,
                 row.rel_path,
@@ -396,6 +406,7 @@ impl Index {
                 row.meta.snoozed,
                 text_hash,
                 row.catalog_ms,
+                row.protected as i64,
             ],
         )
         .map_err(db)?;
@@ -1025,6 +1036,7 @@ impl Index {
             HealthRow::NoDate => "d.document_date IS NULL",
             HealthRow::NoTags => "d.tags = '[]'",
             HealthRow::ScannerNames => "1",
+            HealthRow::Locked => "d.text_state = 'locked' AND d.cloud = 0",
             HealthRow::Unreadable => "d.text_state = 'failed'",
         };
         let sql = format!(
@@ -1057,6 +1069,7 @@ impl Index {
             no_date: count(HealthRow::NoDate)?,
             no_tags: count(HealthRow::NoTags)?,
             scanner_names: count(HealthRow::ScannerNames)?,
+            locked: count(HealthRow::Locked)?,
             unreadable: count(HealthRow::Unreadable)?,
         })
     }
@@ -1644,6 +1657,47 @@ impl Index {
         rows.collect::<std::result::Result<_, _>>().map_err(db)
     }
 
+    /// From here on this connection shows no protected PDFs (#183): none of
+    /// its queries find them. For the assistant with a cloud model; only
+    /// [`Self::protected_docs`] still names them.
+    pub fn hide_protected(&self) -> Result<()> {
+        // A temporary view comes before the table of the same name.
+        self.conn
+            .execute_batch(
+                "CREATE TEMP VIEW IF NOT EXISTS docs AS
+                 SELECT * FROM main.docs WHERE protected = 0;",
+            )
+            .map_err(db)
+    }
+
+    /// The protected PDFs on this computer whose password isn't known
+    /// (#183): source id and relative path.
+    pub fn locked_docs(&self) -> Result<Vec<(String, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT source_id, rel_path FROM docs
+                 WHERE text_state = 'locked' AND cloud = 0 ORDER BY source_id, rel_path",
+            )
+            .map_err(db)?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(db)?;
+        rows.collect::<std::result::Result<_, _>>().map_err(db)
+    }
+
+    /// Every protected PDF (#183): source id and relative path.
+    pub fn protected_docs(&self) -> Result<std::collections::HashSet<(String, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT source_id, rel_path FROM main.docs WHERE protected = 1")
+            .map_err(db)?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(db)?;
+        rows.collect::<std::result::Result<_, _>>().map_err(db)
+    }
+
     /// The online-only PDFs of a source up to `max_size`, whatever is known
     /// of their text: candidates for downloading to make a kept picture.
     pub fn online_pdfs(&self, source_id: &str, max_size: u64) -> Result<Vec<String>> {
@@ -1745,7 +1799,9 @@ fn upgrade(conn: &Connection, version: i32) -> Result<bool> {
         // here from the text already indexed, and a table of vectors.
         // 9 → 10: when the phone last read each catalog entry (#176); empty
         // until then, so it reads each entry once more.
-        4..=9 => {
+        // 10 → 11: protected PDFs (#183): read the PDFs whose text couldn't
+        // be read once more, to tell which of them only need a password.
+        4..=10 => {
             if version < 6 {
                 conn.execute(
                     "UPDATE docs SET mtime_ms = -1 WHERE kind = 'pdf' AND cloud = 0",
@@ -1781,6 +1837,14 @@ fn upgrade(conn: &Connection, version: i32) -> Result<bool> {
             if !have.iter().any(|c| c == "catalog_ms") {
                 conn.execute_batch("ALTER TABLE docs ADD COLUMN catalog_ms INTEGER;")
                     .map_err(db)?;
+            }
+            if !have.iter().any(|c| c == "protected") {
+                conn.execute_batch(
+                    "ALTER TABLE docs ADD COLUMN protected INTEGER NOT NULL DEFAULT 0;
+                     UPDATE docs SET mtime_ms = -1 WHERE kind = 'pdf' AND cloud = 0
+                        AND text_state IN ('failed', 'sidecar', 'catalog');",
+                )
+                .map_err(db)?;
             }
             conn.execute_batch(SCHEMA).map_err(db)?;
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)
@@ -1844,6 +1908,7 @@ CREATE TABLE IF NOT EXISTS docs (
     snoozed TEXT,
     -- meaning::text_hash of its title and text, if it has text (#114).
     text_hash TEXT,
+    protected INTEGER NOT NULL DEFAULT 0,
     UNIQUE (source_id, rel_path)
 );
 CREATE INDEX IF NOT EXISTS docs_dir ON docs (source_id, dir);
@@ -2192,6 +2257,7 @@ mod tests {
             text_state: TextState::Extracted,
             sidecar_ms: None,
             catalog_ms: None,
+            protected: false,
         }
     }
 

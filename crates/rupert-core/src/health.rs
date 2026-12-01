@@ -469,6 +469,7 @@ mod tests {
             text_state: TextState::Extracted,
             sidecar_ms: None,
             catalog_ms: None,
+            protected: false,
         }
     }
 

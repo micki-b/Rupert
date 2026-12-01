@@ -35,6 +35,7 @@ pub mod oauth;
 pub mod ocr;
 #[cfg(feature = "onedrive")]
 pub mod onedrive;
+pub mod passwords;
 pub mod pdf_meta;
 pub mod print_entry;
 pub mod qr;
@@ -43,6 +44,7 @@ pub mod remote;
 pub mod rename;
 pub mod saved_search;
 pub mod scansnap;
+pub mod sealed;
 pub mod settings;
 pub mod share;
 pub mod sidecar;
