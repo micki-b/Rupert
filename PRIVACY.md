@@ -26,6 +26,7 @@ use it.
 - **A shared catalog** (the hidden `.rupert/catalog` folder in iCloud Drive, OneDrive and Google Drive folders) holds the text
   Rupert has read from your documents, so your other devices can search documents that are stored only online.
   It stays in your cloud storage. PDFs protected with a password are left out: it only notes that they are protected.
+  For documents you encrypted in Rupert, it also holds their text and details, encrypted with your library password.
 - **Settings** are stored on your device. **Sign-ins and API keys** for optional services, and the passwords you enter for
   protected PDFs, are stored in your
   device's secure storage (the macOS or iOS Keychain, the Windows Credential Manager, the Linux keyring, or

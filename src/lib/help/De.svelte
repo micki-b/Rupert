@@ -380,9 +380,11 @@
       Passwort lassen sich keine Angaben speichern; ein Scan im Eingang lässt sich trotzdem umbenennen und ablegen.
     </li>
     <li>
-      Was in einem geschützten PDF steht, kommt nie in den gemeinsamen Katalog des Ordners. Andere Geräte kennen daher nur
-      den Dateinamen, bis sie die Datei und ihr Passwort haben. Der Suchindex und die Seitenbilder auf diesem Computer sind
-      nicht verschlüsselt.
+      Was in einem geschützten PDF steht, kommt nie lesbar in den gemeinsamen Katalog des Ordners. Andere Geräte kennen
+      daher nur den Dateinamen, bis sie die Datei und ihr Passwort haben. Bei Dokumenten, die Sie
+      <a href="#encrypting">verschlüsselt</a> haben, steht es verschlüsselt im Katalog: Computer mit Ihrem
+      Bibliothekspasswort finden sie auch dann, wenn sie nur online verfügbar sind. Der Suchindex und die Seitenbilder auf
+      diesem Computer sind nicht verschlüsselt.
     </li>
     <li>„Rupert fragen“ liest geschützte PDFs nur mit lokaler KI, nie mit einem Cloud-Modell.</li>
     <li>

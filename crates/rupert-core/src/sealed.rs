@@ -8,8 +8,15 @@
 //!
 //! Layout (then base64): version (1), rounds (u32, big-endian), salt (16),
 //! nonce (12), sealed bytes with their tag.
+//!
+//! What goes in the shared catalog is sealed with the library's password
+//! instead ([`seal_for_library`]), one small file per document, thousands
+//! of them. So their key is made once and kept in memory: the salt is
+//! always the same, which a password of six random words can afford.
+//! Layout (then base64): version (1), nonce (12), sealed bytes with tag.
 
 use std::num::NonZeroU32;
+use std::sync::{Arc, Mutex};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -93,11 +100,90 @@ pub fn open(sealed: &str, passwords: &[String]) -> Option<Vec<u8>> {
     })
 }
 
+// MARK: - With the library's password
+
+const LIBRARY_VERSION: u8 = 1;
+/// Says what the key is for; a change of it or of [`LIBRARY_ROUNDS`] needs
+/// a new [`LIBRARY_VERSION`].
+const LIBRARY_SALT: &[u8] = b"Rupert shared catalog, 1";
+const LIBRARY_ROUNDS: u32 = if cfg!(test) { 1_000 } else { 600_000 };
+
+/// The key of the last library password asked for.
+fn library_key(password: &str) -> Option<Arc<LessSafeKey>> {
+    static LAST: Mutex<Option<(String, Arc<LessSafeKey>)>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((of, key)) = last.as_ref()
+        && of == password
+    {
+        return Some(key.clone());
+    }
+    let made = Arc::new(key(password, LIBRARY_SALT, LIBRARY_ROUNDS)?);
+    *last = Some((password.to_string(), made.clone()));
+    Some(made)
+}
+
+/// Seals `plain` with the library's `password`. It opens only together
+/// with the same `about` (what it describes), so it can't be passed off as
+/// another document's.
+pub fn seal_for_library(plain: &[u8], about: &[u8], password: &str) -> Result<String> {
+    let mut nonce = [0u8; NONCE_LEN];
+    SystemRandom::new().fill(&mut nonce).map_err(failed)?;
+    let mut sealed = plain.to_vec();
+    library_key(password)
+        .ok_or_else(|| failed(()))?
+        .seal_in_place_append_tag(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(about),
+            &mut sealed,
+        )
+        .map_err(failed)?;
+    let mut out = vec![LIBRARY_VERSION];
+    out.extend_from_slice(&nonce);
+    out.extend_from_slice(&sealed);
+    Ok(STANDARD.encode(out))
+}
+
+/// What [`seal_for_library`] sealed, if it's this password and `about`.
+pub fn open_for_library(sealed: &str, about: &[u8], password: &str) -> Option<Vec<u8>> {
+    let bytes = STANDARD.decode(sealed).ok()?;
+    let (version, rest) = bytes.split_first()?;
+    if *version != LIBRARY_VERSION || rest.len() < NONCE_LEN {
+        return None;
+    }
+    let (nonce, data) = rest.split_at(NONCE_LEN);
+    let mut data = data.to_vec();
+    let plain = library_key(password)?
+        .open_in_place(
+            Nonce::try_assume_unique_for_key(nonce).ok()?,
+            Aad::from(about),
+            &mut data,
+        )
+        .ok()?;
+    Some(plain.to_vec())
+}
+
 // MARK: - Tests
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_librarys_opens_with_its_password_and_document_only() {
+        let sealed = seal_for_library(b"Reisepass", b"a", "one-two").unwrap();
+        let open = |about: &[u8], pw: &str| open_for_library(&sealed, about, pw);
+        assert_eq!(open(b"a", "one-two").as_deref(), Some(&b"Reisepass"[..]));
+        assert_eq!(open(b"b", "one-two"), None);
+        assert_eq!(open(b"a", "one-three"), None);
+        // Again, after another password's key was made.
+        assert!(open(b"a", "one-two").is_some());
+        assert_ne!(
+            sealed,
+            seal_for_library(b"Reisepass", b"a", "one-two").unwrap()
+        );
+        assert_eq!(open_for_library("", b"a", "one-two"), None);
+        assert_eq!(open_for_library("AQID", b"a", "one-two"), None);
+    }
 
     #[test]
     fn opens_with_its_password_only() {
