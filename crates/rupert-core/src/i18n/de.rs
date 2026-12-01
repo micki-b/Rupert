@@ -857,4 +857,20 @@ pub(super) static MESSAGES: &[(&str, &str)] = &[
         "This computer has no library password yet.",
         "Dieser Computer hat noch kein Bibliothekspasswort.",
     ),
+    (
+        "Use at least six characters, without accents or other special letters.",
+        "Verwenden Sie mindestens sechs Zeichen, ohne Umlaute oder andere Sonderbuchstaben.",
+    ),
+    (
+        "This PDF is digitally signed, so its protection can't be changed for sending.",
+        "Dieses PDF ist digital signiert, daher lässt sich sein Schutz zum Senden nicht ändern.",
+    ),
+    (
+        "This PDF doesn't allow changes, so its protection can't be changed for sending.",
+        "Dieses PDF lässt keine Änderungen zu, daher lässt sich sein Schutz zum Senden nicht ändern.",
+    ),
+    (
+        "This document is encrypted with your library password. Send it from your computer.",
+        "Dieses Dokument ist mit Ihrem Bibliothekspasswort verschlüsselt. Senden Sie es von Ihrem Computer.",
+    ),
 ];

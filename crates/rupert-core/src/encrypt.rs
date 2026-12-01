@@ -49,19 +49,50 @@ pub fn encrypt(path: &Path, password: &str, pdfium: &TextExtractor) -> Result<()
     whole(&opened.doc)?;
     let before = pdfium.page_prints(original.clone(), None)?;
 
-    let bytes = encrypted(&opened.doc, password, password)?;
-    // Nothing opens it without the password, and with it, it's the same.
-    if !matches!(pdf_meta::open_with_password(&bytes, ""), Err(Error::Locked)) {
-        return Err(failed());
-    }
-    let back = pdf_meta::open_with_password(&bytes, password)?;
-    if back.access.is_none()
-        || !same_document(&opened.doc, &back.doc)
-        || pdfium.page_prints(bytes.clone(), Some(password))? != before
-    {
+    let bytes = protected_copy(&opened.doc, password, password)?;
+    if pdfium.page_prints(bytes.clone(), Some(password))? != before {
         return Err(failed());
     }
     replace(path, &original, &bytes)
+}
+
+/// `doc` (as it was read whole) as an encrypted PDF, checked: nothing opens
+/// it without the password, and with it, it's the same.
+pub(crate) fn protected_copy(doc: &Document, user: &str, owner: &str) -> Result<Vec<u8>> {
+    let bytes = encrypted(doc, user, owner)?;
+    if !matches!(pdf_meta::open_with_password(&bytes, ""), Err(Error::Locked)) {
+        return Err(failed());
+    }
+    let back = pdf_meta::open_with_password(&bytes, user)?;
+    if back.access.is_none() || !same_document(doc, &back.doc) {
+        return Err(failed());
+    }
+    Ok(bytes)
+}
+
+/// `doc` as a PDF that needs no password, checked to be the same.
+pub(crate) fn plain_copy(doc: &Document) -> Result<Vec<u8>> {
+    let mut plain = doc.clone();
+    unprotect(&mut plain);
+    let mut bytes = Vec::new();
+    plain.save_to(&mut bytes)?;
+    let back = pdf_meta::open_with_password(&bytes, "")?;
+    if back.access.is_some() || back.doc.is_encrypted() || !same_document(doc, &back.doc) {
+        return Err(failed());
+    }
+    Ok(bytes)
+}
+
+/// Drops what's left of an opened document's own protection.
+fn unprotect(doc: &mut Document) {
+    if let Some(id) = doc
+        .encryption_state
+        .take()
+        .and_then(|s| s.encrypt_object_id())
+    {
+        doc.objects.remove(&id);
+    }
+    doc.trailer.remove(b"Encrypt");
 }
 
 /// `doc` as an encrypted PDF (AES-256, details included); everything is
@@ -73,6 +104,7 @@ fn encrypted(doc: &Document, user: &str, owner: &str) -> Result<Vec<u8>> {
         .map_err(|_| Error::Unsupported("no random numbers".into()))?;
     let (key, id) = random.split_at(32);
     let mut doc = doc.clone();
+    unprotect(&mut doc);
     if !doc.trailer.has(b"ID") {
         let id = Object::string_literal(id.to_vec());
         doc.trailer.set("ID", Object::Array(vec![id.clone(), id]));
@@ -119,23 +151,8 @@ pub fn remove(path: &Path, pdfium: &TextExtractor) -> Result<()> {
     whole(&opened.doc)?;
     let before = pdfium.page_prints(original.clone(), Some(&access.password))?;
 
-    let mut doc = opened.doc.clone();
-    if let Some(id) = doc
-        .encryption_state
-        .take()
-        .and_then(|s| s.encrypt_object_id())
-    {
-        doc.objects.remove(&id);
-    }
-    doc.trailer.remove(b"Encrypt");
-    let mut bytes = Vec::new();
-    doc.save_to(&mut bytes)?;
-    let back = pdf_meta::open_with_password(&bytes, "")?;
-    if back.access.is_some()
-        || back.doc.is_encrypted()
-        || !same_document(&opened.doc, &back.doc)
-        || pdfium.page_prints(bytes.clone(), None)? != before
-    {
+    let bytes = plain_copy(&opened.doc)?;
+    if pdfium.page_prints(bytes.clone(), None)? != before {
         return Err(failed());
     }
     // What's sealed beside it can be read by anyone who can read it now.
@@ -192,7 +209,7 @@ fn read_local(path: &Path) -> Result<Vec<u8>> {
 
 /// Refuses a PDF that wasn't read completely: rewriting it would lose the
 /// rest.
-fn whole(doc: &Document) -> Result<()> {
+pub(crate) fn whole(doc: &Document) -> Result<()> {
     // The protection itself is left out once it's open.
     let protection = doc
         .encryption_state
@@ -541,10 +558,10 @@ mod tests {
         let path = dir.path().join("a.pdf");
         make_pdf(&path, None);
         protect(&path, "encrypt-library-pw", "owner", true);
-        passwords::set_library(Some("encrypt-library-pw".into()));
+        let library = passwords::TestLibrary::set("encrypt-library-pw");
         assert!(with_library_password(&path).unwrap());
-        assert!(crate::share::prepare(&path, None, true, dir.path()).is_err());
-        passwords::set_library(None);
+        assert!(crate::share::prepare(&path, None, true, &Default::default(), dir.path()).is_err());
+        drop(library);
         assert!(!with_library_password(&path).unwrap());
     }
 }

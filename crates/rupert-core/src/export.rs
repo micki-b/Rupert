@@ -37,6 +37,8 @@ pub struct ExportDoc {
     /// Where it is on disk.
     pub path: PathBuf,
     pub meta: DocMeta,
+    /// Only its name goes in the list: it's sent protected (#183).
+    pub private: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,6 +54,9 @@ pub struct Options {
     pub format: Format,
     /// Notes go along: in the list, and inside PDFs (as Share… does).
     pub include_notes: bool,
+    /// How PDFs go along (#183); `None` is as they are.
+    #[serde(default)]
+    pub protect: Option<crate::share::ProtectChoice>,
 }
 
 // MARK: - Names in the bundle
@@ -161,9 +166,11 @@ const NOTES: usize = 8;
 
 /// One row of the list for each document.
 fn rows(docs: &[ExportDoc], paths: &[String], include_notes: bool) -> Vec<[String; COLUMNS]> {
+    let nothing = DocMeta::default();
     docs.iter()
         .zip(paths)
         .map(|(d, p)| {
+            let meta = if d.private { &nothing } else { &d.meta };
             let (dir, name) = d.rel_path.rsplit_once('/').unwrap_or(("", &d.rel_path));
             let folder = if dir.is_empty() {
                 d.source_name.clone()
@@ -172,15 +179,15 @@ fn rows(docs: &[ExportDoc], paths: &[String], include_notes: bool) -> Vec<[Strin
             };
             [
                 p.clone(),
-                d.meta.title.clone().unwrap_or_default(),
-                d.meta.document_date.clone().unwrap_or_default(),
-                d.meta.sender.clone().unwrap_or_default(),
-                d.meta.amount.clone().unwrap_or_default(),
-                d.meta.currency.clone().unwrap_or_default(),
-                d.meta.due_date.clone().unwrap_or_default(),
-                d.meta.tags.join(", "),
+                meta.title.clone().unwrap_or_default(),
+                meta.document_date.clone().unwrap_or_default(),
+                meta.sender.clone().unwrap_or_default(),
+                meta.amount.clone().unwrap_or_default(),
+                meta.currency.clone().unwrap_or_default(),
+                meta.due_date.clone().unwrap_or_default(),
+                meta.tags.join(", "),
                 if include_notes {
-                    d.meta.notes.clone().unwrap_or_default()
+                    meta.notes.clone().unwrap_or_default()
                 } else {
                     String::new()
                 },
@@ -438,6 +445,7 @@ mod tests {
             source_name: source.into(),
             rel_path: rel.into(),
             path: PathBuf::from(rel),
+            private: false,
             meta: DocMeta {
                 title: title.map(Into::into),
                 document_date: date.map(Into::into),
@@ -452,6 +460,30 @@ mod tests {
         Options {
             format: Format::Folder,
             include_notes: true,
+            protect: None,
+        }
+    }
+
+    #[test]
+    fn what_goes_protected_is_only_named_in_the_list() {
+        let mut d = doc(
+            "Docs",
+            "Papers/pass.pdf",
+            Some("Reisepass"),
+            Some("2026-01-01"),
+        );
+        d.meta.notes = Some("im Safe".into());
+        d.private = true;
+        let docs = [d];
+        let paths = bundle_paths(&docs);
+        for list in [
+            index_csv(&docs, &paths, true),
+            index_html(&docs, &paths, true, "Export"),
+        ] {
+            assert!(list.contains("pass.pdf"));
+            for word in ["Reisepass", "2026-01-01", "im Safe"] {
+                assert!(!list.contains(word), "{word}");
+            }
         }
     }
 

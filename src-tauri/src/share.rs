@@ -13,8 +13,11 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use rupert_core::FileKind;
+use rupert_core::index::{DocInfo, TextState};
+use rupert_core::share::{Protect, ProtectChoice};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 use crate::{AppState, CmdResult, err};
 
@@ -56,7 +59,12 @@ pub struct ToSend {
 
 /// The files to send (one per document, in order) and the subject for an
 /// email. `None` when the send was cancelled meanwhile.
-async fn prepare(app: &AppHandle, docs: Vec<ToSend>) -> CmdResult<Option<(Vec<PathBuf>, String)>> {
+async fn prepare(
+    app: &AppHandle,
+    docs: Vec<ToSend>,
+    protect: Option<ProtectChoice>,
+) -> CmdResult<Option<(Vec<PathBuf>, String)>> {
+    let protect = Protect::from_choice(protect.as_ref()).map_err(err)?;
     let me = LATEST.fetch_add(1, Ordering::SeqCst) + 1;
     let mut files = Vec::with_capacity(docs.len());
     let mut subjects = Vec::with_capacity(docs.len());
@@ -94,8 +102,9 @@ async fn prepare(app: &AppHandle, docs: Vec<ToSend>) -> CmdResult<Option<(Vec<Pa
                 },
             );
         }
+        let protect = protect.clone();
         let prepared = tauri::async_runtime::spawn_blocking(move || {
-            rupert_core::share::prepare(&path, name.as_deref(), include_notes, &cache)
+            rupert_core::share::prepare(&path, name.as_deref(), include_notes, &protect, &cache)
         })
         .await
         .map_err(err)?;
@@ -118,6 +127,66 @@ fn subject(titles: &[String]) -> String {
     }
 }
 
+// MARK: - Protected PDFs (#183)
+
+/// What matters about documents before they're sent.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SendInfo {
+    /// Protected PDFs that can go with another password, or without one.
+    pub protected: usize,
+    /// Those with the library's password: never sent as they are.
+    pub library: usize,
+    /// Documents that aren't PDFs and can't have a password.
+    pub others: usize,
+}
+
+impl SendInfo {
+    pub fn add(&mut self, d: &DocInfo) {
+        if d.hit.kind != FileKind::Pdf {
+            self.others += 1;
+        } else if d.hit.library {
+            self.protected += 1;
+            self.library += 1;
+        } else if d.hit.protected && d.text_state != TextState::Locked {
+            self.protected += 1;
+        }
+    }
+}
+
+#[tauri::command]
+pub fn send_info(docs: Vec<ToSend>, state: State<AppState>) -> CmdResult<SendInfo> {
+    let index = state.index.lock().unwrap();
+    let mut info = SendInfo::default();
+    for d in &docs {
+        if let Some(doc) = index.document(&d.source_id, &d.rel_path).map_err(err)? {
+            info.add(&doc);
+        }
+    }
+    Ok(info)
+}
+
+/// A password for one send: four words.
+#[tauri::command]
+pub fn send_password_new() -> CmdResult<String> {
+    rupert_core::words::generate(rupert_core::words::SENDING_WORDS).map_err(err)
+}
+
+/// Unprotected copies of protected PDFs go when Rupert starts, and an hour
+/// after they were made.
+pub fn clean_copies(app: &AppHandle) {
+    let Ok(cache) = app.path().app_cache_dir() else {
+        return;
+    };
+    rupert_core::share::clean_plain(&cache);
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(15 * 60));
+            rupert_core::share::clean(&cache);
+        }
+    });
+}
+
 /// Drops the send that's waiting for a download.
 #[tauri::command]
 pub fn share_cancel(app: AppHandle) {
@@ -125,34 +194,17 @@ pub fn share_cancel(app: AppHandle) {
     let _ = app.emit(SHARE_PROGRESS, Progress { downloading: None });
 }
 
-/// Share…: the system's share menu for the document `rel_path` of a source,
-/// at `at` on the page. `name`: send it under this name (an inbox scan).
-#[tauri::command]
-pub async fn share_document(
-    source_id: String,
-    rel_path: String,
-    name: Option<String>,
-    at: At,
-    window: WebviewWindow,
-    app: AppHandle,
-) -> CmdResult<()> {
-    let doc = ToSend {
-        source_id,
-        rel_path,
-        name,
-    };
-    share_documents(vec![doc], at, window, app).await
-}
-
-/// Share… for several documents at once (#102).
+/// Share…: the system's share menu for documents, at `at` on the page (#102:
+/// several at once). Each may go under another `name` (an inbox scan).
 #[tauri::command]
 pub async fn share_documents(
     docs: Vec<ToSend>,
     at: At,
+    protect: Option<ProtectChoice>,
     window: WebviewWindow,
     app: AppHandle,
 ) -> CmdResult<()> {
-    let Some((files, subject)) = prepare(&app, docs).await? else {
+    let Some((files, subject)) = prepare(&app, docs, protect).await? else {
         return Ok(());
     };
     show_share(&window, files, subject, at)
@@ -169,33 +221,16 @@ pub fn share_file(path: String, at: At, window: WebviewWindow) -> CmdResult<()> 
     show_share(&window, vec![path], subject, at)
 }
 
-/// Email…: a new message with the document attached and its title as the
+/// Email…: one message with the documents attached, and a title as the
 /// subject.
-#[tauri::command]
-pub async fn email_document(
-    source_id: String,
-    rel_path: String,
-    name: Option<String>,
-    window: WebviewWindow,
-    app: AppHandle,
-) -> CmdResult<()> {
-    let doc = ToSend {
-        source_id,
-        rel_path,
-        name,
-    };
-    email_documents(vec![doc], window, app).await
-}
-
-/// Email… for several documents: one message with all of them attached
-/// (#102).
 #[tauri::command]
 pub async fn email_documents(
     docs: Vec<ToSend>,
+    protect: Option<ProtectChoice>,
     window: WebviewWindow,
     app: AppHandle,
 ) -> CmdResult<()> {
-    let Some((files, subject)) = prepare(&app, docs).await? else {
+    let Some((files, subject)) = prepare(&app, docs, protect).await? else {
         return Ok(());
     };
     compose_email(&window, files, subject).await

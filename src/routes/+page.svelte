@@ -69,6 +69,8 @@
   import DocStar from "#lib/DocStar.svelte";
   import LockMark from "#lib/LockMark.svelte";
   import EncryptDialog from "#lib/EncryptDialog.svelte";
+  import SendDialog from "#lib/SendDialog.svelte";
+  import { sendAsk, sendDocs, sendWithPassword } from "#lib/send.svelte.ts";
   import CloudBadge from "#lib/CloudBadge.svelte";
   import * as docActions from "#lib/doc-actions.svelte.ts";
   import MarkdownReader from "#lib/MarkdownReader.svelte";
@@ -1401,12 +1403,12 @@
   function sharePicked(at: ShareAt) {
     itemMenu = null;
     lastChange = null;
-    run(() => api.shareDocuments(pickedDocs(), at));
+    run(() => sendDocs(pickedDocs(), "share", at));
   }
   function emailPicked() {
     itemMenu = null;
     lastChange = null;
-    run(() => api.emailDocuments(pickedDocs()));
+    run(() => sendDocs(pickedDocs(), "email", NOWHERE));
   }
 
   /** Rename documents… with just the selected documents ticked (they're in
@@ -1838,14 +1840,25 @@
   /** The online-only document being downloaded to send it. */
   let sendingName = $state<string | null>(null);
 
+  const NOWHERE: ShareAt = { x: 0, y: 0 };
+  const placeOf = (s: Selected) => ({ sourceId: s.sourceId, relPath: s.entry.relPath });
+  /** Share with a Password… (#183). */
+  function shareWithPassword(docs: DocPlace[]) {
+    itemMenu = null;
+    bulkMenu = null;
+    lastChange = null;
+    run(() => sendWithPassword(docs, NOWHERE));
+  }
+  const withPasswordLabel = $derived(m.common.ellipsis(info?.os === "linux" ? m.sending.emailMenu : m.sending.shareMenu));
+
   function shareDoc(sel: Selected, at: ShareAt) {
     lastChange = null;
-    run(() => api.shareDocument(sel.sourceId, sel.entry.relPath, null, at));
+    run(() => sendDocs([placeOf(sel)], "share", at));
   }
 
   function emailDoc(sel: Selected) {
     lastChange = null;
-    run(() => api.emailDocument(sel.sourceId, sel.entry.relPath, null));
+    run(() => sendDocs([placeOf(sel)], "email", NOWHERE));
   }
   // MARK: - Moving
 
@@ -2044,6 +2057,9 @@
         <button role="menuitem" onclick={() => sharePicked(itemMenu ? { x: itemMenu.x, y: itemMenu.y } : { x: 0, y: 0 })}>{m.share.share}</button>
       {/if}
       <button role="menuitem" onclick={emailPicked}>{m.share.email}</button>
+      {#if picked.some(isPdf)}
+        <button role="menuitem" onclick={() => shareWithPassword(pickedDocs())}>{withPasswordLabel}</button>
+      {/if}
       {#if !searching}<button role="menuitem" onclick={renamePicked}>{m.renameDocs.menu}</button>{/if}
     {/if}
     <button role="menuitem" onclick={() => startExport(picked.slice(), exportTitle(picked))}>{m.common.ellipsis(m.exportDocs.export)}</button>
@@ -2944,6 +2960,7 @@
   {/key}
 {/if}
 
+{#if sendAsk.value}<SendDialog os={info?.os} />{/if}
 {#if encrypting}
   <EncryptDialog docs={encrypting.docs} name={encrypting.name} remove={encrypting.remove} onclose={() => (encrypting = null)} />
 {/if}
@@ -3063,6 +3080,9 @@
         >
       {/if}
       <button role="menuitem" onclick={() => fromMenu(emailDoc)}>{m.share.email}</button>
+      {#if isPdf(mn.sel)}
+        <button role="menuitem" onclick={() => fromMenu((sel) => shareWithPassword([placeOf(sel)]))}>{withPasswordLabel}</button>
+      {/if}
     {/if}
     {#if mn.sel.entry.isDir}
       <button role="menuitem" title={m.main.indexFolderTip} onclick={() => fromMenu((sel) => indexFolder(sel.sourceId, sel.entry.relPath))}>

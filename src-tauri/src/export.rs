@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use rupert_core::export::{self, ExportDoc, Options};
+use rupert_core::share::Protect;
 use rupert_core::tag_edit::DocRef;
 use rupert_core::{CloudState, FileKind};
 use serde::Serialize;
@@ -30,6 +31,8 @@ pub struct Plan {
     pub online: usize,
     /// Notes go along by default as Share… sends them (Settings).
     pub include_notes: bool,
+    /// What matters about protected PDFs (#183).
+    pub send: crate::share::SendInfo,
 }
 
 /// The documents in a folder and all its subfolders, as the index knows
@@ -68,9 +71,11 @@ pub async fn export_plan(docs: Vec<DocRef>, app: AppHandle) -> CmdResult<Plan> {
         size: 0,
         online: 0,
         include_notes: settings.send_notes,
+        send: Default::default(),
     };
     for d in &docs {
         if let Some(info) = index.document(&d.source_id, &d.rel_path).map_err(err)? {
+            plan.send.add(&info);
             plan.size += info.hit.size;
             if info.hit.cloud == CloudState::CloudOnly {
                 plan.online += 1;
@@ -113,6 +118,7 @@ pub async fn export_run(
     STOP.store(false, Ordering::SeqCst);
     let state = app.state::<AppState>();
     let cache = app.path().app_cache_dir().map_err(err)?;
+    let protect = Protect::from_choice(options.protect.as_ref()).map_err(err)?;
     let mut list: Vec<ExportDoc> = Vec::with_capacity(docs.len());
     {
         let index = state.index.lock().unwrap();
@@ -126,6 +132,16 @@ pub async fn export_run(
             list.push(ExportDoc {
                 source_name: source.name.clone(),
                 rel_path: d.rel_path.clone(),
+                // Protected PDFs, and every PDF that goes with a password,
+                // are only named in the list.
+                private: match &protect {
+                    Protect::Unprotected => false,
+                    Protect::Password(_) => FileKind::from_path(&path) == FileKind::Pdf,
+                    Protect::AsIs => index
+                        .document(&d.source_id, &d.rel_path)
+                        .map_err(err)?
+                        .is_some_and(|i| i.hit.protected),
+                },
                 path,
                 meta,
             });
@@ -165,7 +181,7 @@ pub async fn export_run(
             // sends it; reading an online-only file downloads it.
             |d| {
                 if FileKind::from_path(&d.path) == FileKind::Pdf {
-                    rupert_core::share::prepare(&d.path, None, include_notes, &cache)
+                    rupert_core::share::prepare(&d.path, None, include_notes, &protect, &cache)
                 } else {
                     Ok(d.path.clone())
                 }

@@ -65,6 +65,27 @@ pub fn set_library(password: Option<String>) {
 
 // MARK: - Tests
 
+/// A library password for one test: tests with one take turns.
+#[cfg(test)]
+pub(crate) struct TestLibrary(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
+
+#[cfg(test)]
+impl TestLibrary {
+    pub(crate) fn set(password: &str) -> Self {
+        static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let guard = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        set_library(Some(password.to_string()));
+        Self(guard)
+    }
+}
+
+#[cfg(test)]
+impl Drop for TestLibrary {
+    fn drop(&mut self) {
+        set_library(None);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

@@ -591,18 +591,28 @@ impl Worker {
         // Vectors another computer made (#114), from the catalog.
         let mut shared: Option<Stored> = None;
         let protected;
+        let library;
         let (meta, storage, text_state, body) = if e.cloud == CloudState::CloudOnly {
             // Never read online-only files. Use the catalog if it's current.
             let entry = catalog::read(&source.root, &f.rel_path)?
                 .filter(|c| c.matches(e.size, e.modified_ms));
             shared = entry.as_ref().and_then(|c| c.meaning.clone());
             protected = known_protected(entry.as_ref(), side.as_ref());
+            library = entry.as_ref().is_some_and(|c| c.library);
             online_only_details(entry, side.as_ref())
         } else {
             let mut record = meta::read_meta(&path)?;
             // A protected PDF (#183): what's known of it stays here.
             protected = record.protection.is_protected();
             let locked = record.protection == Protection::Locked;
+            // Without its password, the catalog may still say whose it is.
+            library = record.library
+                || (locked
+                    && self.reads_catalog(source)
+                    && catalog::read(&source.root, &f.rel_path)
+                        .ok()
+                        .flatten()
+                        .is_some_and(|c| c.library));
             let side_text = record.private_text.take().or(side_text);
             let (mut state, mut body) = match self.extractor.extract(&path) {
                 Ok(Some(t)) if !t.is_empty() => (TextState::Extracted, Some(t)),
@@ -642,7 +652,7 @@ impl Worker {
             }
             if self.writes_catalog(source) && protected {
                 // Says only that it's protected, whatever was there before.
-                let entry = CatalogEntry::protected(&f.rel_path, e.size, e.modified_ms);
+                let entry = CatalogEntry::protected(&f.rel_path, e.size, e.modified_ms, library);
                 if let Err(err) = catalog::write(&source.root, &entry) {
                     eprintln!("rupert: couldn't write catalog for {}: {err}", f.rel_path);
                 }
@@ -690,6 +700,7 @@ impl Worker {
                 sidecar_ms: f.sidecar_ms,
                 catalog_ms: f.catalog_ms,
                 protected,
+                library,
             },
             body.as_deref(),
         )?;
@@ -2093,9 +2104,39 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_library_password_shows_in_the_index_and_the_catalog() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let pdf = root.join("pass.pdf");
+        crate::pdf_meta::tests::make_pdf(&pdf, None);
+        crate::pdf_meta::tests::protect(&pdf, "indexer-library", "x", true);
+        let src = source(root, Provider::OneDrive);
+        let mut w = worker(Index::open_in_memory().unwrap());
+        let of = |w: &Worker| w.index.document(&src.id, "pass.pdf").unwrap().unwrap().hit;
+        // Without the password it's just a protected PDF.
+        w.sync(&src, "", true).unwrap();
+        assert!(of(&w).protected && !of(&w).library);
+        {
+            let _library = crate::passwords::TestLibrary::set("indexer-library");
+            w.handle(Job::IndexFolder {
+                source: src.clone(),
+                rel_dir: String::new(),
+            })
+            .unwrap();
+            assert!(of(&w).protected && of(&w).library);
+            assert!(catalog::read(root, "pass.pdf").unwrap().unwrap().library);
+        }
+        // A computer without it learns it from the catalog, and keeps that.
+        let mut other = worker(Index::open_in_memory().unwrap());
+        other.sync(&src, "", true).unwrap();
+        assert!(of(&other).library);
+        assert!(catalog::read(root, "pass.pdf").unwrap().unwrap().library);
+    }
+
+    #[test]
     fn online_only_protected_pdfs_arent_downloaded() {
         let side = Sidecar::default();
-        let entry = CatalogEntry::protected("a.pdf", 1, Some(1));
+        let entry = CatalogEntry::protected("a.pdf", 1, Some(1), false);
         let (meta, storage, state, body) = online_only_details(Some(entry.clone()), Some(&side));
         assert_eq!(
             (meta.is_empty(), storage, state, body),

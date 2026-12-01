@@ -174,9 +174,9 @@ export function dragSource(item: MoveItem, group?: () => MoveItem[]) {
       const items = (group?.() ?? [item]).filter((it) => it.sourceId === item.sourceId);
       drag.item = item;
       drag.items = items.length ? items : [item];
-      // A protected PDF (#183) only moves within Rupert, with the page's own
-      // drag: what another app got would open with the library's password.
-      if (drag.items.some((it) => (it.entry as ListedEntry).protected)) {
+      // A PDF with the library's password (#183) only moves within Rupert,
+      // with the page's own drag: another app would get it as it is.
+      if (drag.items.some((it) => (it.entry as ListedEntry).library)) {
         ev.dataTransfer?.setData("text/plain", "");
         return;
       }
