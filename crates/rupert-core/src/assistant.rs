@@ -2299,6 +2299,7 @@ mod tests {
                 sidecar_ms: None,
                 catalog_ms: None,
                 protected: false,
+                library: false,
             },
             Some("Harbor Marine Supply. Raw water impeller. Total due $412.50"),
         )
@@ -2380,6 +2381,7 @@ mod tests {
                 sidecar_ms: None,
                 catalog_ms: None,
                 protected: false,
+                library: false,
             };
             idx.upsert(&row, Some(text)).unwrap();
         }
@@ -2427,6 +2429,7 @@ mod tests {
             sidecar_ms: None,
             catalog_ms: None,
             protected: false,
+            library: false,
         };
         let body = "Residential lease\n\u{c}\n\u{c}\nThe tenant pays\nA monthly rent of $1,200 on the first\nNo pets";
         idx.upsert(&lease, Some(body)).unwrap();
@@ -2605,6 +2608,7 @@ mod tests {
             sidecar_ms: None,
             catalog_ms: None,
             protected: true,
+            library: false,
         };
         idx.upsert(&row, Some("Impeller kit $412.50")).unwrap();
         let read = json!({"source": "documents", "path": path});

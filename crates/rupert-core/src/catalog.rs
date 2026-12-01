@@ -47,6 +47,9 @@ pub struct CatalogEntry {
     /// that it's one, so no computer downloads it again to find out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub protected: bool,
+    /// It's protected with the library's password: never sent as it is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub library: bool,
 }
 
 /// Serializable mirror of [`Storage`].
@@ -97,13 +100,15 @@ impl CatalogEntry {
             text,
             meaning: None,
             protected: false,
+            library: false,
         }
     }
 
     /// The entry of a protected PDF: no details, no text, no vectors.
-    pub fn protected(rel_path: &str, size: u64, modified_ms: Option<i64>) -> Self {
+    pub fn protected(rel_path: &str, size: u64, modified_ms: Option<i64>, library: bool) -> Self {
         Self {
             protected: true,
+            library,
             ..Self::new(
                 rel_path,
                 size,
@@ -233,11 +238,21 @@ pub fn remove(root: &Path, rel_path: &str) -> Result<()> {
 /// Whether the catalog of the library folder around `path` says it's a
 /// protected PDF (#183). For files that aren't read (online-only).
 pub fn says_protected(path: &Path) -> bool {
-    path.ancestors().skip(1).any(|root| {
-        dir(root).is_dir()
-            && crate::listing::relative(root, path)
-                .and_then(|rel| read(root, &rel).ok().flatten())
-                .is_some_and(|e| e.protected)
+    entries_of(path).any(|e| e.protected)
+}
+
+/// The same, with the library's password.
+pub fn says_library(path: &Path) -> bool {
+    entries_of(path).any(|e| e.library)
+}
+
+fn entries_of(path: &Path) -> impl Iterator<Item = CatalogEntry> {
+    path.ancestors().skip(1).filter_map(move |root| {
+        if !dir(root).is_dir() {
+            return None;
+        }
+        let rel = crate::listing::relative(root, path)?;
+        read(root, &rel).ok().flatten()
     })
 }
 

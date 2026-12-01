@@ -134,6 +134,11 @@ fn open_with(bytes: &[u8], passwords: &[String]) -> Result<Opened> {
     Err(Error::Locked)
 }
 
+/// [`open_bytes`] with this password only.
+pub(crate) fn open_with_password(bytes: &[u8], password: &str) -> Result<Opened> {
+    open_with(bytes, &[password.to_string()])
+}
+
 /// Whether `password` opens the PDF at `path`. `Ok(false)` too if the PDF
 /// needs none.
 pub fn opens_with(path: &Path, password: &str) -> Result<bool> {
@@ -177,7 +182,7 @@ pub fn read(path: &Path) -> Result<PdfRead> {
     Ok(read_doc(&open(path)?))
 }
 
-fn read_doc(opened: &Opened) -> PdfRead {
+pub(crate) fn read_doc(opened: &Opened) -> PdfRead {
     let doc = &opened.doc;
     let from_xmp = existing_xmp(doc)
         .map(|(_, xml)| xmp::read(&xml))
@@ -268,6 +273,19 @@ impl Unwritable {
         .into()
     }
 
+    /// Why it isn't sent with another password, or without one.
+    pub(crate) fn sending_reason(self) -> String {
+        match self {
+            Unwritable::Signed | Unwritable::ProtectedSigned | Unwritable::SignaturePermissions => {
+                tr("This PDF is digitally signed, so its protection can't be changed for sending.")
+            }
+            _ => tr(
+                "This PDF doesn't allow changes, so its protection can't be changed for sending.",
+            ),
+        }
+        .into()
+    }
+
     /// Why it gets no text layer.
     pub(crate) fn text_layer_reason(self) -> String {
         match self {
@@ -341,7 +359,25 @@ fn signature(doc: &Document) -> Option<Unwritable> {
 /// in both cases.
 pub fn write(path: &Path, meta: &DocMeta) -> Result<()> {
     let before = fs::metadata(path)?;
-    let mut inc = incremental(path, Unwritable::sidecar_reason)?;
+    let original = fs::read(path)?;
+    let prev_len = original.len();
+    let updated = with_meta(original, meta)?;
+
+    // Don't append if someone (e.g. a sync client) changed the file meanwhile.
+    let now = fs::metadata(path)?;
+    if now.len() != before.len() || now.modified().ok() != before.modified().ok() {
+        return Err(Error::InvalidValue(
+            tr("the file changed while saving; please try again").into(),
+        ));
+    }
+
+    append(path, prev_len as u64, &updated[prev_len..])
+}
+
+/// The PDF `original` with an update carrying `meta` appended, checked to
+/// read back as it.
+pub(crate) fn with_meta(original: Vec<u8>, meta: &DocMeta) -> Result<Vec<u8>> {
+    let mut inc = incremental_bytes(original, Unwritable::sidecar_reason)?;
     let prev = inc.get_prev_documents();
 
     let catalog_id = prev
@@ -416,18 +452,8 @@ pub fn write(path: &Path, meta: &DocMeta) -> Result<()> {
     // Build the whole updated file in memory and check it before touching disk.
     let mut updated = Vec::new();
     inc.save_to(&mut updated).map_err(pdf_err)?;
-    let prev_len = inc.get_prev_documents_bytes().len();
     verify(&updated, meta)?;
-
-    // Don't append if someone (e.g. a sync client) changed the file meanwhile.
-    let now = fs::metadata(path)?;
-    if now.len() != before.len() || now.modified().ok() != before.modified().ok() {
-        return Err(Error::InvalidValue(
-            tr("the file changed while saving; please try again").into(),
-        ));
-    }
-
-    append(path, prev_len as u64, &updated[prev_len..])
+    Ok(updated)
 }
 
 /// The PDF at `path`, ready for an incremental update; a protected one
@@ -437,7 +463,13 @@ pub(crate) fn incremental(
     path: &Path,
     reason: impl Fn(Unwritable) -> String,
 ) -> Result<IncrementalDocument> {
-    let bytes = fs::read(path)?;
+    incremental_bytes(fs::read(path)?, reason)
+}
+
+fn incremental_bytes(
+    bytes: Vec<u8>,
+    reason: impl Fn(Unwritable) -> String,
+) -> Result<IncrementalDocument> {
     let opened = open_bytes(&bytes)?;
     if let Some(why) = unwritable(&opened) {
         return Err(Error::Unsupported(reason(why)));

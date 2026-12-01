@@ -470,6 +470,7 @@ mod tests {
             sidecar_ms: None,
             catalog_ms: None,
             protected: false,
+            library: false,
         }
     }
 

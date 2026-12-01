@@ -14,6 +14,8 @@
 	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>
 	<!-- Local AI (LM Studio, Ollama, …), cloud models, OneDrive/ChatGPT sign-in -->
+	<key>com.apple.security.print</key>
+	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
 	<!-- The ChatGPT sign-in's one-time local listener -->

@@ -7,6 +7,7 @@ ship, with their license texts.
   (`cargo metadata`); license files come from each crate's own folder.
 - JavaScript that ends up in the window: the app's dependencies plus the
   Svelte and SvelteKit runtimes, with theirs (`node_modules`).
+- The BIP-39 word list in rupert-core (`words_en.txt`).
 - PDFium, from the license files `scripts/fetch-pdfium.sh` downloads.
 
 Identical license texts are printed once, with every component that uses
@@ -249,11 +250,25 @@ def pdfium_component() -> dict:
     }
 
 
+# MARK: - The word list
+
+
+def word_list_component() -> dict:
+    license = ROOT / "crates" / "rupert-core" / "src" / "words_en.LICENSE"
+    return {
+        "name": "BIP-39 English word list (from python-mnemonic)",
+        "version": "2026-11-30",
+        "license": "MIT",
+        "source": "https://github.com/trezor/python-mnemonic",
+        "texts": [license.read_text().strip()],
+    }
+
+
 # MARK: - Writing
 
 
 def main() -> None:
-    components = [pdfium_component()] + sorted(
+    components = [pdfium_component(), word_list_component()] + sorted(
         rust_components() + js_components(), key=lambda c: (c["name"].lower(), c["version"])
     )
     fill_missing(components)

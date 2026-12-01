@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
 
 use pdfium_render::prelude::*;
+use sha2::{Digest, Sha256};
 
 use crate::error::{Error, Result};
 use crate::file_kind::FileKind;
@@ -23,6 +24,9 @@ use crate::passwords;
 /// and keeps scanned books from bloating the index.
 const MAX_PAGES: i32 = 1500;
 const MAX_CHARS: usize = 1_000_000;
+
+/// The longest side of the picture behind a [`PagePrint`].
+const PRINT_SIDE: u32 = 400;
 
 /// Between two pages in extracted text, on a line of its own (#106): a form
 /// feed, so the text can be told apart by page (the assistant cites pages)
@@ -75,6 +79,10 @@ impl RenderedPage {
     }
 }
 
+/// What a page says and looks like, as a hash: the same for two PDFs whose
+/// pages are the same.
+pub type PagePrint = [u8; 32];
+
 // MARK: - TextExtractor
 
 enum Request {
@@ -83,6 +91,8 @@ enum Request {
     PageTextLengths(PathBuf, Sender<Result<Vec<usize>>>),
     PageCount(PathBuf, Sender<Result<usize>>),
     Find(PathBuf, FindQuery, Sender<Result<Vec<FoundHit>>>),
+    /// See [`TextExtractor::page_prints`].
+    PagePrints(Vec<u8>, Option<String>, Sender<Result<Vec<PagePrint>>>),
     Render {
         path: PathBuf,
         page: usize,
@@ -167,6 +177,13 @@ impl TextExtractor {
         self.ask(|reply| Request::PageTextLengths(path.to_path_buf(), reply))
     }
 
+    /// A [`PagePrint`] of every page of a PDF in memory, opened with
+    /// `password`: to check that a rewritten file shows just what the
+    /// original does.
+    pub fn page_prints(&self, bytes: Vec<u8>, password: Option<&str>) -> Result<Vec<PagePrint>> {
+        self.ask(|reply| Request::PagePrints(bytes, password.map(String::from), reply))
+    }
+
     /// How many pages a PDF has.
     pub fn page_count(&self, path: &Path) -> Result<usize> {
         self.ask(|reply| Request::PageCount(path.to_path_buf(), reply))
@@ -242,6 +259,17 @@ fn serve(pdfium: &Pdfium, request: Request) {
         }
         Request::PageCount(path, reply) => {
             let _ = reply.send(open(pdfium, &path).map(|doc| doc.pages().len() as usize));
+        }
+        Request::PagePrints(bytes, password, reply) => {
+            let result = pdfium
+                .load_pdf_from_byte_slice(&bytes, password.as_deref())
+                .map_err(pdf_err)
+                .and_then(|doc| {
+                    (0..doc.pages().len() as usize)
+                        .map(|i| page_print(&doc, i))
+                        .collect()
+                });
+            let _ = reply.send(result);
         }
         Request::Find(path, query, reply) => {
             let _ = reply.send(open(pdfium, &path).and_then(|d| find_in(&d, &query)));
@@ -478,6 +506,17 @@ fn render(
         pixels,
         to_page,
     })
+}
+
+fn page_print(doc: &PdfDocument, index: usize) -> Result<PagePrint> {
+    let picture = render(doc, index, PRINT_SIDE, 2.0, false)?;
+    let page = doc.pages().get(index as PdfPageIndex).map_err(pdf_err)?;
+    let mut hash = Sha256::new();
+    hash.update(picture.width.to_le_bytes());
+    hash.update(picture.height.to_le_bytes());
+    hash.update(&picture.pixels);
+    hash.update(page_text(&page).unwrap_or_default().as_bytes());
+    Ok(hash.finalize().into())
 }
 
 fn extract_plain(path: &Path) -> Result<String> {

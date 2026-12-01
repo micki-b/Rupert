@@ -50,6 +50,8 @@ export interface ListedEntry extends Entry {
   done?: string | null;
   /** #183: a PDF protected with a password. */
   protected?: boolean;
+  /** #183: with the library's password; never sent as it is. */
+  library?: boolean;
 }
 
 export interface Hit extends Entry {
@@ -70,6 +72,8 @@ export interface Hit extends Entry {
   done?: string | null;
   /** #183: a PDF protected with a password. */
   protected?: boolean;
+  /** #183: with the library's password; never sent as it is. */
+  library?: boolean;
 }
 
 export interface TagCount {
@@ -503,6 +507,20 @@ export interface SavedSearch {
 // Export… (#107)
 export type DocPlace = { sourceId: string; relPath: string };
 
+/** #183: how PDFs are sent or exported; null is as they are. */
+export type Protect = "unprotected" | { password: string };
+
+export interface SendInfo {
+  /** Protected PDFs that can go with another password, or without one. */
+  protected: number;
+  /** Those with the library's password: never sent as they are. */
+  library: number;
+  /** Documents that aren't PDFs and can't have a password. */
+  others: number;
+  /** PDFs whose password Rupert doesn't know: they keep it. */
+  locked: number;
+}
+
 export interface ExportPlan {
   documents: number;
   size: number;
@@ -510,11 +528,13 @@ export interface ExportPlan {
   online: number;
   /** Notes go along by default as Share… sends them (Settings). */
   includeNotes: boolean;
+  send: SendInfo;
 }
 
 export interface ExportOptions {
   format: "zip" | "folder";
   includeNotes: boolean;
+  protect: Protect | null;
 }
 
 export interface ExportDone {
@@ -702,6 +722,18 @@ export const api = {
   unlockDocument: (sourceId: string, relPath: string, password: string) =>
     invoke<number>("unlock_document", { sourceId, relPath, password }),
   pdfPasswordsCount: () => invoke<number>("pdf_passwords_count"),
+  /** The library's password: encrypts the documents the user chooses. */
+  libraryPasswordSet: () => invoke<boolean>("library_password_set"),
+  libraryPasswordShow: () => invoke<string | null>("library_password_show"),
+  /** A new one to show and write down; nothing keeps it yet. */
+  libraryPasswordNew: () => invoke<string>("library_password_new"),
+  /** Keeps it; how many locked documents it opened. */
+  libraryPasswordKeep: (words: string) => invoke<number>("library_password_keep", { words }),
+  printRecoverySheet: () => invoke<void>("print_recovery_sheet"),
+  /** Encrypts documents with the library's password, or removes protection. */
+  encryptDocuments: (docs: DocPlace[], remove: boolean) =>
+    invoke<{ done: number; failed: [string, string][]; stopped: boolean }>("encrypt_documents", { docs, remove }),
+  encryptStop: () => invoke<void>("encrypt_stop"),
   forgetPdfPasswords: () => invoke<void>("forget_pdf_passwords"),
   readMeta: (sourceId: string, relPath: string, allowDownload = false) =>
     invoke<MetaResponse>("read_meta", { sourceId, relPath, allowDownload }),
@@ -858,17 +890,15 @@ export const api = {
   /** Turns Print to Rupert on or off; resolves to the settings as saved. */
   setPrintEntry: (on: boolean) => invoke<Settings>("set_print_entry", { on }),
   // Share… and Email… (#69)
-  /** The system's share menu for a document, at `at` on the page (the
-   * pointer, or a button). `name`: send it under this name (an inbox scan). */
-  shareDocument: (sourceId: string, relPath: string, name: string | null, at: ShareAt) =>
-    invoke<void>("share_document", { sourceId, relPath, name, at }),
-  /** A new email with the document attached and its title as the subject. */
-  emailDocument: (sourceId: string, relPath: string, name: string | null) =>
-    invoke<void>("email_document", { sourceId, relPath, name }),
   /** Share… and Email… for several documents at once (#102): one share, one email. */
-  shareDocuments: (docs: { sourceId: string; relPath: string }[], at: ShareAt) =>
-    invoke<void>("share_documents", { docs, at }),
-  emailDocuments: (docs: { sourceId: string; relPath: string }[]) => invoke<void>("email_documents", { docs }),
+  shareDocuments: (docs: { sourceId: string; relPath: string; name?: string | null }[], at: ShareAt, protect: Protect | null) =>
+    invoke<void>("share_documents", { docs, at, protect }),
+  emailDocuments: (docs: { sourceId: string; relPath: string; name?: string | null }[], protect: Protect | null) =>
+    invoke<void>("email_documents", { docs, protect }),
+  /** #183: what matters about protected PDFs before documents are sent. */
+  sendInfo: (docs: { sourceId: string; relPath: string }[]) => invoke<SendInfo>("send_info", { docs }),
+  /** A password for one send: four words. */
+  sendPasswordNew: () => invoke<string>("send_password_new"),
   /** Drops a send that's waiting for an online-only document to download. */
   shareCancel: () => invoke<void>("share_cancel"),
   // Rename documents… (#64)
@@ -1106,6 +1136,11 @@ export function onImportDone(handler: (r: ImportReport) => void): Promise<Unlist
 
 export function onIndexProgress(handler: (p: Progress) => void): Promise<UnlistenFn> {
   return listen<Progress>("index-progress", (e) => handler(e.payload));
+}
+
+/** #183: how far Encrypt… or Remove Encryption… is. */
+export function onEncryptProgress(handler: (p: { done: number; total: number; name: string }) => void): Promise<UnlistenFn> {
+  return listen<{ done: number; total: number; name: string }>("encrypt-progress", (e) => handler(e.payload));
 }
 
 /** #183: Rupert learned a PDF's password, or forgot them all. */

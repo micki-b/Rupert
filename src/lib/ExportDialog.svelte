@@ -15,6 +15,7 @@
     type ExportPlan,
     type ExportProgress,
   } from "#lib/api.ts";
+  import ProtectFields, { type Protection } from "#lib/ProtectFields.svelte";
   import { formatSize } from "#lib/format.ts";
   import { m } from "#lib/i18n/index.ts";
 
@@ -34,6 +35,9 @@
   let plan = $state<ExportPlan | null>(null);
   let format = $state<"zip" | "folder">("zip");
   let includeNotes = $state(false);
+  /** #183: how PDFs go along, and their password. */
+  let choice = $state<Protection>("asIs");
+  let password = $state("");
   let stage = $state<"options" | "working" | "done">("options");
   let progress = $state<ExportProgress | null>(null);
   let done = $state<ExportDone | null>(null);
@@ -46,6 +50,7 @@
       .then((p) => {
         plan = p;
         includeNotes = p.includeNotes;
+        if (p.send.library) choice = "password";
       })
       .catch((e) => (error = String(e)));
     const off = onExportProgress((p) => (progress = p));
@@ -76,7 +81,11 @@
     try {
       done = await api.exportRun(
         $state.snapshot(docs) as DocPlace[],
-        { format, includeNotes },
+        {
+          format,
+          includeNotes,
+          protect: choice === "password" ? { password } : choice === "unprotected" ? "unprotected" : null,
+        },
         format === "zip" && !dest.toLowerCase().endsWith(".zip") ? `${dest}.zip` : dest,
         title,
       );
@@ -120,14 +129,18 @@
         {m.exportDocs.includeNotes}
       </label>
 
-      <p class="muted small">{m.exportDocs.listNote}</p>
+      {#if plan && plan.send.others < plan.documents}
+        <ProtectFields info={plan.send} bind:choice bind:password />
+      {/if}
+
+      <p class="muted small">{m.exportDocs.listNote}{choice === "password" || (plan?.send.protected && choice !== "unprotected") ? " " + m.sending.listNames : ""}</p>
       {#if plan?.online}<p class="small warn">{m.exportDocs.onlineNote(plan.online)}</p>{/if}
       {#if error}<p class="small error" role="alert">{error}</p>{/if}
 
       <div class="footer">
         <span class="grow"></span>
         <button onclick={onclose}>{m.common.cancel}</button>
-        <button class="primary" onclick={start} disabled={!plan || plan.documents === 0}>{m.common.ellipsis(m.exportDocs.export)}</button>
+        <button class="primary" onclick={start} disabled={!plan || plan.documents === 0 || (choice === "password" && !password.trim())}>{m.common.ellipsis(m.exportDocs.export)}</button>
       </div>
     {:else if stage === "working"}
       <progress max={progress?.total ?? docs.length} value={progress?.done ?? 0}></progress>
@@ -140,6 +153,7 @@
       </div>
     {:else if done}
       <p>{m.exportDocs.done(done.copied, fileName ?? "")}</p>
+      {#if choice === "password"}<p>{m.sending.exportPassword} <strong class="pw">{password}</strong></p>{/if}
       {#if done.failed.length}
         <p class="small warn">{m.exportDocs.failed(done.failed.length)}</p>
         <ul class="failed small">

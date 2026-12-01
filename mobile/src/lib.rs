@@ -733,6 +733,7 @@ fn list_remote(source_id: &str, rel_path: &str, state: &AppState) -> CmdResult<V
             due_date: h.due_date,
             done: h.done,
             protected: h.protected,
+            library: h.library,
         }),
         entry: Entry {
             name: h.name,
@@ -1087,6 +1088,13 @@ async fn share_document(
         .unwrap()
         .document(&source_id, &rel_path)
         .map_err(err)?;
+    // It would open with the library's password (#183): sent from a computer.
+    if info.as_ref().is_some_and(|d| d.hit.library) {
+        return Err(rupert_core::i18n::tr(
+            "This document is encrypted with your library password. Send it from your computer.",
+        )
+        .into());
+    }
     let (size, title) = info.map(|d| (d.hit.size, d.hit.title)).unwrap_or((0, None));
     let cache = app.path().app_cache_dir().map_err(err)?;
     let remote = state.remote(&source_id);
@@ -1109,7 +1117,9 @@ async fn share_document(
             }
             (None, None) => return Err("unknown folder".to_string()),
         };
-        let sent = rupert_core::share::prepare(&path, None, include_notes, &cache).map_err(err)?;
+        let sent =
+            rupert_core::share::prepare(&path, None, include_notes, &Default::default(), &cache)
+                .map_err(err)?;
         // Android hands out files only from the app's cache (FileProvider).
         #[cfg(target_os = "android")]
         let sent = if sent.starts_with(&cache) {

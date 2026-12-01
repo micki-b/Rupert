@@ -127,6 +127,19 @@ pub async fn drag_out(
     if files.is_empty() {
         return Ok(());
     }
+    // One with the library's password (#183) moves only within Rupert.
+    {
+        let index = state.index.lock().unwrap();
+        for rel in &rel_paths {
+            if index
+                .document(&source_id, rel)
+                .map_err(err)?
+                .is_some_and(|d| d.hit.library)
+            {
+                return Err("protected with the library's password".into());
+            }
+        }
+    }
     // A PDF's first page as the picture, small and from the cache (an
     // online-only file isn't read). Anything else shows Rupert's icon.
     let (thumbs, extractor, first) = (

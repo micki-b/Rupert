@@ -794,6 +794,7 @@ async fn read_meta(
                     storage: rupert_core::Storage::Sidecar,
                     note: None,
                     protection: Default::default(),
+                    library: false,
                     private_text: None,
                 }),
             });
@@ -2101,6 +2102,7 @@ pub fn run() {
                 meaning::apply(app.handle(), true);
             }
             app.manage(assistant::AssistantState::new());
+            share::clean_copies(app.handle());
             reminders::spawn(app.handle());
             #[cfg(target_os = "macos")]
             continuity::install(app.handle());
@@ -2136,6 +2138,13 @@ pub fn run() {
             set_favorite,
             pdf_passwords::unlock_document,
             pdf_passwords::pdf_passwords_count,
+            pdf_passwords::library_password_set,
+            pdf_passwords::library_password_show,
+            pdf_passwords::library_password_new,
+            pdf_passwords::library_password_keep,
+            pdf_passwords::print_recovery_sheet,
+            pdf_passwords::encrypt_documents,
+            pdf_passwords::encrypt_stop,
             pdf_passwords::forget_pdf_passwords,
             download_file,
             search,
@@ -2145,6 +2154,8 @@ pub fn run() {
             export::export_run,
             export::export_cancel,
             export::export_reveal,
+            share::send_info,
+            share::send_password_new,
             share::share_file,
             find_in_document,
             documents_info,
@@ -2217,9 +2228,7 @@ pub fn run() {
             rename::rename_stop,
             rename::rename_apply,
             rename::rename_undo,
-            share::share_document,
             share::share_documents,
-            share::email_document,
             share::email_documents,
             share::share_cancel,
             print_entry::set_print_entry,

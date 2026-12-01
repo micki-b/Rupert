@@ -115,6 +115,7 @@ pub fn sync(
             // Vectors another computer made for search by meaning (#176).
             let shared = entry.as_ref().and_then(|c| c.meaning.clone());
             let protected = known_protected(entry.as_ref(), side.as_ref());
+            let library = entry.as_ref().is_some_and(|c| c.library);
             let (meta, storage, text_state, body) = online_only_details(entry, side.as_ref());
             let vectors = shared.and_then(|m| {
                 let input = crate::meaning::input(meta.title.as_deref(), body.as_deref())?;
@@ -137,6 +138,7 @@ pub fn sync(
                     sidecar_ms: sidecar_ms(f),
                     catalog_ms: catalog_ms(f),
                     protected,
+                    library,
                 },
                 body.as_deref(),
             )?;

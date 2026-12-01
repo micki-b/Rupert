@@ -366,6 +366,8 @@ pub struct MetaRecord {
     pub note: Option<String>,
     /// Whether it needs a password, and whether Rupert has it (#183).
     pub protection: Protection,
+    /// Protected with the library's password.
+    pub library: bool,
     /// Text kept sealed beside a protected PDF, for the index.
     #[serde(skip)]
     pub private_text: Option<String>,
@@ -419,6 +421,7 @@ pub fn read_meta(path: &Path) -> Result<MetaRecord> {
                 }
             };
             out.protection = pdf.protection;
+            out.library = pdf.password.is_some() && pdf.password == crate::passwords::library();
             out.private_text = text;
             Ok(out)
         }
@@ -562,7 +565,7 @@ pub fn secure_beside(path: &Path) -> Result<bool> {
 
 /// Whether a PDF that isn't read (it's online-only) is known to be
 /// protected: from what's beside it, or the shared catalog.
-fn known_protected(path: &Path) -> Result<bool> {
+pub(crate) fn known_protected(path: &Path) -> Result<bool> {
     Ok(sidecar::read(path)?.is_some_and(|s| s.sealed.is_some())
         || crate::catalog::says_protected(path))
 }
@@ -689,6 +692,7 @@ fn record(meta: DocMeta, storage: Storage, note: Option<String>) -> MetaRecord {
         storage,
         note,
         protection: Protection::None,
+        library: false,
         private_text: None,
     }
 }
@@ -838,7 +842,7 @@ mod tests {
         std::fs::create_dir(&sub).unwrap();
         let pdf = sub.join("a.pdf");
         make_pdf(&pdf, None);
-        let entry = crate::catalog::CatalogEntry::protected("Papers/a.pdf", 1, Some(1));
+        let entry = crate::catalog::CatalogEntry::protected("Papers/a.pdf", 1, Some(1), false);
         crate::catalog::write(dir.path(), &entry).unwrap();
         assert!(write_meta_beside(&pdf, titled("Ausweis")).is_err());
         assert!(write_text_beside(&pdf, "words", "test", false).is_err());

@@ -20,6 +20,7 @@
     type Settings,
     type Source,
   } from "#lib/api.ts";
+  import { sendDocs } from "#lib/send.svelte.ts";
   import UnlockBox from "#lib/UnlockBox.svelte";
   import { unlocks } from "#lib/unlocks.svelte.ts";
   import Icon from "#lib/Icon.svelte";
@@ -527,6 +528,8 @@
   function sendName(): string | null {
     return form.fileName.trim() || null;
   }
+
+  const toSend = () => ({ sourceId: selected!.sourceId, relPath: selected!.relPath, name: sendName() });
 
   /** Share… or Email…, showing what went wrong here. */
   async function send(action: () => Promise<void>) {
@@ -1043,14 +1046,14 @@
             <button
               class="icon-action send"
               onclick={(ev) =>
-                send(() => api.shareDocument(selected!.sourceId, selected!.relPath, sendName(), atElement(ev.currentTarget)))}
+                send(() => sendDocs([toSend()], "share", atElement(ev.currentTarget)))}
               title={m.common.ellipsis(os === "windows" ? m.share.shareTipWindows : m.share.shareTip)}
               aria-label={m.share.share}><Icon name="share" size={16} /></button
             >
           {/if}
           <button
             class="icon-action send"
-            onclick={() => send(() => api.emailDocument(selected!.sourceId, selected!.relPath, sendName()))}
+            onclick={() => send(() => sendDocs([toSend()], "email", { x: 0, y: 0 }))}
             title={m.share.emailTip}
             aria-label={m.share.email}><Icon name="mail" size={16} /></button
           >

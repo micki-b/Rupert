@@ -48,6 +48,8 @@ pub struct DocRow {
     pub catalog_ms: Option<i64>,
     /// A protected PDF (#183), whether or not its password is known.
     pub protected: bool,
+    /// Protected with the library's password.
+    pub library: bool,
 }
 
 /// Where the indexed body text came from, or why there is none.
@@ -237,6 +239,8 @@ pub struct Hit {
     pub done: Option<String>,
     /// A protected PDF (#183).
     pub protected: bool,
+    /// Protected with the library's password: never sent as it is.
+    pub library: bool,
 }
 
 /// A text still without vectors (#114), from [`Index::meaning_wanted`].
@@ -294,6 +298,8 @@ pub struct FolderMeta {
     pub done: Option<String>,
     /// A protected PDF (#183).
     pub protected: bool,
+    /// Protected with the library's password: never sent as it is.
+    pub library: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -410,7 +416,8 @@ impl Index {
                 row.meta.snoozed,
                 text_hash,
                 row.catalog_ms,
-                row.protected as i64,
+                // 0: not protected, 1: protected, 2: with the library's password.
+                if row.library { 2 } else { row.protected as i64 },
             ],
         )
         .map_err(db)?;
@@ -1210,6 +1217,7 @@ impl Index {
                             due_date: r.get(14)?,
                             done: r.get(15)?,
                             protected: r.get::<_, i64>(16)? != 0,
+                            library: r.get::<_, i64>(16)? == 2,
                         },
                         notes: r.get(9)?,
                         text_state: TextState::parse(&r.get::<_, String>(10)?),
@@ -1695,7 +1703,7 @@ impl Index {
     pub fn protected_docs(&self) -> Result<std::collections::HashSet<(String, String)>> {
         let mut stmt = self
             .conn
-            .prepare("SELECT source_id, rel_path FROM main.docs WHERE protected = 1")
+            .prepare("SELECT source_id, rel_path FROM main.docs WHERE protected != 0")
             .map_err(db)?;
         let rows = stmt
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
@@ -1780,6 +1788,7 @@ impl Index {
                         due_date: r.get(8)?,
                         done: r.get(9)?,
                         protected: r.get::<_, i64>(10)? != 0,
+                        library: r.get::<_, i64>(10)? == 2,
                     },
                 ))
             })
@@ -2177,6 +2186,7 @@ fn hit(r: &rusqlite::Row) -> rusqlite::Result<Hit> {
         due_date: r.get(15)?,
         done: r.get(16)?,
         protected: r.get::<_, i64>(17)? != 0,
+        library: r.get::<_, i64>(17)? == 2,
     })
 }
 
@@ -2265,6 +2275,7 @@ mod tests {
             sidecar_ms: None,
             catalog_ms: None,
             protected: false,
+            library: false,
         }
     }
 
