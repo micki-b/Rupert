@@ -455,7 +455,7 @@
   }
 
   async function file() {
-    if (!selected || !folderChoice) return;
+    if (!selected || !folderChoice || selected.locked) return;
     filing = true;
     error = null;
     const item = selected;
@@ -496,6 +496,7 @@
       case "suggesting":
         return m.inbox.asking;
       default:
+        if (i.locked) return m.protectedPdf.needs;
         return i.suggestion?.title ?? (i.note ? m.inbox.needsInput : m.inbox.ready);
     }
   }
@@ -1007,7 +1008,7 @@
         <div class="actions">
           <button
             class="primary"
-            disabled={!folderChoice || filing}
+            disabled={!folderChoice || filing || selected.locked}
             onclick={file}
             title={`${m.inbox.whatFilingDoes} (${os === "macos" ? "⌘↩" : "Ctrl+Enter"})`}
           >

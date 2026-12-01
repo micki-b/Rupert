@@ -480,6 +480,7 @@ const es: Messages = {
   protectedPdf: {
     title: "Protegido con contraseña",
     explain: "Rupert no puede mostrar, leer ni buscar en este PDF hasta que ingreses su contraseña. El documento sigue protegido en el disco y en la nube.",
+    needs: "Falta la contraseña",
     password: "Contraseña",
     show: "Mostrar la contraseña",
     unlock: "Desbloquear",

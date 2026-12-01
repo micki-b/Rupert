@@ -331,6 +331,29 @@
     <li><b>Rename…</b> changes the name shown in Rupert, not the folder's name on disk.</li>
     <li><b>Remove from Rupert…</b> stops showing the folder. The folder and its files stay exactly where they are.</li>
   </ul>
+  <h3 id="protected">Protected PDFs</h3>
+  <p>
+    Some PDFs need a password before they open, as many bank statements do. Rupert asks for it in the details (or in the
+    inbox) and then shows, reads and searches the document like any other. It keeps the password in {keychain} and tries it
+    on other protected PDFs, so one password for all your statements is entered once. The file itself stays protected; other
+    programs still ask for the password. <b>Settings ▸ Library ▸ Protected PDFs</b> forgets the passwords, and Library
+    health lists the documents that still <b>need a password</b>.
+  </p>
+  <ul>
+    <li>
+      Titles, tags and notes you add are saved inside the PDF, encrypted with it. If the PDF doesn't allow changes or is
+      signed, they're kept beside it, encrypted with the same password. Without the password nothing can be saved.
+    </li>
+    <li>
+      What a protected PDF says is never put in the folder's shared catalog, so other devices know only its file name
+      until they have it and its password. The search index and page pictures on this computer aren't encrypted.
+    </li>
+    <li>Ask Rupert reads protected PDFs only with Local AI, never with a cloud model.</li>
+    <li>
+      Use this version of Rupert or a newer one on all your computers: older ones keep the details of protected PDFs
+      readable beside them.
+    </li>
+  </ul>
   <h3 id="online-only">Online-only files</h3>
   <p>
     iCloud Drive, OneDrive and Google Drive can keep files in the cloud only, to save space. Rupert shows them with a cloud icon
@@ -406,7 +429,8 @@
       <b>Scanner-style names</b> (“Scan 2026-11-12 08.31.pdf”): the list goes by folder, with <b>Rename documents in
       this folder…</b> for each.
     </li>
-    <li><b>Couldn't be read</b>: encrypted or damaged PDFs.</li>
+    <li><b>Need a password</b>: <a href="#protected">protected PDFs</a> whose password Rupert doesn't know yet.</li>
+    <li><b>Couldn't be read</b>: damaged PDFs.</li>
   </ul>
 </section>
 
@@ -1221,7 +1245,7 @@
       <b>The shared catalog</b>: in iCloud Drive, OneDrive and Google Drive sources, a hidden <code>.rupert/catalog</code> folder holds
       the text Rupert has read, so your other devices can search online-only documents.
     </li>
-    <li><b>API keys</b> are kept in {keychain}.</li>
+    <li><b>API keys</b> and the passwords of <a href="#protected">protected PDFs</a> are kept in {keychain}.</li>
     <li>
       <b>The language</b> changes nothing on disk: folders and files Rupert creates (like <code>.rupert</code>) have the
       same names in every language, since devices set to different languages share them.

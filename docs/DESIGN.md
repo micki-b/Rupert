@@ -97,6 +97,18 @@ Rupert writes **XMP** (the standard metadata format that Acrobat, Preview, exift
 - The indexer notices sidecar changes (including ones synced from another machine): the watcher maps `.rupert/<file>.json` to its document, and the index stamp includes the sidecar's modification time.
 - **To verify:** that iCloud Drive and OneDrive reliably sync dot-folders on all three platforms.
 
+### Protected PDFs (#183)
+
+PDFs that need a password to open. (Ones anyone can open that only restrict printing or changes aren't meant: their details go to a plain sidecar, as before.)
+
+- **Passwords** are kept in the system keychain (under the app's identifier, so a test instance has its own) and held in memory process-wide (`passwords.rs`). Each is tried on every PDF that needs one, by lopdf (details) and PDFium (text, pages). The user enters one once, in Details or the inbox; it's then tried on every other locked document on this computer.
+- **Details** go inside the PDF as an incremental update, encrypted by lopdf with the PDF's own key. Where the PDF forbids changes (and it was opened with the user password), is signed, or leaves its metadata readable, they go to the sidecar **sealed** (`sealed.rs`: AES-256-GCM, key from the PDF's password with PBKDF2-SHA-256, 600,000 rounds). The key comes from the password, not the PDF's own key, so it still opens after another program saves the PDF again. Text from OCR the PDF can't take is sealed too. Without the password nothing is saved; details sealed with a password this computer doesn't know are never overwritten.
+- **Earlier readable details** (sidecars from before 0.12) are shown until the password is entered, which moves them and removes the readable copy. An older Rupert still writes readable sidecars and drops the sealed part of one it rewrites, so every computer has to be updated.
+- **Shared catalog:** an entry with `protected: true` and nothing else (file name, size and time). Without it, every computer would download the file again to find out. Online-only protected PDFs are known by name only, unless sealed details and their password are there; nothing can be saved for them until they're downloaded.
+- **Index:** `docs.protected` and the text state `locked` (schema 11). On this computer the index and the pictures aren't encrypted (left to FileVault / BitLocker); Forget in Settings removes the text and the pictures.
+- **Ask Rupert:** with a cloud model the assistant's index connection hides them (a temporary view over `docs`), so no tool can pass on their details; only the file name shows when listing a folder. A conversation that had local turns starts over when a cloud model takes it on.
+- **Sending** rewrites a protected PDF protected (checked before it's written).
+
 ## Index, watching, online-only files
 
 - **Providers** are detected from the path and, on macOS, from the folder's File Provider domain (`com.apple.file-provider-domain-id` xattr on it or a parent). That catches `~/Documents` and `~/Desktop` when iCloud's "Desktop & Documents Folders" is on. Saved sources are re-checked at startup.

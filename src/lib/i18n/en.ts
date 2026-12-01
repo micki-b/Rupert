@@ -471,6 +471,7 @@ const en = {
   protectedPdf: {
     title: "Protected with a password",
     explain: "Rupert can't show, read or search this PDF until you enter its password. The document stays protected on disk and in the cloud.",
+    needs: "Needs its password",
     password: "Password",
     show: "Show password",
     unlock: "Unlock",
