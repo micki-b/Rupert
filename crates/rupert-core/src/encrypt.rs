@@ -221,6 +221,9 @@ pub(crate) fn whole(doc: &Document) -> Result<()> {
             return false;
         }
         let found = match entry {
+            // Apple's PDF software lists numbers it doesn't use at 0, where
+            // the file's own header is: there's nothing to read.
+            XrefEntry::Normal { offset: 0, .. } => true,
             XrefEntry::Normal { generation, .. } => doc.objects.contains_key(&(*id, *generation)),
             XrefEntry::Compressed { .. } => doc.objects.contains_key(&(*id, 0)),
             _ => true,
@@ -413,6 +416,35 @@ mod tests {
     use crate::pdf_meta::Protection;
     use crate::pdf_meta::tests::{make_pdf, protect, readable_in};
     use crate::text::tests::shared_pdfium;
+
+    /// A PDF whose table lists object 4, which the page refers to, at
+    /// `offset`.
+    fn listing_at(offset: usize) -> Document {
+        let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 9 9] /StructParent 4 0 R >>",
+        ];
+        let mut pdf = String::from("%PDF-1.4\n");
+        let mut table = String::from("xref\n0 5\n0000000000 65535 f \n");
+        for (i, o) in objects.iter().enumerate() {
+            table += &format!("{:010} 00000 n \n", pdf.len());
+            pdf += &format!("{} 0 obj\n{o}\nendobj\n", i + 1);
+        }
+        table += &format!("{offset:010} 00000 n \n");
+        let start = pdf.len();
+        pdf += &table;
+        pdf += &format!("trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n");
+        Document::load_mem(pdf.as_bytes()).unwrap()
+    }
+
+    #[test]
+    fn a_number_listed_at_0_isnt_damage() {
+        // As Preview and PDFKit write it when merging documents.
+        assert!(whole(&listing_at(0)).is_ok());
+        // An object that should be there and isn't.
+        assert!(whole(&listing_at(200)).is_err());
+    }
 
     fn titled() -> DocMeta {
         DocMeta {
