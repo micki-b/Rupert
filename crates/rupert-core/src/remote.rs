@@ -113,7 +113,7 @@ pub fn sync(
         for (f, (entry, side)) in batch.iter().zip(details) {
             let entry = entry.filter(|c| c.matches(f.size, f.modified_ms));
             // Vectors another computer made for search by meaning (#176).
-            let shared = entry.as_ref().and_then(|c| c.meaning.clone());
+            let shared = entry.as_ref().and_then(crate::indexer::shared_vectors);
             let protected = known_protected(entry.as_ref(), side.as_ref());
             let library = entry.as_ref().is_some_and(|c| c.library);
             let (meta, storage, text_state, body) = online_only_details(entry, side.as_ref());

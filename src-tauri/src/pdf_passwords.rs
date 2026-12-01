@@ -182,6 +182,15 @@ fn read_with(
         }
         state.indexer.send(Job::File { source, rel_path });
     }
+    // Online-only documents: their sealed catalog entries open now.
+    if passwords::library().as_deref() == Some(password) {
+        let online = state.index.lock().unwrap().locked_online_docs();
+        for (source_id, rel_path) in online.map_err(err)? {
+            if let Ok(source) = state.source(&source_id) {
+                state.indexer.send(Job::File { source, rel_path });
+            }
+        }
+    }
     let _ = app.emit(PASSWORDS_CHANGED, ());
     Ok(opened)
 }

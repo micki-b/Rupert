@@ -369,9 +369,11 @@
       está firmado, se guardan junto a él, cifrados con la misma contraseña. Sin la contraseña no se pueden guardar detalles; un escaneo de la bandeja de entrada igual se puede renombrar y archivar.
     </li>
     <li>
-      Lo que dice un PDF protegido nunca se pone en el catálogo compartido de la carpeta, así que los otros dispositivos solo
-      conocen el nombre del archivo hasta tenerlo a él y a su contraseña. El índice de búsqueda y las imágenes de las páginas
-      en esta computadora no están cifrados.
+      Lo que dice un PDF protegido nunca se pone en forma legible en el catálogo compartido de la carpeta, así que los otros
+      dispositivos solo conocen el nombre del archivo hasta tenerlo a él y a su contraseña. De los documentos que
+      <a href="#encrypting">cifraste</a>, el catálogo lo guarda cifrado: las computadoras con la contraseña de tu biblioteca
+      los encuentran también cuando están solo en línea. El índice de búsqueda y las imágenes de las páginas en esta
+      computadora no están cifrados.
     </li>
     <li>Preguntale a Rupert lee los PDF protegidos solo con IA local, nunca con un modelo en la nube.</li>
     <li>

@@ -1699,6 +1699,23 @@ impl Index {
         rows.collect::<std::result::Result<_, _>>().map_err(db)
     }
 
+    /// The online-only ones with the library's password whose catalog entry
+    /// couldn't be opened (yet): source id and relative path.
+    pub fn locked_online_docs(&self) -> Result<Vec<(String, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT source_id, rel_path FROM docs
+                 WHERE text_state = 'locked' AND cloud = 1 AND protected = 2
+                 ORDER BY source_id, rel_path",
+            )
+            .map_err(db)?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(db)?;
+        rows.collect::<std::result::Result<_, _>>().map_err(db)
+    }
+
     /// Every protected PDF (#183): source id and relative path.
     pub fn protected_docs(&self) -> Result<std::collections::HashSet<(String, String)>> {
         let mut stmt = self

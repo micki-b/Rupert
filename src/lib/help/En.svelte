@@ -345,8 +345,10 @@
       signed, they're kept beside it, encrypted with the same password. Without the password no details can be saved; a scan in the inbox can still be renamed and filed.
     </li>
     <li>
-      What a protected PDF says is never put in the folder's shared catalog, so other devices know only its file name
-      until they have it and its password. The search index and page pictures on this computer aren't encrypted.
+      What a protected PDF says is never put readable in the folder's shared catalog, so other devices know only its
+      file name until they have it and its password. For documents you <a href="#encrypting">encrypted</a>, the catalog
+      holds it encrypted: computers with your library password find them while they're online-only, too. The search
+      index and page pictures on this computer aren't encrypted.
     </li>
     <li>Ask Rupert reads protected PDFs only with Local AI, never with a cloud model.</li>
     <li>

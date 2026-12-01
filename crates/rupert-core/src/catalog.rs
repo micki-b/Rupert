@@ -22,7 +22,7 @@ use sha2::{Digest, Sha256};
 use crate::error::Result;
 use crate::meaning::{self, Stored, Vectors};
 use crate::meta::{DocMeta, Storage};
-use crate::sidecar;
+use crate::{passwords, sealed, sidecar};
 
 const VERSION: u32 = 1;
 const EXT: &str = "json.gz";
@@ -43,13 +43,40 @@ pub struct CatalogEntry {
     /// whichever computer got to it first. Older versions ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meaning: Option<Stored>,
-    /// A protected PDF (#183): nothing else is said about it here, only
+    /// A protected PDF (#183): nothing readable is said about it here, only
     /// that it's one, so no computer downloads it again to find out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub protected: bool,
     /// It's protected with the library's password: never sent as it is.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub library: bool,
+    /// One with the library's password: its [`Private`] part, sealed with
+    /// that password. Only computers that know it can read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sealed: Option<String>,
+}
+
+/// What an encrypted document's entry says to computers that know the
+/// library's password (#183).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Private {
+    pub meta: DocMeta,
+    pub storage: StorageTag,
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meaning: Option<Stored>,
+}
+
+impl Private {
+    /// [`meaning::text_hash`] of its title and text, if it has text.
+    pub fn text_hash(&self) -> Option<String> {
+        text_hash(&self.meta, self.text.as_deref())
+    }
+}
+
+fn text_hash(meta: &DocMeta, text: Option<&str>) -> Option<String> {
+    meaning::input(meta.title.as_deref(), text).map(|i| meaning::text_hash(&i))
 }
 
 /// Serializable mirror of [`Storage`].
@@ -101,10 +128,12 @@ impl CatalogEntry {
             meaning: None,
             protected: false,
             library: false,
+            sealed: None,
         }
     }
 
     /// The entry of a protected PDF: no details, no text, no vectors.
+    /// [`write_protected`] adds what's sealed.
     pub fn protected(rel_path: &str, size: u64, modified_ms: Option<i64>, library: bool) -> Self {
         Self {
             protected: true,
@@ -122,14 +151,35 @@ impl CatalogEntry {
 
     /// [`meaning::text_hash`] of its title and text, if it has text.
     pub fn text_hash(&self) -> Option<String> {
-        meaning::input(self.meta.title.as_deref(), self.text.as_deref())
-            .map(|i| meaning::text_hash(&i))
+        text_hash(&self.meta, self.text.as_deref())
     }
 
     /// Its vectors, if `model` made them from its current title and text.
     pub fn vectors(&self, model: &str) -> Option<Vectors> {
         let hash = self.text_hash()?;
         self.meaning.as_ref()?.vectors_for(model, &hash)
+    }
+
+    /// What it's sealed together with: the file it describes, but not its
+    /// path, so moving the document needn't open it.
+    fn about(&self) -> Vec<u8> {
+        format!("{} {:?}", self.size, self.modified_ms).into_bytes()
+    }
+
+    /// An encrypted document's details and text, if this computer knows the
+    /// library's password.
+    pub fn unseal(&self) -> Option<Private> {
+        let sealed = self.sealed.as_deref()?;
+        let gz = sealed::open_for_library(sealed, &self.about(), &passwords::library()?)?;
+        let mut json = Vec::new();
+        GzDecoder::new(&gz[..]).read_to_end(&mut json).ok()?;
+        serde_json::from_slice(&json).ok()
+    }
+
+    fn seal(&mut self, private: &Private, password: &str) -> Result<()> {
+        let gz = gzip(&serde_json::to_vec(private)?)?;
+        self.sealed = Some(sealed::seal_for_library(&gz, &self.about(), password)?);
+        Ok(())
     }
 
     /// Whether this entry still describes a file with this size and time.
@@ -220,12 +270,55 @@ pub fn write(root: &Path, entry: &CatalogEntry) -> Result<bool> {
     let path = entry_path(root, &entry.rel_path);
     let parent = path.parent().expect("entry has a parent");
     fs::create_dir_all(parent)?;
-    let mut gz = GzEncoder::new(Vec::new(), Compression::default());
-    gz.write_all(&serde_json::to_vec(entry)?)?;
     let tmp = path.with_extension("tmp");
-    fs::write(&tmp, gz.finish()?)?;
+    fs::write(&tmp, gzip(&serde_json::to_vec(entry)?)?)?;
     fs::rename(&tmp, &path)?;
     Ok(true)
+}
+
+fn gzip(bytes: &[u8]) -> Result<Vec<u8>> {
+    let mut gz = GzEncoder::new(Vec::new(), Compression::default());
+    gz.write_all(bytes)?;
+    Ok(gz.finish()?)
+}
+
+/// [`write`] for a protected PDF's `entry`. `private` is what this computer
+/// knows of it; only a document with the library's password takes it, and
+/// only sealed. A computer that doesn't know the password keeps what's
+/// sealed there for this version of the file.
+///
+/// What's sealed looks different every time, so it's compared opened:
+/// computers that agree don't keep re-uploading it.
+pub fn write_protected(
+    root: &Path,
+    entry: &CatalogEntry,
+    private: Option<Private>,
+) -> Result<bool> {
+    let mut entry = entry.clone();
+    if !entry.library {
+        return write(root, &entry);
+    }
+    let old = read(root, &entry.rel_path)?
+        .filter(|o| o.protected && o.library && o.matches(entry.size, entry.modified_ms));
+    match (private, passwords::library()) {
+        (Some(mut private), Some(password)) => {
+            if let Some(known) = old.as_ref().and_then(CatalogEntry::unseal) {
+                if private.meaning.is_none()
+                    && let Some(m) = &known.meaning
+                    && private.text_hash().as_deref() == Some(m.hash.as_str())
+                {
+                    private.meaning = known.meaning.clone();
+                }
+                if private == known {
+                    return Ok(false);
+                }
+            }
+            entry.seal(&private, &password)?;
+        }
+        _ if old.is_some_and(|o| o.sealed.is_some()) => return Ok(false),
+        _ => {}
+    }
+    write(root, &entry)
 }
 
 pub fn remove(root: &Path, rel_path: &str) -> Result<()> {
@@ -313,6 +406,58 @@ mod tests {
         );
         assert_eq!(read(dir.path(), "Home/lease.pdf").unwrap(), Some(e));
         assert_eq!(read(dir.path(), "Home/other.pdf").unwrap(), None);
+    }
+
+    fn private(title: &str) -> Private {
+        Private {
+            meta: DocMeta {
+                title: Some(title.into()),
+                ..Default::default()
+            },
+            storage: StorageTag::Embedded,
+            text: Some("Passport number".into()),
+            meaning: None,
+        }
+    }
+
+    #[test]
+    fn sealed_for_the_library_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let library = passwords::TestLibrary::set("catalog-sealed");
+        let e = CatalogEntry::protected("pass.pdf", 100, Some(1_700_000_000_000), true);
+        assert!(write_protected(dir.path(), &e, Some(private("Reisepass"))).unwrap());
+        assert!(!write_protected(dir.path(), &e, Some(private("Reisepass"))).unwrap());
+        let there = read(dir.path(), "pass.pdf").unwrap().unwrap();
+        assert_eq!(there.unseal(), Some(private("Reisepass")));
+        let json = serde_json::to_string(&there).unwrap();
+        assert!(!json.contains("Reisepass") && !json.contains("Passport"));
+
+        // It belongs to this version of the file, wherever it's moved.
+        let mut moved = there.clone();
+        moved.rel_path = "Papers/pass.pdf".into();
+        assert!(moved.unseal().is_some());
+        let mut other = there.clone();
+        other.size += 1;
+        assert!(other.unseal().is_none());
+
+        // Changed details are sealed anew.
+        assert!(write_protected(dir.path(), &e, Some(private("Pass"))).unwrap());
+        let there = read(dir.path(), "pass.pdf").unwrap().unwrap();
+        assert_eq!(there.unseal(), Some(private("Pass")));
+
+        // One with a password of its own gets nothing sealed.
+        let bank = CatalogEntry::protected("bank.pdf", 1, Some(1), false);
+        write_protected(dir.path(), &bank, Some(private("Bank"))).unwrap();
+        assert_eq!(read(dir.path(), "bank.pdf").unwrap(), Some(bank));
+
+        // Without the password it's kept for this file, not for a new one.
+        drop(library);
+        assert!(!write_protected(dir.path(), &e, None).unwrap());
+        assert!(there.unseal().is_none());
+        assert_eq!(read(dir.path(), "pass.pdf").unwrap(), Some(there));
+        let new = CatalogEntry::protected("pass.pdf", 101, Some(1_700_000_900_000), true);
+        assert!(write_protected(dir.path(), &new, None).unwrap());
+        assert_eq!(read(dir.path(), "pass.pdf").unwrap(), Some(new));
     }
 
     #[test]
