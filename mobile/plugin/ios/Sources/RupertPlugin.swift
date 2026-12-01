@@ -111,6 +111,8 @@ struct KeyArgs: Decodable {
 struct KeyValueArgs: Decodable {
   let key: String
   let value: String
+  /// Readable only while the phone is unlocked (protected PDFs' passwords).
+  let whenUnlocked: Bool?
 }
 
 struct KeyValue: Encodable {
@@ -630,7 +632,10 @@ extension RupertPlugin {
     SecItemDelete(query as CFDictionary)
     var add = query
     add[kSecValueData as String] = Data(args.value.utf8)
-    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    add[kSecAttrAccessible as String] =
+      args.whenUnlocked == true
+      ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+      : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
     let status = SecItemAdd(add as CFDictionary, nil)
     if status == errSecSuccess {
       invoke.resolve()

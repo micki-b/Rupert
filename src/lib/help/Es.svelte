@@ -1267,6 +1267,14 @@
     </li>
     <li><b>Abrí</b> un documento para descargarlo y verlo, y después compartirlo o imprimirlo.</li>
     <li>
+      <b>Los PDF protegidos</b>, marcados con un candado, se abren con su contraseña: para los documentos que
+      <a href="#encrypting">cifraste</a>, las seis palabras de la contraseña de tu biblioteca. Rupert guarda las
+      contraseñas en el llavero del iPhone y las prueba con otros PDF protegidos; <b>Configuración ▸ PDF protegidos</b>
+      las olvida (hacelo antes de eliminar la app, porque el iPhone conserva el llavero de las apps). El iPhone encuentra
+      estos documentos solo por el nombre del archivo, y los muestra sin compartir ni imprimir. Los documentos con la
+      contraseña de tu biblioteca se envían desde la computadora.
+    </li>
+    <li>
       <b>Compartí</b> un documento (junto a Abrir) para enviarlo con Mail, Mensajes, AirDrop u otra app. Como en la
       computadora, un PDF va como una copia sin tus notas, salvo que Configuración ▸ Compartir las incluya.
     </li>
@@ -1323,6 +1331,8 @@
     </li>
     <li>
       <b>Buscá, recorré y abrí</b> documentos. Al abrir uno, se descarga y se muestra en otra app, como tu visor de PDF.
+      Esa app pide la contraseña de un <a href="#protected">PDF protegido</a>; para los documentos que cifraste, escribí
+      las seis palabras de la contraseña de tu biblioteca como las muestra la hoja de recuperación para otros programas.
     </li>
     <li><b>Próximos vencimientos y búsquedas guardadas</b> están en la pestaña Biblioteca, como en el iPhone.</li>
     <li>

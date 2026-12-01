@@ -10,6 +10,7 @@
   import TagFilter from "#lib/TagFilter.svelte";
   import Ask from "#lib/phone/Ask.svelte";
   import FolderPictures from "#lib/phone/FolderPictures.svelte";
+  import PasswordForm from "#lib/phone/PasswordForm.svelte";
   import { snippetParts, type TagMode } from "#lib/api.ts";
   import { formatIsoDay, formatMoney, formatSize } from "#lib/format.ts";
   import { findsText } from "#lib/savedSearch.ts";
@@ -99,6 +100,12 @@
   /** Settings ▸ Sharing: a PDF's notes go along. */
   let sendNotes = $state(false);
   let openError = $state<string | null>(null);
+  /** Open found a protected PDF (#183): the sheet asks for its password. */
+  let askPassword = $state(false);
+  let password = $state("");
+  /** Passwords kept in the iPhone's keychain. */
+  let pdfPasswords = $state(0);
+  let confirmForget = $state(false);
 
   let scanning = $state(false);
   const SCAN_KEY = "rupert.phoneScan";
@@ -217,6 +224,7 @@
     gd = await phone.gdriveStatus().catch(() => null);
     favFolders = await phone.favoriteFolders().catch(() => []);
     sendNotes = await phone.sendNotes().catch(() => false);
+    if (!android) pdfPasswords = await phone.pdfPasswords().catch(() => 0);
     savedSearches = await phone.savedSearches().catch(() => []);
     coming = await phone.comingUp(false).catch(() => null);
   }
@@ -664,6 +672,7 @@
       closePage();
     }
     if (t === "ask") loadAskStatus();
+    confirmForget = false;
     tab = t;
     if (t === "search") runSearch();
     if (t === "settings" || t === "scan") loadOverview();
@@ -672,6 +681,8 @@
 
   async function showDoc(sourceId: string, relPath: string, name: string, cloudOnly: boolean, size: number) {
     openError = null;
+    askPassword = false;
+    password = "";
     sheet = { sourceId, relPath, name, cloudOnly, size, info: null };
     const info = await phone.document(sourceId, relPath).catch(() => null);
     if (sheet?.relPath === relPath) sheet.info = info;
@@ -679,12 +690,16 @@
 
   async function openDoc() {
     if (!sheet) return;
+    const asked = sheet;
     opening = true;
     openError = null;
     try {
-      await phone.open(sheet.sourceId, sheet.relPath);
+      const shown = await phone.open(asked.sourceId, asked.relPath, askPassword ? password : null);
+      if (sheet !== asked) return;
+      askPassword = !shown;
+      if (shown) password = "";
     } catch (e) {
-      openError = String(e);
+      if (sheet === asked) openError = String(e);
     } finally {
       opening = false;
     }
@@ -1356,6 +1371,25 @@
         </ul>
         <p class="note small left">{m.phone.sendNotesNote}</p>
       </section>
+      {#if pdfPasswords > 0}
+        <section>
+          <h2>{m.protectedPdf.settings}</h2>
+          <ul class="list boxed">
+            <li class="setting">
+              <span class="main"><span class="name">{m.protectedPdf.keptCount(pdfPasswords)}</span></span>
+              {#if confirmForget}
+                <button class="danger" onclick={() => act(phone.forgetPdfPasswords).then(() => (confirmForget = false))}>
+                  {m.protectedPdf.forget}
+                </button>
+                <button class="plain" onclick={() => (confirmForget = false)}>{m.phone.keep}</button>
+              {:else}
+                <button class="plain" onclick={() => (confirmForget = true)}>{m.phone.forgetEllipsis}</button>
+              {/if}
+            </li>
+          </ul>
+          <p class="note small left">{m.phone.passwordsNote}</p>
+        </section>
+      {/if}
       <section>
         <h2>{m.phone.language}</h2>
         <ul class="list boxed">
@@ -1501,21 +1535,40 @@
         {#if sheet.info?.amount}<dt>{m.details.amount}</dt><dd>{formatMoney(sheet.info.amount, sheet.info.currency)}</dd>{/if}
         {#if sheet.info?.dueDate}<dt>{m.details.dueDate}</dt><dd>{formatDocDate(sheet.info.dueDate)}</dd>{/if}
         {#if sheet.info?.notes}<dt>{m.phone.notes}</dt><dd class="notes">{sheet.info.notes}</dd>{/if}
+        {#if sheet.info?.protected}
+          <dt>{m.phone.protection}</dt>
+          <dd class="protection"><Icon name="lock" size={15} /> <span>{m.phone.protectedNote}</span></dd>
+        {/if}
         <dt>{m.phone.folder}</dt>
         <dd>{[sourceName(sheet.sourceId), folderOf(sheet.relPath)].filter(Boolean).join(" / ")}</dd>
         <dt>{m.phone.size}</dt>
         <dd>{formatSize(sheet.size)}{sheet.cloudOnly ? m.phone.inTheCloudSuffix : ""}</dd>
       </dl>
-      {#if openError}<p class="error">{openError}</p>{/if}
+      {#if askPassword}
+        <PasswordForm
+          id="pdf-password"
+          bind:value={password}
+          library={sheet.info?.library ?? false}
+          disabled={opening}
+          onsubmit={openDoc}
+        />
+      {/if}
+      {#if openError}<p class="error" role="alert">{openError}</p>{/if}
       <div class="sheet-actions">
         <button class="plain" onclick={() => (sheet = null)}>{m.common.close}</button>
         <button class="plain share" onclick={(e) => shareDoc(e.currentTarget)} disabled={sharing || opening}>
           <Icon name="share" />
           {sharing ? (sheet.cloudOnly ? m.phone.downloading : m.phone.preparing) : m.phone.share}
         </button>
-        <button class="primary" onclick={openDoc} disabled={opening || sharing}>
-          {opening ? (sheet.cloudOnly ? m.phone.downloading : m.phone.opening) : m.phone.open}
-        </button>
+        {#if askPassword}
+          <button class="primary" type="submit" form="pdf-password" disabled={!password || opening || sharing}>
+            {opening ? m.protectedPdf.unlocking : m.protectedPdf.unlock}
+          </button>
+        {:else}
+          <button class="primary" onclick={openDoc} disabled={opening || sharing}>
+            {opening ? (sheet.cloudOnly ? m.phone.downloading : m.phone.opening) : m.phone.open}
+          </button>
+        {/if}
       </div>
     </div>
   {/if}
@@ -2145,6 +2198,14 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+  dd.protection {
+    display: flex;
+    gap: 6px;
+  }
+  dd.protection > :global(svg) {
+    flex: none;
+    margin-top: 2px;
   }
   dd.notes {
     white-space: pre-wrap;

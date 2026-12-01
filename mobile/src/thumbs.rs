@@ -114,6 +114,11 @@ fn make(
     side: u32,
 ) -> Result<Option<Vec<u8>>, String> {
     let state = app.state::<AppState>();
+    // A protected PDF (#183) has no picture without its password.
+    let known = state.index.lock().unwrap().document(source_id, rel_path);
+    if known.ok().flatten().is_some_and(|d| d.hit.protected) {
+        return Ok(None);
+    }
     if let Some(folder) = state.remote(source_id) {
         return cloud::thumbnail(app, &folder, rel_path, side);
     }

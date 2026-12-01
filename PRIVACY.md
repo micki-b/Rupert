@@ -1,6 +1,6 @@
 # Rupert privacy policy
 
-*Last updated: November 28, 2026*
+*Last updated: November 30, 2026*
 
 Rupert is a free, open-source app for organizing your scanned documents, made by Micki Braun. It runs on your
 computer (macOS, Windows, Linux) and on your iPhone or Android phone. This policy explains what happens to your information when you
@@ -92,8 +92,8 @@ We hold none of your information, so there is nothing for us to keep or delete. 
 - **Removing a folder** from Rupert removes it from the search index; the documents and their `.rupert` files stay
   where they are.
 - **Uninstalling Rupert** from a phone deletes its settings, search index and page pictures. On Android it deletes
-  the sign-ins too; on the iPhone, sign out first, because the iPhone keeps an app's Keychain entries after the app
-  is deleted. On a computer, these are in Rupert's app-data folder, which you can delete.
+  the sign-ins too; on the iPhone, sign out first and forget the passwords of protected PDFs (in Settings), because the
+  iPhone keeps an app's Keychain entries after the app is deleted. On a computer, these are in Rupert's app-data folder, which you can delete.
 - Your documents, the details written into them and the `.rupert` files are yours: they stay in your folders until
   you delete them.
 

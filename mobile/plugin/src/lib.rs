@@ -165,6 +165,29 @@ impl<R: Runtime> Device<R> {
             .map(drop)
     }
 
+    /// Which of `passwords` opens the (downloaded) PDF at `path`, if it needs
+    /// one (#183). iOS only.
+    pub fn pdf_password(&self, path: &str, passwords: &[String]) -> Result<PdfPassword> {
+        #[derive(Serialize)]
+        struct Args<'a> {
+            path: &'a str,
+            passwords: &'a [String],
+        }
+        self.call("pdfPassword", Args { path, passwords })
+    }
+
+    /// Shows a (downloaded) protected PDF, opened with its password (#183).
+    /// iOS only.
+    pub fn preview_protected(&self, path: &str, password: &str) -> Result<()> {
+        #[derive(Serialize)]
+        struct Args<'a> {
+            path: &'a str,
+            password: &'a str,
+        }
+        self.call::<serde_json::Value>("previewProtected", Args { path, password })
+            .map(drop)
+    }
+
     /// The system's share sheet for a (downloaded) document (#69): Mail,
     /// Messages, AirDrop, … on the iPhone; the share chooser on Android.
     /// `subject`: the title, for apps that take one (email). `at`: the
@@ -328,6 +351,27 @@ impl<R: Runtime> Device<R> {
             .map(drop)
     }
 
+    /// The same, readable only while the phone is unlocked (#183): not needed
+    /// in the background. iOS only.
+    pub fn keychain_set_private(&self, key: &str, value: &str) -> Result<()> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Args<'a> {
+            key: &'a str,
+            value: &'a str,
+            when_unlocked: bool,
+        }
+        self.call::<serde_json::Value>(
+            "keychainSet",
+            Args {
+                key,
+                value,
+                when_unlocked: true,
+            },
+        )
+        .map(drop)
+    }
+
     pub fn keychain_delete(&self, key: &str) -> Result<()> {
         #[derive(Serialize)]
         struct Args<'a> {
@@ -378,6 +422,15 @@ impl<R: Runtime> Device<R> {
         }
         self.call::<Taken>("takeScanLink", ()).map(|t| t.scan)
     }
+}
+
+/// See [`Device::pdf_password`].
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct PdfPassword {
+    /// It needs a password.
+    pub locked: bool,
+    /// The one that opens it, in the list asked about.
+    pub index: Option<usize>,
 }
 
 /// See [`Device::network`].
