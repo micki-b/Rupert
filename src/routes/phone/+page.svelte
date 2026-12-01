@@ -102,6 +102,26 @@
   let openError = $state<string | null>(null);
   /** Open found a protected PDF (#183): the sheet asks for its password. */
   let askPassword = $state(false);
+  /** The part of the screen the keyboard leaves, while a password is asked
+   * for: the web view would push the page up under the clock instead. */
+  let fit = $state<{ top: number; height: number; keyboard: boolean } | null>(null);
+  $effect(() => {
+    const view = window.visualViewport;
+    if (!sheet || !askPassword || !view) return;
+    const update = () => {
+      // Not innerHeight, which the keyboard shrinks too.
+      const keyboard = view.height < document.documentElement.clientHeight - 100;
+      fit = { top: view.offsetTop, height: view.height, keyboard };
+    };
+    update();
+    view.addEventListener("resize", update);
+    view.addEventListener("scroll", update);
+    return () => {
+      view.removeEventListener("resize", update);
+      view.removeEventListener("scroll", update);
+      fit = null;
+    };
+  });
   let password = $state("");
   /** Passwords kept in the iPhone's keychain. */
   let pdfPasswords = $state(0);
@@ -829,7 +849,7 @@
   }
 </script>
 
-<div class="app">
+<div class="app" class:fitted={fit} class:keyboard={fit?.keyboard} style:--view-top={fit && `${fit.top}px`} style:--view-height={fit && `${fit.height}px`}>
   <header>
     {#if tab === "library" && (here || page)}
       <button class="back" onclick={() => (here ? back() : closePage())} aria-label={m.phone.back}><Icon name="back" size={22} /></button>
@@ -1630,6 +1650,24 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
+  /* The transform makes the sheet and its backdrop part of it. */
+  .app.fitted {
+    bottom: auto;
+    top: var(--view-top);
+    height: var(--view-height);
+    transform: translateZ(0);
+  }
+  /* Little room above the keyboard: the form and its buttons come first. */
+  .app.keyboard .sheet {
+    max-height: calc(100% - env(safe-area-inset-top) - 4px);
+    padding-bottom: 16px;
+  }
+  .app.keyboard .sheet dl {
+    display: none;
+  }
+  .app.keyboard .doc-title {
+    margin-bottom: 14px;
+  }
   header {
     display: flex;
     align-items: center;
@@ -2181,7 +2219,7 @@
   }
   dl {
     display: grid;
-    grid-template-columns: 70px 1fr;
+    grid-template-columns: minmax(70px, max-content) 1fr;
     gap: 10px 12px;
     margin: 16px 0;
     align-items: baseline;

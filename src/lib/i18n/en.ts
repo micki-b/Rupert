@@ -1266,7 +1266,7 @@ const en = {
     sendNotesNote:
       "Rupert keeps your notes inside the PDF. Unless this is on, a copy without them is shared; the title, date and tags go along.",
     // Protected PDFs (#183)
-    protection: "Locked",
+    protection: "Protected",
     protectedNote: "Protected with a password. This phone finds it by its file name only.",
     libraryPassword: "Library password",
     libraryPasswordNote:

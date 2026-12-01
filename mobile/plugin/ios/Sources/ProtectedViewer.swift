@@ -60,6 +60,7 @@ extension RupertPlugin {
       let viewer = ProtectedViewer(document, title: url.lastPathComponent)
       let shell = UINavigationController(rootViewController: viewer)
       shell.modalPresentationStyle = .fullScreen
+      shell.view.tintColor = .rupert
       presenter.present(shell, animated: true)
       invoke.resolve()
     }
@@ -109,6 +110,10 @@ class ProtectedViewer: UIViewController {
 
     navigationItem.leftBarButtonItem = UIBarButtonItem(
       barButtonSystemItem: .done, target: self, action: #selector(close))
+    if #available(iOS 26.0, *) {
+      // Filled there, with a white mark: the dark brown in both appearances.
+      navigationItem.leftBarButtonItem?.tintColor = .rupertBrown
+    }
     if #available(iOS 16.0, *) {
       pages.isFindInteractionEnabled = true
       navigationItem.rightBarButtonItem = UIBarButtonItem(
@@ -168,4 +173,13 @@ class PageLabel: UILabel {
     return CGSize(
       width: size.width + inset.left + inset.right, height: size.height + inset.top + inset.bottom)
   }
+}
+
+// MARK: - Colors
+
+extension UIColor {
+  /// The app's accents, as in `app.css`.
+  static let rupertBrown = UIColor(red: 0x8a / 255, green: 0x5a / 255, blue: 0x2b / 255, alpha: 1)
+  static let rupertTan = UIColor(red: 0xd4 / 255, green: 0xa3 / 255, blue: 0x73 / 255, alpha: 1)
+  static let rupert = UIColor { $0.userInterfaceStyle == .dark ? rupertTan : rupertBrown }
 }

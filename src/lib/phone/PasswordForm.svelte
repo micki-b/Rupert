@@ -85,6 +85,10 @@
     border-radius: 10px;
     padding: 10px 12px;
   }
+  label > input:not([type="checkbox"]):focus {
+    outline: 1px solid var(--accent);
+    border-color: var(--accent);
+  }
   .show {
     flex-direction: row;
     align-items: center;
