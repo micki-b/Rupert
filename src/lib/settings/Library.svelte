@@ -4,6 +4,7 @@
   // goes along when a document is sent (#69).
   import { ask, open as openDialog } from "@tauri-apps/plugin-dialog";
   import Icon from "#lib/Icon.svelte";
+  import RecoverySheet from "#lib/RecoverySheet.svelte";
   import { api, onPasswordsChanged, providerLabel, revealLabel, type Settings, type Source } from "#lib/api.ts";
   import { m } from "#lib/i18n/index.ts";
 
@@ -45,6 +46,18 @@
       off.then((f) => f());
     };
   });
+
+  /** The library's password: whether there's one, and it shown here. */
+  let hasLibraryPassword = $state(false);
+  let libraryPassword = $state<string | null>(null);
+  $effect(() => {
+    void passwords;
+    api.libraryPasswordSet().then((set) => (hasLibraryPassword = set)).catch(() => {});
+  });
+
+  async function showSheet() {
+    libraryPassword = libraryPassword ? null : await api.libraryPasswordShow();
+  }
 
   async function forgetPasswords() {
     const ok = await ask(m.protectedPdf.forgetAsk, { title: m.protectedPdf.settings, kind: "warning", okLabel: m.protectedPdf.forget });
@@ -234,6 +247,21 @@
     {m.settings.sendNotes}
   </label>
   <p class="note">{m.settings.sendNotesNote}</p>
+</div>
+
+<!-- MARK: The library's password (#183) -->
+<div class="sending">
+  <span class="lab">{m.encrypt.settings}</span>
+  {#if hasLibraryPassword}
+    <div class="kept">
+      <span>{m.encrypt.isSet}</span>
+      <button onclick={showSheet}>{libraryPassword ? m.encrypt.hideSheet : m.common.ellipsis(m.encrypt.showSheet)}</button>
+    </div>
+    {#if libraryPassword}<RecoverySheet password={libraryPassword} />{/if}
+  {:else}
+    <p class="note">{m.encrypt.notSet}</p>
+  {/if}
+  <p class="note">{m.encrypt.settingsNote}</p>
 </div>
 
 <!-- MARK: Protected PDFs (#183) -->

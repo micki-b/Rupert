@@ -156,6 +156,14 @@ impl Thumbnails {
         }
     }
 
+    /// Removes the kept picture of the PDF at `path`: it's about to be
+    /// encrypted (#183).
+    pub fn forget_kept(&self, path: &Path) {
+        if let Ok(stamp) = Stamp::of(path) {
+            let _ = fs::remove_file(self.kept_path(path, &stamp));
+        }
+    }
+
     /// Removes the pictures of the PDF at `path` that can be told apart by
     /// its name (the kept one), and every cached page of any document:
     /// Rupert forgets a protected PDF's password (#183). Pages are drawn

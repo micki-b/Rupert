@@ -8,7 +8,7 @@
 // app reports where the pointer is (`drag-out-pointer`) and where it was let
 // go (`drag-out-ended`): over one of Rupert's folders, the document moves.
 import { listen } from "@tauri-apps/api/event";
-import { api, type Entry } from "./api";
+import { api, type Entry, type ListedEntry } from "./api";
 
 /** A document or folder of a source. */
 export type MoveItem = { sourceId: string; entry: Entry };
@@ -167,11 +167,20 @@ function dropped(ev: DragEvent): Dropped {
 export function dragSource(item: MoveItem, group?: () => MoveItem[]) {
   return {
     draggable: true,
+    ondragend: () => {
+      if (!drag.native) endDrag(); // the page's own drag, let go anywhere
+    },
     ondragstart: (ev: DragEvent) => {
-      ev.preventDefault(); // the system's drag instead, so other apps get the files
       const items = (group?.() ?? [item]).filter((it) => it.sourceId === item.sourceId);
       drag.item = item;
       drag.items = items.length ? items : [item];
+      // A protected PDF (#183) only moves within Rupert, with the page's own
+      // drag: what another app got would open with the library's password.
+      if (drag.items.some((it) => (it.entry as ListedEntry).protected)) {
+        ev.dataTransfer?.setData("text/plain", "");
+        return;
+      }
+      ev.preventDefault(); // the system's drag instead, so other apps get the files
       startDragOut(item.sourceId, drag.items.map((it) => it.entry.relPath), ev);
     },
   };

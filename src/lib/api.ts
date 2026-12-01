@@ -702,6 +702,18 @@ export const api = {
   unlockDocument: (sourceId: string, relPath: string, password: string) =>
     invoke<number>("unlock_document", { sourceId, relPath, password }),
   pdfPasswordsCount: () => invoke<number>("pdf_passwords_count"),
+  /** The library's password: encrypts the documents the user chooses. */
+  libraryPasswordSet: () => invoke<boolean>("library_password_set"),
+  libraryPasswordShow: () => invoke<string | null>("library_password_show"),
+  /** A new one to show and write down; nothing keeps it yet. */
+  libraryPasswordNew: () => invoke<string>("library_password_new"),
+  /** Keeps it; how many locked documents it opened. */
+  libraryPasswordKeep: (words: string) => invoke<number>("library_password_keep", { words }),
+  printRecoverySheet: () => invoke<void>("print_recovery_sheet"),
+  /** Encrypts documents with the library's password, or removes protection. */
+  encryptDocuments: (docs: DocPlace[], remove: boolean) =>
+    invoke<{ done: number; failed: [string, string][]; stopped: boolean }>("encrypt_documents", { docs, remove }),
+  encryptStop: () => invoke<void>("encrypt_stop"),
   forgetPdfPasswords: () => invoke<void>("forget_pdf_passwords"),
   readMeta: (sourceId: string, relPath: string, allowDownload = false) =>
     invoke<MetaResponse>("read_meta", { sourceId, relPath, allowDownload }),
@@ -1106,6 +1118,11 @@ export function onImportDone(handler: (r: ImportReport) => void): Promise<Unlist
 
 export function onIndexProgress(handler: (p: Progress) => void): Promise<UnlistenFn> {
   return listen<Progress>("index-progress", (e) => handler(e.payload));
+}
+
+/** #183: how far Encrypt… or Remove Encryption… is. */
+export function onEncryptProgress(handler: (p: { done: number; total: number; name: string }) => void): Promise<UnlistenFn> {
+  return listen<{ done: number; total: number; name: string }>("encrypt-progress", (e) => handler(e.payload));
 }
 
 /** #183: Rupert learned a PDF's password, or forgot them all. */

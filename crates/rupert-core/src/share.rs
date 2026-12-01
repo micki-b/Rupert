@@ -50,17 +50,20 @@ pub fn prepare(
         _ => file_name.to_string(),
     };
     let pdf = FileKind::from_path(path) == FileKind::Pdf;
-    if pdf && crate::encrypt::with_library_password(path)? {
-        // The copy would open with the password of the whole library.
-        return Err(Error::Unsupported(
-            tr("This document is encrypted with your library password. Remove its encryption to send it.").into(),
-        ));
-    }
     let local = cloud_state(path)? == CloudState::Local;
+    if pdf {
+        refuse_library_password(path)?;
+        if !local && crate::meta::known_protected(path)? {
+            return Err(Error::Unsupported(
+                tr("It's online-only: download it first.").into(),
+            ));
+        }
+    }
     // A local file that can go as it is (an online-only PDF is only known
     // once it's here).
     let clean_needed = pdf && !include_notes && (!local || needs_cleaning(path));
-    if send_as == file_name && !clean_needed {
+    // (An online-only PDF is copied, to look at it once it's here.)
+    if send_as == file_name && !clean_needed && (local || !pdf) {
         return Ok(path.to_path_buf());
     }
     let nanos = SystemTime::now()
@@ -71,10 +74,24 @@ pub fn prepare(
     fs::create_dir_all(&folder)?;
     let copy = folder.join(&send_as);
     fs::copy(path, &copy)?;
+    if pdf && let Err(e) = refuse_library_password(&copy) {
+        let _ = fs::remove_dir_all(&folder);
+        return Err(e);
+    }
     if clean_needed && needs_cleaning(&copy) {
         leave_out_notes(&copy)?;
     }
     Ok(copy)
+}
+
+/// The copy would open with the password of the whole library (#183).
+fn refuse_library_password(path: &Path) -> Result<()> {
+    if crate::encrypt::with_library_password(path)? {
+        return Err(Error::Unsupported(
+            tr("This document is encrypted with your library password. Remove its encryption to send it.").into(),
+        ));
+    }
+    Ok(())
 }
 
 /// Whether a PDF holds notes, or earlier revisions that might.

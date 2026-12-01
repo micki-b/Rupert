@@ -562,7 +562,7 @@ pub fn secure_beside(path: &Path) -> Result<bool> {
 
 /// Whether a PDF that isn't read (it's online-only) is known to be
 /// protected: from what's beside it, or the shared catalog.
-fn known_protected(path: &Path) -> Result<bool> {
+pub(crate) fn known_protected(path: &Path) -> Result<bool> {
     Ok(sidecar::read(path)?.is_some_and(|s| s.sealed.is_some())
         || crate::catalog::says_protected(path))
 }

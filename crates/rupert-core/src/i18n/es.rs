@@ -788,4 +788,54 @@ pub(super) static MESSAGES: &[(&str, &str)] = &[
         "This password doesn't open the PDF.",
         "Esta contraseña no abre el PDF.",
     ),
+    // Encrypting (#183).
+    (
+        "This PDF is already protected with a password.",
+        "Este PDF ya está protegido con una contraseña.",
+    ),
+    (
+        "This PDF is digitally signed. Encrypting it would break the signature.",
+        "Este PDF tiene una firma digital. Cifrarlo la rompería.",
+    ),
+    (
+        "This PDF doesn't allow changes.",
+        "Este PDF no permite cambios.",
+    ),
+    (
+        "This PDF isn't protected with a password.",
+        "Este PDF no está protegido con una contraseña.",
+    ),
+    (
+        "This PDF is digitally signed. Removing its encryption would break the signature.",
+        "Este PDF tiene una firma digital. Quitarle el cifrado la rompería.",
+    ),
+    ("Only PDFs can be encrypted.", "Solo se pueden cifrar PDF."),
+    (
+        "Parts of this PDF are damaged, so Rupert won't rewrite it.",
+        "Este PDF tiene partes dañadas, así que Rupert no lo reescribe.",
+    ),
+    (
+        "The rewritten PDF wasn't the same as the original, so nothing was changed.",
+        "El PDF reescrito no quedó igual que el original, así que no se cambió nada.",
+    ),
+    (
+        "This document is encrypted with your library password. Remove its encryption to send it.",
+        "Este documento está cifrado con la contraseña de tu biblioteca. Quitale el cifrado para enviarlo.",
+    ),
+    (
+        "The password couldn't be kept in this computer's keychain.",
+        "No se pudo guardar la contraseña en el llavero de esta computadora.",
+    ),
+    (
+        "That isn't a library password: it's six words from the recovery sheet.",
+        "Esa no es una contraseña de biblioteca: son seis palabras de la hoja de recuperación.",
+    ),
+    (
+        "This computer already has another library password.",
+        "Esta computadora ya tiene otra contraseña de biblioteca.",
+    ),
+    (
+        "This computer has no library password yet.",
+        "Esta computadora todavía no tiene contraseña de biblioteca.",
+    ),
 ];

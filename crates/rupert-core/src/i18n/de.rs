@@ -804,4 +804,57 @@ pub(super) static MESSAGES: &[(&str, &str)] = &[
         "This password doesn't open the PDF.",
         "Dieses Passwort öffnet das PDF nicht.",
     ),
+    // Encrypting (#183).
+    (
+        "This PDF is already protected with a password.",
+        "Dieses PDF ist bereits mit einem Passwort geschützt.",
+    ),
+    (
+        "This PDF is digitally signed. Encrypting it would break the signature.",
+        "Dieses PDF ist digital signiert. Beim Verschlüsseln würde die Signatur ungültig.",
+    ),
+    (
+        "This PDF doesn't allow changes.",
+        "Dieses PDF lässt keine Änderungen zu.",
+    ),
+    (
+        "This PDF isn't protected with a password.",
+        "Dieses PDF ist nicht mit einem Passwort geschützt.",
+    ),
+    (
+        "This PDF is digitally signed. Removing its encryption would break the signature.",
+        "Dieses PDF ist digital signiert. Beim Entfernen der Verschlüsselung würde die Signatur ungültig.",
+    ),
+    (
+        "Only PDFs can be encrypted.",
+        "Nur PDFs können verschlüsselt werden.",
+    ),
+    (
+        "Parts of this PDF are damaged, so Rupert won't rewrite it.",
+        "Teile dieses PDFs sind beschädigt, daher schreibt Rupert es nicht neu.",
+    ),
+    (
+        "The rewritten PDF wasn't the same as the original, so nothing was changed.",
+        "Das neu geschriebene PDF war nicht gleich dem Original, daher wurde nichts geändert.",
+    ),
+    (
+        "This document is encrypted with your library password. Remove its encryption to send it.",
+        "Dieses Dokument ist mit Ihrem Bibliothekspasswort verschlüsselt. Entfernen Sie die Verschlüsselung, um es zu senden.",
+    ),
+    (
+        "The password couldn't be kept in this computer's keychain.",
+        "Das Passwort konnte nicht im Schlüsselbund dieses Computers gespeichert werden.",
+    ),
+    (
+        "That isn't a library password: it's six words from the recovery sheet.",
+        "Das ist kein Bibliothekspasswort: Es besteht aus sechs Wörtern vom Wiederherstellungsblatt.",
+    ),
+    (
+        "This computer already has another library password.",
+        "Dieser Computer hat bereits ein anderes Bibliothekspasswort.",
+    ),
+    (
+        "This computer has no library password yet.",
+        "Dieser Computer hat noch kein Bibliothekspasswort.",
+    ),
 ];
