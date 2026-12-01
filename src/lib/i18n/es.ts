@@ -1284,6 +1284,17 @@ const es: Messages = {
     sendNotes: "Incluir mis notas al compartir un PDF",
     sendNotesNote:
       "Rupert guarda tus notas dentro del PDF. Si esto no está activado, se comparte una copia sin ellas; el título, la fecha y las etiquetas sí van.",
+    // PDF protegidos (#183)
+    protection: "Acceso",
+    protectedNote: "Protegido con contraseña. Este teléfono lo encuentra solo por el nombre del archivo.",
+    libraryPassword: "Contraseña de la biblioteca",
+    libraryPasswordNote:
+      "Las seis palabras de tu hoja de recuperación. Rupert las guarda en el llavero de este iPhone, así que las ingresás una sola vez.",
+    passwordNote:
+      "Rupert guarda la contraseña en el llavero de este iPhone y la prueba con otros PDF protegidos. Podés borrarla en Configuración.",
+    forgetEllipsis: "Olvidar…",
+    passwordsNote:
+      "Las contraseñas que ingresaste para PDF protegidos, en el llavero de este iPhone. Olvidalas antes de eliminar Rupert: el iPhone conserva el llavero de las apps.",
     // Search by meaning (#176)
     meaningTitle: "Búsqueda por significado",
     meaningSwitch: "Encontrar también documentos de significado parecido",

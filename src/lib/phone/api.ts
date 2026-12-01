@@ -191,7 +191,12 @@ export const phone = {
   setFolderFavorite: (sourceId: string, relPath: string, favorite: boolean) =>
     invoke<void>("set_folder_favorite", { sourceId, relPath, favorite }),
   document: (sourceId: string, relPath: string) => invoke<DocInfo | null>("document", { sourceId, relPath }),
-  open: (sourceId: string, relPath: string) => invoke<void>("open_document", { sourceId, relPath }),
+  /** `false`: a protected PDF (#183) that needs its password first (iPhone). */
+  open: (sourceId: string, relPath: string, password: string | null = null) =>
+    invoke<boolean>("open_document", { sourceId, relPath, password }),
+  /** Passwords of protected PDFs kept in the iPhone's keychain. */
+  pdfPasswords: () => invoke<number>("pdf_passwords_count"),
+  forgetPdfPasswords: () => invoke<void>("forget_pdf_passwords"),
   /** The phone's share sheet for a document (#69); a PDF goes without its notes unless they're included. */
   share: (sourceId: string, relPath: string, at: [number, number, number, number]) =>
     invoke<void>("share_document", { sourceId, relPath, at }),

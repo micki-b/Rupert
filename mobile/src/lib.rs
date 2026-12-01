@@ -24,6 +24,7 @@ mod cloud;
 mod gdrive;
 mod meaning;
 mod onedrive;
+mod pdfs;
 mod share;
 mod thumbs;
 
@@ -1028,15 +1029,17 @@ fn document(
         .map_err(err)
 }
 
-/// Downloads the document if needed and shows it in Quick Look. Only ever
-/// on an explicit tap.
+/// Downloads the document if needed and shows it: in Quick Look, or a
+/// protected PDF in Rupert's own viewer (#183). `false`: it needs a password
+/// first. Only ever on an explicit tap.
 #[tauri::command]
 async fn open_document(
     source_id: String,
     rel_path: String,
+    password: Option<String>,
     app: AppHandle,
     state: State<'_, AppState>,
-) -> CmdResult<()> {
+) -> CmdResult<bool> {
     if let Some(folder) = state.remote(&source_id) {
         let size = state
             .index
@@ -1048,23 +1051,23 @@ async fn open_document(
             .unwrap_or(0);
         return blocking(move || {
             let path = cloud::fetch_document(&app, &folder, &rel_path, size)?;
-            device(&app).preview(&path.to_string_lossy()).map_err(err)
+            pdfs::show(&app, &path, password.as_deref())
         })
         .await;
     }
     let source = state.source(&source_id)?;
     let path = rupert_core::resolve(&source.root, &rel_path).map_err(err)?;
-    let path = path.to_string_lossy().into_owned();
     let handle = app.clone();
-    blocking(move || {
-        let device = device(&handle);
-        device.download(&path).map_err(err)?;
-        device.preview(&path).map_err(err)
+    let shown = blocking(move || {
+        device(&handle)
+            .download(&path.to_string_lossy())
+            .map_err(err)?;
+        pdfs::show(&handle, &path, password.as_deref())
     })
     .await?;
     // It's on the phone now; the index should know.
     state.indexer.send(Job::File { source, rel_path });
-    Ok(())
+    Ok(shown)
 }
 
 // MARK: - Commands: sharing (#69)
@@ -1090,10 +1093,7 @@ async fn share_document(
         .map_err(err)?;
     // It would open with the library's password (#183): sent from a computer.
     if info.as_ref().is_some_and(|d| d.hit.library) {
-        return Err(rupert_core::i18n::tr(
-            "This document is encrypted with your library password. Send it from your computer.",
-        )
-        .into());
+        return Err(pdfs::not_from_the_phone());
     }
     let (size, title) = info.map(|d| (d.hit.size, d.hit.title)).unwrap_or((0, None));
     let cache = app.path().app_cache_dir().map_err(err)?;
@@ -1117,6 +1117,7 @@ async fn share_document(
             }
             (None, None) => return Err("unknown folder".to_string()),
         };
+        pdfs::refuse_library_password(&handle, &path)?;
         let sent =
             rupert_core::share::prepare(&path, None, include_notes, &Default::default(), &cache)
                 .map_err(err)?;
@@ -1526,6 +1527,8 @@ pub fn run() {
             coming_up,
             document,
             open_document,
+            pdfs::pdf_passwords_count,
+            pdfs::forget_pdf_passwords,
             scan,
             share::send_shared,
             onedrive::onedrive_status,

@@ -1280,6 +1280,17 @@ const de: Messages = {
     sendNotes: "Meine Notizen beim Teilen eines PDFs einschließen",
     sendNotesNote:
       "Rupert speichert Ihre Notizen im PDF. Ist dies aus, wird eine Kopie ohne sie geteilt; Titel, Datum und Tags gehen mit.",
+    // Geschützte PDFs (#183)
+    protection: "Schutz",
+    protectedNote: "Mit einem Passwort geschützt. Dieses Telefon findet es nur über den Dateinamen.",
+    libraryPassword: "Bibliothekspasswort",
+    libraryPasswordNote:
+      "Die sechs Wörter auf Ihrem Wiederherstellungsblatt. Rupert bewahrt sie im Schlüsselbund dieses iPhones auf; Sie geben sie nur einmal ein.",
+    passwordNote:
+      "Rupert bewahrt das Passwort im Schlüsselbund dieses iPhones auf und probiert es auch bei anderen geschützten PDFs. In den Einstellungen lässt es sich löschen.",
+    forgetEllipsis: "Vergessen …",
+    passwordsNote:
+      "Passwörter, die Sie für geschützte PDFs eingegeben haben, im Schlüsselbund dieses iPhones. Löschen Sie sie, bevor Sie Rupert entfernen: Das iPhone behält den Schlüsselbund einer App.",
     // Search by meaning (#176)
     meaningTitle: "Suche nach Bedeutung",
     meaningSwitch: "Auch Dokumente mit ähnlicher Bedeutung finden",

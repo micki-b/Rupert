@@ -1298,6 +1298,14 @@
     </li>
     <li><b>Öffnen</b> Sie ein Dokument, um es zu laden und anzusehen, und teilen oder drucken Sie es dann.</li>
     <li>
+      <b>Geschützte PDFs</b>, mit einem Schloss markiert, öffnen Sie mit ihrem Passwort: bei Dokumenten, die Sie
+      <a href="#encrypting">verschlüsselt</a> haben, mit den sechs Wörtern Ihres Bibliothekspassworts. Rupert bewahrt die
+      Passwörter im Schlüsselbund des iPhones auf und probiert sie auch bei anderen geschützten PDFs; unter
+      <b>Einstellungen ▸ Geschützte PDFs</b> lassen sie sich löschen (am besten, bevor Sie die App entfernen, denn das
+      iPhone behält den Schlüsselbund einer App). Das iPhone findet diese Dokumente nur über den Dateinamen und zeigt sie
+      ohne Teilen und Drucken. Dokumente mit Ihrem Bibliothekspasswort senden Sie vom Computer aus.
+    </li>
+    <li>
       <b>Teilen</b> Sie ein Dokument (neben „Öffnen“), um es mit Mail, Nachrichten, AirDrop oder einer anderen App zu
       senden. Wie am Computer geht ein PDF als Kopie ohne Ihre Notizen, außer Einstellungen ▸ Teilen schließt sie ein.
     </li>
@@ -1355,7 +1363,9 @@
     </li>
     <li>
       <b>Suchen, stöbern und öffnen</b> Sie Dokumente. Ein geöffnetes Dokument wird geladen und in einer anderen App
-      angezeigt, etwa in Ihrem PDF-Betrachter.
+      angezeigt, etwa in Ihrem PDF-Betrachter. Diese App fragt selbst nach dem Passwort eines
+      <a href="#protected">geschützten PDFs</a>; bei Dokumenten, die Sie verschlüsselt haben, geben Sie die sechs Wörter
+      Ihres Bibliothekspassworts so ein, wie das Wiederherstellungsblatt sie für andere PDF-Programme zeigt.
     </li>
     <li><b>„Demnächst fällig“ und gespeicherte Suchen</b> finden Sie im Tab „Bibliothek“, wie auf dem iPhone.</li>
     <li>

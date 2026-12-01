@@ -1172,6 +1172,14 @@
     </li>
     <li><b>Open</b> a document to download and view it, then share or print it.</li>
     <li>
+      <b>Protected PDFs</b>, marked with a lock, open with their password: for documents you
+      <a href="#encrypting">encrypted</a>, the six words of your library password. Rupert keeps the passwords in the
+      iPhone's keychain and tries them on other protected PDFs; <b>Settings ▸ Protected PDFs</b> forgets them (do that
+      before you delete the app, since the iPhone keeps an app's keychain). The iPhone finds these documents by their file
+      name only, and shows them without sharing or printing. Documents with your library password are sent from the
+      computer.
+    </li>
+    <li>
       <b>Share</b> a document (beside Open) to send it with Mail, Messages, AirDrop or another app. As on the computer, a
       PDF goes as a copy without your notes, unless Settings ▸ Sharing includes them.
     </li>
@@ -1223,7 +1231,8 @@
     </li>
     <li>
       <b>Search, browse and open</b> documents. Opening one downloads it and shows it in another app, such as your PDF
-      viewer.
+      viewer. That app asks for a <a href="#protected">protected PDF's</a> password itself; for documents you encrypted,
+      type the six words of your library password as the recovery sheet shows them for other PDF programs.
     </li>
     <li><b>Coming up and saved searches</b> are in the Library tab, as on the iPhone.</li>
     <li>

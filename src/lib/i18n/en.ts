@@ -1265,6 +1265,17 @@ const en = {
     sendNotes: "Include my notes when sharing a PDF",
     sendNotesNote:
       "Rupert keeps your notes inside the PDF. Unless this is on, a copy without them is shared; the title, date and tags go along.",
+    // Protected PDFs (#183)
+    protection: "Protected",
+    protectedNote: "Protected with a password. This phone finds it by its file name only.",
+    libraryPassword: "Library password",
+    libraryPasswordNote:
+      "The six words on your recovery sheet. Rupert keeps them in this iPhone's keychain, so you enter them once.",
+    passwordNote:
+      "Rupert keeps the password in this iPhone's keychain and tries it on other protected PDFs. Settings forgets it.",
+    forgetEllipsis: "Forget…",
+    passwordsNote:
+      "Passwords you entered for protected PDFs, in this iPhone's keychain. Forget them before you delete Rupert: the iPhone keeps an app's keychain.",
     // Search by meaning (#176)
     meaningTitle: "Search by meaning",
     meaningSwitch: "Also find documents close in meaning",

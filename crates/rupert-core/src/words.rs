@@ -48,6 +48,23 @@ pub fn tidy_library_password(typed: &str) -> Option<String> {
         .then(|| words.join("-"))
 }
 
+/// What a typed password may stand for, in the order to try: as typed, then
+/// as a library password.
+pub fn readings(typed: &str) -> Vec<String> {
+    let mut out = vec![typed.to_string()];
+    if let Some(tidy) = tidy_library_password(typed)
+        && tidy != typed
+    {
+        out.push(tidy);
+    }
+    out
+}
+
+/// Whether `password` is one Rupert makes for a library.
+pub fn is_library_password(password: &str) -> bool {
+    tidy_library_password(password).as_deref() == Some(password)
+}
+
 // MARK: - Tests
 
 #[cfg(test)]
@@ -79,6 +96,12 @@ mod tests {
             .map(|(i, w)| format!("{}. {}\n", i + 1, w.to_uppercase()))
             .collect();
         assert_eq!(tidy_library_password(&sheet), Some(a.clone()));
+        assert_eq!(readings(&a).len(), 1);
+        assert!(is_library_password(&a));
+        let spoken = a.replace('-', " ");
+        assert_eq!(readings(&spoken), [spoken.clone(), a.clone()]);
+        assert!(!is_library_password(&spoken));
+        assert_eq!(readings("blue heron"), ["blue heron"]);
         assert_eq!(tidy_library_password(&a.replace('-', "  ")), Some(a));
         assert_eq!(tidy_library_password("correct horse battery staple"), None);
         assert_eq!(
