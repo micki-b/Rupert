@@ -175,6 +175,14 @@ footer.site a {
   color: var(--muted);
 }
 
+footer.site .macpip {
+  margin-left: auto;
+}
+
+footer.site .macpip img {
+  display: block;
+}
+
 /* MARK: Type and buttons */
 
 h1 {
