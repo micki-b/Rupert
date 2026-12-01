@@ -86,7 +86,7 @@ export interface Overview {
 }
 
 export interface Listed extends Entry {
-  meta: { title: string | null; tags: string[]; favorite: boolean; documentDate: string | null } | null;
+  meta: { title: string | null; tags: string[]; favorite: boolean; documentDate: string | null; protected: boolean } | null;
 }
 
 export interface DocInfo extends Hit {

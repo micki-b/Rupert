@@ -235,6 +235,8 @@ pub struct Hit {
     pub due_date: Option<String>,
     /// When it was marked done (#109), so a due date isn't shown as overdue.
     pub done: Option<String>,
+    /// A protected PDF (#183).
+    pub protected: bool,
 }
 
 /// A text still without vectors (#114), from [`Index::meaning_wanted`].
@@ -290,6 +292,8 @@ pub struct FolderMeta {
     pub currency: Option<String>,
     pub due_date: Option<String>,
     pub done: Option<String>,
+    /// A protected PDF (#183).
+    pub protected: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -1008,7 +1012,7 @@ impl Index {
             .prepare(
                 "SELECT d.source_id, d.rel_path, d.name, d.kind, d.size, d.mtime_ms, d.cloud,
                         d.title, d.tags, d.document_date, d.favorite, NULL,
-                        d.sender, d.amount, d.currency, d.due_date, d.done
+                        d.sender, d.amount, d.currency, d.due_date, d.done, d.protected
                  FROM fts JOIN docs d ON d.id = fts.rowid WHERE fts MATCH :q
                  ORDER BY bm25(fts, 8.0, 10.0, 0.0, 0.0, 0.0), d.name COLLATE NOCASE
                  LIMIT :limit",
@@ -1118,7 +1122,7 @@ impl Index {
         let mut rows = stmt.query(params![source_id]).map_err(db)?;
         while let Some(r) = rows.next().map_err(db)? {
             let h = hit(r).map_err(db)?;
-            let body: String = r.get(17).map_err(db)?;
+            let body: String = r.get(18).map_err(db)?;
             f(h, &body);
         }
         Ok(())
@@ -1134,7 +1138,7 @@ impl Index {
             .prepare(
                 "SELECT source_id, rel_path, name, kind, size, mtime_ms, cloud,
                         title, tags, document_date, favorite, NULL,
-                        sender, amount, currency, due_date, done
+                        sender, amount, currency, due_date, done, protected
                  FROM docs WHERE source_id = ?1 AND dir = ?2 ORDER BY name COLLATE NOCASE",
             )
             .map_err(db)?;
@@ -1177,7 +1181,7 @@ impl Index {
         self.conn
             .query_row(
                 "SELECT name, kind, size, mtime_ms, cloud, title, tags, document_date, favorite,
-                        notes, text_state, sender, amount, currency, due_date, done
+                        notes, text_state, sender, amount, currency, due_date, done, protected
                  FROM docs WHERE source_id = ?1 AND rel_path = ?2",
                 params![source_id, rel_path],
                 |r| {
@@ -1205,6 +1209,7 @@ impl Index {
                             currency: r.get(13)?,
                             due_date: r.get(14)?,
                             done: r.get(15)?,
+                            protected: r.get::<_, i64>(16)? != 0,
                         },
                         notes: r.get(9)?,
                         text_state: TextState::parse(&r.get::<_, String>(10)?),
@@ -1755,7 +1760,7 @@ impl Index {
             .conn
             .prepare(
                 "SELECT rel_path, title, tags, favorite, document_date,
-                        sender, amount, currency, due_date, done FROM docs
+                        sender, amount, currency, due_date, done, protected FROM docs
                  WHERE source_id = ?1 AND dir = ?2",
             )
             .map_err(db)?;
@@ -1774,6 +1779,7 @@ impl Index {
                         currency: r.get(7)?,
                         due_date: r.get(8)?,
                         done: r.get(9)?,
+                        protected: r.get::<_, i64>(10)? != 0,
                     },
                 ))
             })
@@ -2141,11 +2147,11 @@ fn tags_from_json(json: &str) -> Vec<String> {
 }
 
 /// The details from #108, after a search-style row's snippet.
-const DETAILS: &str = "d.sender, d.amount, d.currency, d.due_date, d.done";
+const DETAILS: &str = "d.sender, d.amount, d.currency, d.due_date, d.done, d.protected";
 
 /// A search-style row: source_id, rel_path, name, kind, size, mtime_ms,
 /// cloud, title, tags, document_date, favorite, snippet, then sender,
-/// amount, currency, due_date, done.
+/// amount, currency, due_date, done, protected.
 fn hit(r: &rusqlite::Row) -> rusqlite::Result<Hit> {
     let tags: String = r.get(8)?;
     Ok(Hit {
@@ -2170,6 +2176,7 @@ fn hit(r: &rusqlite::Row) -> rusqlite::Result<Hit> {
         currency: r.get(14)?,
         due_date: r.get(15)?,
         done: r.get(16)?,
+        protected: r.get::<_, i64>(17)? != 0,
     })
 }
 

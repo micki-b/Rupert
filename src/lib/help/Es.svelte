@@ -366,7 +366,7 @@
   <ul>
     <li>
       Los títulos, etiquetas y notas que agregues se guardan dentro del PDF, cifrados con él. Si el PDF no permite cambios o
-      está firmado, se guardan junto a él, cifrados con la misma contraseña. Sin la contraseña no se puede guardar nada.
+      está firmado, se guardan junto a él, cifrados con la misma contraseña. Sin la contraseña no se pueden guardar detalles; un escaneo de la bandeja de entrada igual se puede renombrar y archivar.
     </li>
     <li>
       Lo que dice un PDF protegido nunca se pone en el catálogo compartido de la carpeta, así que los otros dispositivos solo

@@ -342,7 +342,7 @@
   <ul>
     <li>
       Titles, tags and notes you add are saved inside the PDF, encrypted with it. If the PDF doesn't allow changes or is
-      signed, they're kept beside it, encrypted with the same password. Without the password nothing can be saved.
+      signed, they're kept beside it, encrypted with the same password. Without the password no details can be saved; a scan in the inbox can still be renamed and filed.
     </li>
     <li>
       What a protected PDF says is never put in the folder's shared catalog, so other devices know only its file name

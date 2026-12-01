@@ -455,22 +455,39 @@
   }
 
   async function file() {
-    if (!selected || !folderChoice || selected.locked) return;
+    if (!selected || !folderChoice) return;
     filing = true;
     error = null;
     const item = selected;
     const destination = folderChoice;
     try {
+      // A locked PDF (#183) is only renamed and moved: nothing can be saved
+      // in it without its password.
+      const details = item.locked
+        ? {
+            title: null,
+            documentDate: null,
+            tags: [],
+            notes: null,
+            favorite: false,
+            sender: null,
+            amount: null,
+            currency: null,
+            dueDate: null,
+          }
+        : {
+            title: form.title.trim() || null,
+            documentDate: form.documentDate || null,
+            tags: form.tags,
+            notes: form.notes.trim() || null,
+            favorite: form.favorite,
+            sender: form.sender.trim() || null,
+            amount: form.amount.trim() ? (parseAmount(form.amount) ?? form.amount.trim()) : null,
+            currency: form.amount.trim() ? form.currency.trim() || null : null,
+            dueDate: form.dueDate || null,
+          };
       const filed = await api.fileDocument(item.sourceId, item.relPath, {
-        title: form.title.trim() || null,
-        documentDate: form.documentDate || null,
-        tags: form.tags,
-        notes: form.notes.trim() || null,
-        favorite: form.favorite,
-        sender: form.sender.trim() || null,
-        amount: form.amount.trim() ? (parseAmount(form.amount) ?? form.amount.trim()) : null,
-        currency: form.amount.trim() ? form.currency.trim() || null : null,
-        dueDate: form.dueDate || null,
+        ...details,
         destSourceId: destination.sourceId,
         destDir: destination.dir,
         fileName: form.fileName.trim(),
@@ -837,6 +854,9 @@
         {/if}
         {#if selected.note}<p class="note small"><Icon name="warning" size={12} /> {selected.note}</p>{/if}
 
+        {#if selected.locked}
+          <p class="muted small">{m.protectedPdf.fileAnyway}</p>
+        {:else}
         <label class="field">
           <span>{m.inbox.title_}</span>
           <input
@@ -943,6 +963,7 @@
         <datalist id="inbox-currencies">
           {#each CURRENCIES as c (c)}<option value={c}></option>{/each}
         </datalist>
+        {/if}
         <div class="field">
           <span>{m.inbox.folder}</span>
           <FolderPicker
@@ -999,16 +1020,18 @@
             <span class="muted">{ext}</span>
           </div>
         </label>
+        {#if !selected.locked}
         <label class="field">
           <span>{m.inbox.notes}</span>
           <NotesBox bind:value={form.notes} rows={2} title={form.notes.trim() || undefined} />
         </label>
+        {/if}
 
         {#if error}<p class="error small">{error}</p>{/if}
         <div class="actions">
           <button
             class="primary"
-            disabled={!folderChoice || filing || selected.locked}
+            disabled={!folderChoice || filing}
             onclick={file}
             title={`${m.inbox.whatFilingDoes} (${os === "macos" ? "⌘↩" : "Ctrl+Enter"})`}
           >

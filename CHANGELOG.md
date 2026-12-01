@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Protected PDFs** (#183): PDFs that need a password, such as bank statements, open in Rupert. Enter the password once, in the details or in the inbox; Rupert keeps it in the system's keychain and tries it on your other protected PDFs. Their pages, text and search then work like any other document's, and the files stay protected. **Library health** lists the ones that still need a password, and **Settings ▸ Library** forgets the passwords.
+- **Protected PDFs** (#183): PDFs that need a password, such as bank statements, open in Rupert. Enter the password once, in the details or in the inbox; Rupert keeps it in the system's keychain and tries it on your other protected PDFs. Their pages, text and search then work like any other document's, and the files stay protected. Lists mark protected PDFs with a small lock, and a scan in the inbox can be renamed and filed without its password. **Library health** lists the ones that still need a password, and **Settings ▸ Library** forgets the passwords.
 - **What protected PDFs say stays out of synced files** (#183): the titles, tags and notes you add are saved inside the PDF, encrypted with it, or beside it encrypted with its password if the PDF doesn't allow changes or is signed. Until now they were kept readable in a hidden file beside it, and in cloud folders in the shared catalog; entering the password moves them and removes the readable copies. Ask Rupert shows protected PDFs only to Local AI, never to a cloud model, and a conversation with Local AI starts over when you switch to one. Update Rupert on all your computers: older versions still write the readable copies.
 
 ## 0.11.2 — 2026-11-29

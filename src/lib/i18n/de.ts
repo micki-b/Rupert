@@ -483,6 +483,7 @@ const de: Messages = {
   protectedPdf: {
     title: "Mit einem Passwort geschützt",
     explain: "Rupert kann dieses PDF erst anzeigen, lesen und durchsuchen, wenn Sie sein Passwort eingeben. Das Dokument bleibt auf der Festplatte und in der Cloud geschützt.",
+    fileAnyway: "Sie können es auch ohne das Passwort ablegen: Rupert benennt es dann nur um und verschiebt es. Die Angaben fügen Sie später hinzu.",
     needs: "Passwort nötig",
     password: "Passwort",
     show: "Passwort anzeigen",

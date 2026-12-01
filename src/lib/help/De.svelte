@@ -377,7 +377,7 @@
     <li>
       Titel, Tags und Notizen, die Sie hinzufügen, werden im PDF gespeichert und mit ihm verschlüsselt. Lässt das PDF keine
       Änderungen zu oder ist es signiert, werden sie daneben gespeichert, mit demselben Passwort verschlüsselt. Ohne das
-      Passwort lässt sich nichts speichern.
+      Passwort lassen sich keine Angaben speichern; ein Scan im Eingang lässt sich trotzdem umbenennen und ablegen.
     </li>
     <li>
       Was in einem geschützten PDF steht, kommt nie in den gemeinsamen Katalog des Ordners. Andere Geräte kennen daher nur

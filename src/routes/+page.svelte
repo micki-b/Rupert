@@ -67,6 +67,7 @@
   import MetaEditor from "#lib/MetaEditor.svelte";
   import PictureView from "#lib/PictureView.svelte";
   import DocStar from "#lib/DocStar.svelte";
+  import LockMark from "#lib/LockMark.svelte";
   import CloudBadge from "#lib/CloudBadge.svelte";
   import * as docActions from "#lib/doc-actions.svelte.ts";
   import MarkdownReader from "#lib/MarkdownReader.svelte";
@@ -2552,6 +2553,7 @@
             <span class="file-icon"><Icon name={h.kind === "pdf" ? "pdf" : "file"} size={15} /></span>
             <span class="star-space"></span>
             <strong>{h.title ?? h.name}</strong>
+            {#if h.protected}<LockMark />{/if}
             {#if h.title}<span class="muted r-name">{h.name}</span>{/if}
           </div>
           {#if h.snippet}
@@ -2752,6 +2754,7 @@
                         {:else}
                           <span class="file-name" title={e.title ?? undefined}>{e.name}</span>
                         {/if}
+                        {#if e.protected}<LockMark />{/if}
                         {#if e.tags?.length}<span class="row-tags">{@render tagChips(e.tags)}</span>{/if}
                         {#if e.cloud === "cloudOnly"}
                           <CloudBadge sourceId={source.id} doc={e} onclick={() => downloadDoc(source.id, e)} />

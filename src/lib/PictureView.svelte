@@ -7,6 +7,7 @@
   import Thumb, { thumbUrl } from "#lib/Thumb.svelte";
   import MarkdownView from "#lib/MarkdownView.svelte";
   import DocStar from "#lib/DocStar.svelte";
+  import LockMark from "#lib/LockMark.svelte";
   import CloudBadge from "#lib/CloudBadge.svelte";
   import RenameField from "#lib/RenameField.svelte";
   import { isMarkdown } from "#lib/markdown.ts";
@@ -175,7 +176,9 @@
             <Thumb {sourceId} entry={e} side={320} iconSize={48} />
           {/if}
         </span>
-        <span class="label" class:hidden={renaming === e.relPath}>{e.name}</span>
+        <span class="label" class:hidden={renaming === e.relPath}
+          >{#if e.protected}<LockMark size={12} />{" "}{/if}{e.name}</span
+        >
       </button>
       {#if renaming === e.relPath}
         <!-- Outside the tile's button: buttons can't hold inputs. -->
@@ -242,6 +245,7 @@
             {:else}
               <span>{current.title ?? current.name}</span>
             {/if}
+            {#if current.protected}<LockMark />{/if}
             {#if current.cloud === "cloudOnly"}<CloudBadge {sourceId} doc={current} onclick={() => ondownload(current!)} />{/if}
           </strong>
           <span class="muted">

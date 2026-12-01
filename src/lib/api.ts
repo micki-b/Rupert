@@ -48,6 +48,8 @@ export interface ListedEntry extends Entry {
   dueDate?: string | null;
   /** When it was marked done (#109): its due date is no longer overdue. */
   done?: string | null;
+  /** #183: a PDF protected with a password. */
+  protected?: boolean;
 }
 
 export interface Hit extends Entry {
@@ -66,6 +68,8 @@ export interface Hit extends Entry {
   /** YYYY-MM-DD: to pay by, or valid until. */
   dueDate?: string | null;
   done?: string | null;
+  /** #183: a PDF protected with a password. */
+  protected?: boolean;
 }
 
 export interface TagCount {
