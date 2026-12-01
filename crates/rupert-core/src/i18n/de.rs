@@ -838,8 +838,8 @@ pub(super) static MESSAGES: &[(&str, &str)] = &[
         "Das neu geschriebene PDF war nicht gleich dem Original, daher wurde nichts geändert.",
     ),
     (
-        "This document is encrypted with your library password. Remove its encryption to send it.",
-        "Dieses Dokument ist mit Ihrem Bibliothekspasswort verschlüsselt. Entfernen Sie die Verschlüsselung, um es zu senden.",
+        "This document is encrypted with your library password, so it isn't sent as it is.",
+        "Dieses Dokument ist mit Ihrem Bibliothekspasswort verschlüsselt und wird daher nicht unverändert gesendet.",
     ),
     (
         "The password couldn't be kept in this computer's keychain.",

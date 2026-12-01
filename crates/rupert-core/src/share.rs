@@ -221,7 +221,8 @@ fn new_folder(dir: &Path, prefix: &str) -> Result<PathBuf> {
 fn refuse_library_password(path: &Path) -> Result<()> {
     if crate::encrypt::with_library_password(path)? || crate::catalog::says_library(path) {
         return Err(Error::Unsupported(
-            tr("This document is encrypted with your library password. Remove its encryption to send it.").into(),
+            tr("This document is encrypted with your library password, so it isn't sent as it is.")
+                .into(),
         ));
     }
     Ok(())

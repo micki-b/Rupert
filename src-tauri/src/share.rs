@@ -139,6 +139,8 @@ pub struct SendInfo {
     pub library: usize,
     /// Documents that aren't PDFs and can't have a password.
     pub others: usize,
+    /// PDFs whose password Rupert doesn't know: they keep it.
+    pub locked: usize,
 }
 
 impl SendInfo {
@@ -150,6 +152,8 @@ impl SendInfo {
             self.library += 1;
         } else if d.hit.protected && d.text_state != TextState::Locked {
             self.protected += 1;
+        } else if d.hit.protected {
+            self.locked += 1;
         }
     }
 }

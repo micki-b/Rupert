@@ -390,6 +390,35 @@
       geschützten PDFs lesbar daneben auf.
     </li>
   </ul>
+  <h3 id="encrypting">Dokumente verschlüsseln</h3>
+  <p>
+    Klicken Sie mit der rechten Maustaste auf ein PDF (oder mehrere ausgewählte) und wählen Sie <b>Verschlüsseln …</b>, damit
+    es auf der Festplatte und in der Cloud nicht lesbar ist. In Rupert ändert sich nichts: Sie können es weiterhin ansehen,
+    durchsuchen und seine Angaben bearbeiten. Andere PDF-Programme fragen nach Ihrem <b>Bibliothekspasswort</b>.
+    <b>Verschlüsselung entfernen …</b> macht es rückgängig.
+  </p>
+  <p>
+    Das Bibliothekspasswort sind sechs Wörter, die Rupert beim ersten Mal erstellt, ein Passwort für alles, was Sie
+    verschlüsseln. Es wird {keychain} aufbewahrt. <b>Drucken Sie das Wiederherstellungsblatt</b> und bewahren Sie es sicher
+    auf: Ohne diese Wörter lassen sich die Dokumente nicht mehr öffnen, und niemand kann sie wiederherstellen. Einstellungen
+    ▸ Bibliothek zeigt es erneut. Geben Sie auf einem anderen Computer die Wörter ein, wenn Rupert nach dem Passwort eines
+    verschlüsselten Dokuments fragt.
+  </p>
+  <ul>
+    <li>Ältere Kopien bleiben lesbar: im Versionsverlauf und Papierkorb Ihres Cloud-Dienstes und in Backups.</li>
+    <li>Datei- und Ordnernamen, Größen und Daten sind weiterhin zu sehen.</li>
+    <li>
+      Rupert schreibt eine neue Datei und prüft, ob sie dem Original gleicht, bevor es dieses ersetzt. Signierte,
+      eingeschränkte oder beschädigte PDFs bleiben, wie sie sind.
+    </li>
+    <li>
+      <b>Senden:</b> Teilen …, Per E-Mail senden … und Exportieren … fragen, wie die Kopie mitgehen soll: mit einem Passwort
+      nur für dieses Mal oder ungeschützt. Ihr Bibliothekspasswort geht nie mit. <b>Mit Passwort teilen …</b> macht dasselbe
+      mit jedem PDF. Das Passwort einer Kopie bewahrt Rupert nicht auf. Verschlüsselte Dokumente lassen sich nicht in andere
+      Apps ziehen.
+    </li>
+    <li>In der Liste eines Exports erscheinen geschützt mitgehende Dokumente nur mit Dateiname und Ordner.</li>
+  </ul>
   <h3 id="online-only">Dateien, die nur online verfügbar sind</h3>
   <p>
     iCloud Drive, OneDrive und Google Drive können Dateien nur in der Cloud behalten, um Platz zu sparen. Rupert zeigt

@@ -40,6 +40,7 @@
   }
 </script>
 
+<div class="fields">
 {#if !only}
   <fieldset>
     <legend>{m.sending.howLegend}</legend>
@@ -70,9 +71,15 @@
 {:else if choice === "unprotected"}
   <p class="note warn">{m.sending.unprotectedNote}</p>
 {/if}
-{#if info.protected > info.library && choice !== "asIs"}<p class="note">{m.sending.cantChange}</p>{/if}
+{#if (info.locked || info.protected > info.library) && choice !== "asIs"}<p class="note">{m.sending.cantChange}</p>{/if}
+</div>
 
 <style>
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
   fieldset {
     border: 0;
     margin: 0;

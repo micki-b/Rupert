@@ -379,6 +379,38 @@
       protegidos en forma legible junto a ellos.
     </li>
   </ul>
+  <h3 id="encrypting">Cifrar documentos</h3>
+  <p>
+    Hacé clic derecho en un PDF (o en varios seleccionados) y elegí <b>Cifrar…</b> para que no se pueda leer en el disco ni
+    en la nube. En Rupert no cambia nada: lo seguís viendo, buscando y editando sus detalles. Otros programas de PDF piden la
+    <b>contraseña de tu biblioteca</b>. <b>Quitar el cifrado…</b> lo deshace.
+  </p>
+  <p>
+    La contraseña de la biblioteca son seis palabras que Rupert crea la primera vez, una sola contraseña para todo lo que
+    cifres. Rupert la guarda en {keychain}. <b>Imprimí la hoja de recuperación</b> y guardala en un lugar seguro: sin estas
+    palabras los documentos no se pueden volver a abrir, y nadie las puede recuperar. Configuración ▸ Biblioteca la vuelve a
+    mostrar. En otra computadora, escribí las palabras cuando Rupert pida la contraseña de un documento cifrado.
+  </p>
+  <ul>
+    <li>
+      Las copias anteriores siguen siendo legibles: en el historial de versiones y la papelera de tu servicio en la nube, y en
+      las copias de seguridad.
+    </li>
+    <li>Los nombres de archivos y carpetas, los tamaños y las fechas se siguen viendo.</li>
+    <li>
+      Rupert escribe un archivo nuevo y comprueba que sea igual al original antes de reemplazarlo. Los PDF firmados,
+      restringidos o dañados quedan como están.
+    </li>
+    <li>
+      <b>Enviar:</b> Compartir…, Enviar por correo… y Exportar… preguntan cómo tiene que ir la copia: con una contraseña solo
+      para esa vez, o sin protección. La contraseña de tu biblioteca nunca va. <b>Compartir con contraseña…</b> hace lo mismo
+      con cualquier PDF. Rupert no guarda la contraseña de una copia. Los documentos cifrados no se pueden arrastrar a otras
+      apps.
+    </li>
+    <li>
+      En la lista de una exportación, los documentos que van protegidos aparecen solo con su nombre de archivo y su carpeta.
+    </li>
+  </ul>
   <h3 id="online-only">Archivos solo en línea</h3>
   <p>
     iCloud Drive, OneDrive y Google Drive pueden dejar archivos solo en la nube, para ahorrar espacio. Rupert los muestra

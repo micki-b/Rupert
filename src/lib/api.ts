@@ -517,6 +517,8 @@ export interface SendInfo {
   library: number;
   /** Documents that aren't PDFs and can't have a password. */
   others: number;
+  /** PDFs whose password Rupert doesn't know: they keep it. */
+  locked: number;
 }
 
 export interface ExportPlan {

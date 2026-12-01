@@ -354,6 +354,32 @@
       readable beside them.
     </li>
   </ul>
+  <h3 id="encrypting">Encrypting documents</h3>
+  <p>
+    Right-click a PDF (or several selected ones) and choose <b>Encrypt…</b> to keep it unreadable on disk and in the cloud.
+    In Rupert nothing changes: you can still see, search and edit its details. Other PDF programs ask for your
+    <b>library password</b>. <b>Remove Encryption…</b> undoes it.
+  </p>
+  <p>
+    The library password is six words Rupert makes the first time, one password for everything you encrypt. Rupert keeps it in
+    {keychain}. <b>Print the recovery sheet</b> and keep it somewhere safe: without these words the documents can't be opened
+    again, and nobody can recover them. Settings ▸ Library shows it again. On another computer, type the words when Rupert
+    asks for an encrypted document's password.
+  </p>
+  <ul>
+    <li>Older copies stay readable: in your cloud service's version history and trash, and in backups.</li>
+    <li>File and folder names, sizes and dates can still be seen.</li>
+    <li>
+      Rupert writes a new file and checks that it's the same as the original before replacing it. PDFs that are signed,
+      restricted or damaged are left as they are.
+    </li>
+    <li>
+      <b>Sending:</b> Share…, Email… and Export… ask how the copy should go: with a password for this one time, or
+      unprotected. Your library password never goes along. <b>Share with a Password…</b> does the same for any PDF. Rupert
+      doesn't keep the password of a copy. Encrypted documents can't be dragged to other apps.
+    </li>
+    <li>In an export's list, documents that go protected appear only with their file name and folder.</li>
+  </ul>
   <h3 id="online-only">Online-only files</h3>
   <p>
     iCloud Drive, OneDrive and Google Drive can keep files in the cloud only, to save space. Rupert shows them with a cloud icon

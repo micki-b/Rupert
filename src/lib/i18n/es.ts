@@ -531,7 +531,7 @@ const es: Messages = {
   },
   /** Sending protected PDFs, and with a password (#183). */
   sending: {
-    howLegend: "Los PDF van",
+    howLegend: "Cómo van los PDF",
     asIs: "Como están",
     ownPassword: "Como están, con su propia contraseña",
     withPassword: "Protegidos con una contraseña solo para esta vez",
@@ -541,7 +541,7 @@ const es: Messages = {
     passwordNote: "Pasásela a quien lo recibe por otro medio, por ejemplo por teléfono. Rupert no la guarda.",
     othersNote: (n: number): string => (n === 1 ? "1 documento no es PDF y va sin protección." : `${num(n)} documentos no son PDF y van sin protección.`),
     unprotectedNote: "Cualquiera que reciba la copia la puede leer.",
-    cantChange: "Los PDF que protegió otra persona y no permiten cambios conservan su propia contraseña.",
+    cantChange: "Los PDF que protegió otra persona conservan su propia contraseña si Rupert no la conoce o si no permiten cambios.",
     title: (n: number): string => (n === 1 ? "Enviar un documento protegido" : `Enviar ${num(n)} documentos`),
     withPasswordTitle: (n: number): string => (n === 1 ? "Compartir con contraseña" : `Compartir ${num(n)} documentos con contraseña`),
     intro: (p: number, n: number): string => (n === 1 ? "Está cifrado en tu biblioteca. ¿Cómo tiene que ir la copia?" : p < n ? `${num(p)} de ${num(n)} documentos están protegidos. ¿Cómo tienen que ir las copias?` : "Están protegidos. ¿Cómo tienen que ir las copias?"),

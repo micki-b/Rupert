@@ -522,7 +522,7 @@ const en = {
   },
   /** Sending protected PDFs, and with a password (#183). */
   sending: {
-    howLegend: "PDFs go",
+    howLegend: "How the PDFs go along",
     asIs: "As they are",
     ownPassword: "As they are, with their own password",
     withPassword: "Protected with a password for this one time",
@@ -532,7 +532,7 @@ const en = {
     passwordNote: "Give it to the recipient another way, for instance by phone. Rupert doesn't keep it.",
     othersNote: (n: number): string => (n === 1 ? "1 document isn't a PDF and goes unprotected." : `${num(n)} documents aren't PDFs and go unprotected.`),
     unprotectedNote: "Anyone who gets the copy can read it.",
-    cantChange: "PDFs protected by someone else that don't allow changes keep their own password.",
+    cantChange: "PDFs someone else protected keep their own password if Rupert doesn't know it or they don't allow changes.",
     title: (n: number): string => (n === 1 ? "Send a protected document" : `Send ${num(n)} documents`),
     withPasswordTitle: (n: number): string => (n === 1 ? "Share with a password" : `Share ${num(n)} documents with a password`),
     intro: (p: number, n: number): string => (n === 1 ? "It's encrypted in your library. How should the copy go?" : p < n ? `${num(p)} of ${num(n)} documents are protected. How should the copies go?` : "They're protected. How should the copies go?"),
