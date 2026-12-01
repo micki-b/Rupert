@@ -725,7 +725,8 @@
       <b>With an iPhone or iPad nearby</b> (Continuity Camera), no app is needed: click <b>Scan…</b> in the inbox, then
       <b>Scan with iPhone…</b>, or choose <b>File ▸ Import from iPhone or iPad</b>, and pick <b>Scan Documents</b> under
       your iPhone. Scan the pages on the iPhone and tap <b>Save</b>: the PDF goes straight into the inbox. The iPhone has
-      to be signed in to the same Apple Account as the Mac, with Wi-Fi and Bluetooth on.
+      to be signed in to the same Apple Account as the Mac, with Wi-Fi and Bluetooth on. If the iPhone's camera opens but
+      shows no picture, restart the iPhone.
     </p>
   {/if}
   <p>

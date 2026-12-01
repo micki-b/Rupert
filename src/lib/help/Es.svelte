@@ -791,7 +791,8 @@
       en la bandeja de entrada y después en <b>Escanear con el iPhone…</b>, o elegí <b>Archivo ▸ Importar desde el iPhone o
       iPad</b>, y elegí <b>Escanear documentos</b> debajo de tu iPhone. Escaneá las páginas en el iPhone y tocá
       <b>Guardar</b>: el PDF va directo a la bandeja de entrada. El iPhone tiene que tener la misma cuenta de Apple que la
-      Mac, con Wi-Fi y Bluetooth activados.
+      Mac, con Wi-Fi y Bluetooth activados. Si la cámara del iPhone se abre pero no muestra ninguna imagen, reiniciá el
+      iPhone.
     </p>
   {/if}
   <p>

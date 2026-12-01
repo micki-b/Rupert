@@ -804,7 +804,8 @@
       auf <b>Scannen …</b> und dann auf <b>Mit dem iPhone scannen …</b>, oder wählen Sie <b>Ablage ▸ Von iPhone oder iPad
       importieren</b>, und wählen Sie unter Ihrem iPhone <b>Dokumente scannen</b>. Scannen Sie die Seiten auf dem iPhone
       und tippen Sie auf <b>Sichern</b>: Das PDF kommt direkt in den Eingang. Das iPhone muss mit demselben Apple Account
-      angemeldet sein wie der Mac, mit WLAN und Bluetooth eingeschaltet.
+      angemeldet sein wie der Mac, mit WLAN und Bluetooth eingeschaltet. Öffnet sich die Kamera des iPhones, zeigt aber
+      kein Bild, starten Sie das iPhone neu.
     </p>
   {/if}
   <p>
