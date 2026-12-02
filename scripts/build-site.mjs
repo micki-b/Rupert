@@ -146,8 +146,8 @@ function render(html, { lang, path, current, title, description, only = false })
     .replace("{{head}}", head.trim())
     .replace("{{header}}", header.trim())
     .replace("{{footer}}", read("_footer.html").trim())
-    .replace("{{title}}", title ?? "")
-    .replace("{{description}}", description ?? "")
+    .replaceAll("{{title}}", title ?? "")
+    .replaceAll("{{description}}", description ?? "")
     .replace("{{langlinks}}", langLinks(lang, path, only));
   text = text.replace(/\{\{t\.([\w.]+)\}\}/g, (m, key) => {
     if (!(key in t)) problems.push(`${lang}${path}: no text "${key}"`);
