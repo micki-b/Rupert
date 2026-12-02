@@ -284,8 +284,15 @@ h2,
 
 .hero2 {
   text-align: center;
-  padding-top: 64px;
+  padding-top: 40px;
   padding-bottom: 8px;
+}
+
+.hero-owl {
+  display: block;
+  width: 132px;
+  height: auto;
+  margin: 0 auto 14px;
 }
 
 .hero2 h1 {
@@ -1408,7 +1415,7 @@ article.text code {
     font-size: 16px;
   }
   .hero2 {
-    padding-top: 40px;
+    padding-top: 24px;
   }
   .band {
     margin-top: 64px;
