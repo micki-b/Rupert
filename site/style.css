@@ -104,6 +104,34 @@ header.site .wrap {
   border-radius: 8px;
 }
 
+/* Rupert and his cousin: "Rupert / (Roberto's icon)", and the same there. */
+.brands {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brands .slash {
+  color: var(--muted);
+  font-size: 19px;
+}
+
+.cousin {
+  display: flex;
+  border-radius: 8px;
+  transition: transform 0.15s;
+}
+
+.cousin:hover {
+  transform: translateY(-1px);
+}
+
+.cousin img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+
 nav.site {
   margin-left: auto;
   display: flex;
