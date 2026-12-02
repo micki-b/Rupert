@@ -2,6 +2,25 @@
 
 One block per build uploaded to Google Play, newest first. Paste the whole block into Play Console's **Release notes** field (Test and release ▸ Testing ▸ Closed testing, or Production ▸ Create new release): the tags are Play's language codes, and Play fills in each language from its tag. At most 500 characters per language. Each block covers everything since the previous build on Google Play, not only its own version.
 
+## 0.12.0 (version code: added after the build)
+
+Since 0.11.1 (0.11.2 changed only the computer version).
+
+```
+<en-US>
+Protected PDFs: PDFs that need a password, such as bank statements, and documents you encrypted with Rupert on your computer are marked with a lock. Your phone finds them by their file name, and they open in your PDF app, which asks for the password.
+</en-US>
+<es-419>
+PDF protegidos: los PDF que piden contraseña, como los resúmenes del banco, y los documentos que cifraste con Rupert en tu computadora llevan un candado. Tu teléfono los encuentra por el nombre del archivo y se abren en tu app de PDF, que te pide la contraseña.
+</es-419>
+<es-ES>
+PDF protegidos: los PDF que piden contraseña, como los resúmenes del banco, y los documentos que cifraste con Rupert en tu computadora llevan un candado. Tu teléfono los encuentra por el nombre del archivo y se abren en tu app de PDF, que te pide la contraseña.
+</es-ES>
+<de-DE>
+Geschützte PDFs: PDFs mit Passwort, etwa Kontoauszüge, und Dokumente, die Sie mit Rupert auf Ihrem Computer verschlüsselt haben, tragen ein Schloss. Ihr Telefon findet sie über den Dateinamen, und sie öffnen sich in Ihrer PDF-App, die nach dem Passwort fragt.
+</de-DE>
+```
+
 ## 0.11.1 (version code 263330403)
 
 Since 0.10.2 (0.11.0 changed only the computer version).
