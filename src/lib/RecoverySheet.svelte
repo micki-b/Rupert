@@ -11,8 +11,18 @@
   let error = $state<string | null>(null);
   const today = new Date().toLocaleDateString(undefined, { dateStyle: "long" });
 
+  // The page's title names the PDF when the sheet is saved from the print
+  // dialog. Printing returns before the dialog closes (macOS), so the title
+  // goes back only when the sheet does. Window titles are set separately.
+  let titleBefore: string | null = null;
+  $effect(() => () => {
+    if (titleBefore !== null) document.title = titleBefore;
+  });
+
   async function print() {
     error = null;
+    titleBefore ??= document.title;
+    document.title = m.encrypt.sheetTitle;
     try {
       await api.printRecoverySheet();
     } catch (e) {
