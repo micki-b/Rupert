@@ -3,10 +3,12 @@
 <!-- Merged into the macOS app's Info.plist by Tauri. -->
 <plist version="1.0">
 <dict>
-	<!-- Only standard encryption (HTTPS through the system and rustls), so
-	     App Store Connect needs no export compliance documents. -->
+	<!-- Standard algorithms outside Apple's system (AES-256 for protected
+	     PDFs, PBKDF2, rustls), so App Store Connect asks about encryption
+	     with each build. No documents while the app isn't sold in France
+	     (docs/app-store/ios/listing.md, Export compliance). -->
 	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
+	<true/>
 	<!-- Rupert's languages, so macOS shows its own panels (open, save,
 	     share) in them, and offers the per-app language setting. -->
 	<key>CFBundleDevelopmentRegion</key>

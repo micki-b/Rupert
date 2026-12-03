@@ -21,8 +21,10 @@
 			</array>
 		</dict>
 	</array>
-	<!-- Only standard encryption (HTTPS): answers App Store export compliance. -->
+	<!-- Standard algorithms outside Apple's system (AES-256, PBKDF2, rustls):
+	     App Store Connect asks about encryption with each build
+	     (docs/app-store/ios/listing.md, Export compliance). -->
 	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
+	<true/>
 </dict>
 </plist>

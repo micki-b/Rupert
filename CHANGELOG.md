@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12.0 — 2026-12-01
+## 0.12.0 — 2026-12-03
 
 Protected and encrypted PDFs.
 
