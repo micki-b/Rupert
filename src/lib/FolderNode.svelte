@@ -1,8 +1,9 @@
 <script lang="ts">
   // One folder in the sidebar tree. Children are listed only when expanded,
-  // and re-listed when the watcher reports a change in this folder.
+  // and re-listed when the watcher reports a change in this folder. Only a
+  // folder that holds folders shows the disclosure chevron.
   import { onMount, tick, type Snippet } from "svelte";
-  import { api, type Entry } from "./api";
+  import { api, type TreeFolder } from "./api";
   import { changes } from "./changes.svelte";
   import Icon from "./Icon.svelte";
   import FolderNode from "./FolderNode.svelte";
@@ -32,6 +33,8 @@
     onrenamecancel?: () => void;
     /** Opens the folders down to this one (e.g. the current choice in a picker). */
     expandTo?: { sourceId: string; relPath: string } | null;
+    /** From the parent's listing; until known (a source's top), assumed. */
+    hasSubfolders?: boolean;
   }
   let {
     sourceId,
@@ -49,6 +52,7 @@
     onrename,
     onrenamecancel,
     expandTo = null,
+    hasSubfolders = true,
   }: Props = $props();
 
   const editing = $derived(!!relPath && renaming?.sourceId === sourceId && renaming.relPath === relPath);
@@ -62,7 +66,9 @@
 
   let expanded = $state(false);
   let row: HTMLDivElement | undefined = $state();
-  let children = $state<Entry[] | null>(null);
+  let children = $state<TreeFolder[] | null>(null);
+  // Once listed, the folder itself says; before, the parent's listing does.
+  const canExpand = $derived(children ? children.length > 0 : hasSubfolders);
 
   onMount(() => {
     const leadsTo =
@@ -80,7 +86,8 @@
 
   async function load() {
     try {
-      children = (await api.listDir(sourceId, relPath)).filter((e) => e.isDir);
+      children = await api.listFolders(sourceId, relPath);
+      if (children.length === 0) expanded = false;
     } catch {
       children = [];
     }
@@ -88,13 +95,16 @@
 
   function toggle(event: MouseEvent) {
     event.stopPropagation();
+    if (!expanded && !canExpand) return;
     expanded = !expanded;
     if (expanded && children === null) load();
   }
 
   $effect(() => {
     changes.tick;
-    if (expanded && changes.affects(sourceId, relPath)) load();
+    // Closed folders too: a first subfolder brings the chevron, and the
+    // last one leaving takes it away.
+    if (changes.affects(sourceId, relPath)) load();
   });
 </script>
 
@@ -122,7 +132,7 @@
   <button
     class="disclosure"
     class:open={expanded}
-    class:none={children !== null && children.length === 0}
+    class:none={!canExpand}
     onclick={toggle}
     aria-label={expanded ? m.common.collapse : m.common.expand}
     tabindex="-1"
@@ -156,6 +166,7 @@
       {onrename}
       {onrenamecancel}
       {expandTo}
+      hasSubfolders={child.hasSubfolders}
     />
   {/each}
 {/if}

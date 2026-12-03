@@ -33,6 +33,14 @@ export interface Entry {
   cloud: CloudState;
 }
 
+/** A folder in the sidebar tree. */
+export interface TreeFolder {
+  name: string;
+  relPath: string;
+  /** Holds folders of its own, so it can be expanded. */
+  hasSubfolders: boolean;
+}
+
 /** A folder entry plus what the index knows about it. */
 export interface ListedEntry extends Entry {
   title?: string | null;
@@ -681,6 +689,8 @@ export const api = {
     invoke<Source>("update_source", { id, ...changes }),
   listDir: (sourceId: string, relPath: string) =>
     invoke<ListedEntry[]>("list_dir", { sourceId, relPath }),
+  /** The folders inside a folder, for the sidebar tree. */
+  listFolders: (sourceId: string, relPath: string) => invoke<TreeFolder[]>("list_folders", { sourceId, relPath }),
   openEntry: (sourceId: string, relPath: string) =>
     invoke<void>("open_entry", { sourceId, relPath }),
   /** Moves a document (with its sidecar) or a folder to the Trash / Recycle Bin. */
