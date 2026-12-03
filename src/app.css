@@ -12,6 +12,8 @@
   --cloud: #4a7fb5;
   --danger: #b3412f;
   --danger-soft: rgba(179, 65, 47, 0.1);
+  /* An empty favorite star in a list row, until the row is pointed at. */
+  --star-faint: 0.45;
 
   font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif;
   font-size: 13px;
@@ -35,6 +37,7 @@
     --cloud: #7fb0e0;
     --danger: #e07a68;
     --danger-soft: rgba(224, 122, 104, 0.14);
+    --star-faint: 0.4;
   }
 }
 

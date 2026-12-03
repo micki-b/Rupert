@@ -578,13 +578,15 @@
   </p>
   <h3>Favoriten</h3>
   <p>
-    Klicken Sie auf den ☆ an einem Dokument, um es zum Favoriten zu machen. Er erscheint, wenn Sie in der Liste, bei
-    den Symbolen oder in den Suchergebnissen auf ein Dokument zeigen, und immer in seinen Angaben und in der Galerie;
-    Favoriten behalten ihren ★. Klicken Sie auf den ★, um ihn zu entfernen. Bei einem PDF, das nur online verfügbar
-    ist, lädt das Entfernen des Sterns die Datei herunter, weil der Stern in der Datei gespeichert ist. Markieren Sie
-    einen Ordner mit dem ☆ neben seinem Pfad über der Dokumentliste oder mit seinem ☆ in der Liste. <b>Favoriten</b> in der Seitenleiste zeigt
-    beides. Favoriten werden mit den Dateien gespeichert und
-    erscheinen deshalb auch auf Ihren anderen Computern und auf dem iPhone.
+    Klicken Sie auf den ☆ an einem Dokument, um es zum Favoriten zu machen, oder wählen Sie nach einem Rechtsklick
+    <b>Zu Favoriten hinzufügen</b>. In der Liste und in den Suchergebnissen hat jedes Dokument einen blassen ☆; bei den
+    Symbolen erscheint er, wenn Sie auf ein Dokument zeigen, und in den Angaben und in der Galerie ist er immer da.
+    Favoriten behalten ihren ★: Klicken Sie darauf oder wählen Sie <b>Aus Favoriten entfernen</b>, um ihn zu
+    entfernen. Bei einem PDF, das nur online verfügbar ist, lädt das Entfernen des Sterns die Datei herunter, weil der
+    Stern in der Datei gespeichert ist. Einen Ordner markieren Sie genauso: mit dem ☆ neben seinem Pfad über der
+    Dokumentliste, mit seinem ☆ in der Liste oder mit <b>Zu Favoriten hinzufügen</b> nach einem Rechtsklick auf ihn in
+    der Liste oder der Seitenleiste. <b>Favoriten</b> in der Seitenleiste zeigt beides. Favoriten werden mit den
+    Dateien gespeichert und erscheinen deshalb auch auf Ihren anderen Computern und auf dem iPhone.
   </p>
   <h3 id="saved-searches">Gespeicherte Suchen</h3>
   <p>
