@@ -31,6 +31,9 @@
   "android.joinGroup": "1. Der Testergruppe beitreten",
   "android.becomeTester": "2. Am Play-Store-Test teilnehmen",
 
+  "new.badge": "Neu in 0.12",
+  "new.pill": "Geschützte und verschlüsselte PDFs",
+
   "dn.label": "Rupert auf einem Mac, im hellen und im dunklen Modus",
   "dn.alt": "Rupert auf einem Mac im hellen Modus: ein Ordner mit Versicherungsdokumenten als große Symbole, mit Titel, Datum und Tags des ausgewählten Dokuments",
   "dn.light": "Hell",
@@ -69,6 +72,16 @@
   "scan.s2": "<b>Es landet in Ihrem Eingang,</b> als ein PDF in iCloud Drive, OneDrive oder Google Drive.",
   "scan.s3": "<b>Rupert liest es</b> auf Ihrem Computer und schlägt Titel, Datum, Tags und Ordner vor.",
   "scan.s4": "<b>Ein Klick legt es ab,</b> umbenannt und mit seinen Angaben im PDF.",
+
+  "secure.eyebrow": "Neu in 0.12 · Geschützte PDFs",
+  "secure.h2a": "Verschlossen auf der Festplatte.",
+  "secure.h2b": "Offen in Rupert.",
+  "secure.p": "Kontoauszüge und Gehaltsabrechnungen kommen oft mit Passwort. Geben Sie es einmal ein, und Rupert liest, durchsucht und zeigt sie wie jedes andere Dokument, während die Dateien geschützt bleiben. Die wichtigsten Dokumente können Sie selbst verschlüsseln.",
+  "secure.t1": "<b>Passwort einmal eingeben.</b> Rupert bewahrt es im Schlüsselbund Ihres Computers auf und probiert es bei Ihren anderen geschützten PDFs.",
+  "secure.t2": "<b>Verschlüsseln, was zählt.</b> Ein Bibliothekspasswort aus sechs Wörtern macht die Dokumente Ihrer Wahl auf der Festplatte und in der Cloud unlesbar und öffnet sie in jeder PDF-App. Ein Wiederherstellungsblatt bewahrt die Wörter auf Papier auf.",
+  "secure.t3": "<b>Mit eigenem Passwort senden.</b> Eine Kopie, die Sie teilen, bekommt ein neues Passwort nur für dieses Mal; Ihres verlässt den Computer nie.",
+  "secure.t4": "<b>Auf allen Ihren Computern und Ihrem iPhone.</b> Ihre anderen Computer finden verschlüsselte Dokumente in Cloud-Ordnern, ohne sie herunterzuladen, und das iPhone öffnet sie mit den sechs Wörtern.",
+  "secure.alt": "Rupert auf einem Mac: ein Ordner „Medical“, in dem drei Dokumente ein Schloss tragen, und die Angaben fragen nach dem Passwort des ausgewählten PDFs",
 
   "more.h2": "Alles, was ein guter Bibliothekar sonst noch tut",
   "more.folders.h": "Ihre Ordner bleiben Ihre Bibliothek",

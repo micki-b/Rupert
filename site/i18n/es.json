@@ -31,6 +31,9 @@
   "android.joinGroup": "1. Sumate al grupo de testers",
   "android.becomeTester": "2. Sumate a la prueba en Play Store",
 
+  "new.badge": "Nuevo en 0.12",
+  "new.pill": "PDF protegidos y cifrados",
+
   "dn.label": "Rupert en una Mac, en modo claro y oscuro",
   "dn.alt": "Rupert en una Mac en modo claro: una carpeta de documentos de seguros como íconos grandes, con el título, la fecha y las etiquetas del documento elegido",
   "dn.light": "Claro",
@@ -69,6 +72,16 @@
   "scan.s2": "<b>Llega a tu bandeja de entrada,</b> un solo PDF en iCloud Drive, OneDrive o Google Drive.",
   "scan.s3": "<b>Rupert lo lee</b> en tu computadora y sugiere título, fecha, etiquetas y carpeta.",
   "scan.s4": "<b>Con un clic queda archivado,</b> renombrado y con sus detalles guardados en el PDF.",
+
+  "secure.eyebrow": "Nuevo en 0.12 · PDF protegidos",
+  "secure.h2a": "Cerrados en el disco.",
+  "secure.h2b": "Abiertos en Rupert.",
+  "secure.p": "Los resúmenes del banco y los recibos de sueldo suelen venir con contraseña. La escribís una vez, y Rupert los lee, los busca y los muestra como a cualquier otro documento, mientras los archivos siguen protegidos. Los documentos que más importan los podés cifrar vos.",
+  "secure.t1": "<b>Escribís la contraseña una vez.</b> Rupert la guarda en el llavero de tu computadora y la prueba con tus otros PDF protegidos.",
+  "secure.t2": "<b>Cifrá lo que importa.</b> Una contraseña de la biblioteca, de seis palabras, deja los documentos que elijas ilegibles en el disco y en la nube, y los abre en cualquier app de PDF. Una hoja de recuperación guarda las palabras en papel.",
+  "secure.t3": "<b>Mandá una copia con su propia contraseña.</b> Lo que compartís lleva una contraseña nueva solo para esa vez; la tuya nunca sale.",
+  "secure.t4": "<b>En todas tus computadoras y en tu iPhone.</b> Tus otras computadoras encuentran los documentos cifrados en carpetas en la nube sin descargarlos, y el iPhone los abre con las seis palabras.",
+  "secure.alt": "Rupert en una Mac: una carpeta Medical donde tres documentos llevan un candado, y Detalles pide la contraseña del PDF elegido",
 
   "more.h2": "Todo lo demás que hace un buen bibliotecario",
   "more.folders.h": "Tus carpetas siguen siendo tu biblioteca",
