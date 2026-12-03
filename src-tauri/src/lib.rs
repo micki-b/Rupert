@@ -364,6 +364,21 @@ async fn list_dir(
         .collect())
 }
 
+/// The folders inside a folder, for the sidebar tree: each says whether it
+/// holds folders, so only those get a disclosure chevron.
+#[tauri::command]
+async fn list_folders(
+    source_id: String,
+    rel_path: String,
+    state: State<'_, AppState>,
+) -> CmdResult<Vec<rupert_core::TreeFolder>> {
+    let source = state.source(&source_id)?;
+    tauri::async_runtime::spawn_blocking(move || rupert_core::list_folders(&source.root, &rel_path))
+        .await
+        .map_err(err)?
+        .map_err(err)
+}
+
 /// Opens a file in its default app. For online-only files this is what
 /// triggers the download — only ever on an explicit user action.
 #[tauri::command]
@@ -2125,6 +2140,7 @@ pub fn run() {
             update_source,
             refresh_sources,
             list_dir,
+            list_folders,
             open_entry,
             reveal_entry,
             trash_entry,

@@ -179,6 +179,57 @@ pub fn list_dir(root: &Path, rel: &str, show_all_types: bool) -> Result<Vec<Entr
     Ok(entries)
 }
 
+/// A folder in the sidebar tree, and whether it can be expanded.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeFolder {
+    pub name: String,
+    pub rel_path: String,
+    /// Holds a folder that [`list_dir`] would show.
+    pub has_subfolders: bool,
+}
+
+/// The folders directly inside `rel`, sorted as [`list_dir`] sorts them,
+/// each with whether it holds folders of its own (so the tree only offers
+/// to expand those). One more directory listing per folder: names and
+/// attributes only, nothing is opened.
+pub fn list_folders(root: &Path, rel: &str) -> Result<Vec<TreeFolder>> {
+    Ok(list_dir(root, rel, false)?
+        .into_iter()
+        .filter(|e| e.is_dir)
+        .map(|e| TreeFolder {
+            has_subfolders: resolve(root, &e.rel_path).is_ok_and(|p| holds_folder(&p)),
+            name: e.name,
+            rel_path: e.rel_path,
+        })
+        .collect())
+}
+
+/// Whether `dir` holds a folder that [`list_dir`] would list, stopping at
+/// the first one. Unreadable counts as empty.
+fn holds_folder(dir: &Path) -> bool {
+    let Ok(items) = fs::read_dir(dir) else {
+        return false;
+    };
+    items.flatten().any(|item| {
+        let name = item.file_name().to_string_lossy().into_owned();
+        if is_ignored_name(&name) || name.starts_with('.') {
+            return false;
+        }
+        // Files are told apart from the listing itself, without a lookup.
+        match item.file_type() {
+            Ok(t) if t.is_file() => return false,
+            Err(_) => return false,
+            Ok(_) => {}
+        }
+        let meta = match item.metadata() {
+            Ok(m) if m.file_type().is_symlink() => fs::metadata(item.path()),
+            other => other,
+        };
+        meta.is_ok_and(|m| m.is_dir() && !is_hidden(&m))
+    })
+}
+
 /// Whether a single file is online-only, read from its parent's directory
 /// listing (the same no-download path `list_dir` uses).
 pub fn cloud_state(path: &Path) -> Result<CloudState> {
@@ -422,6 +473,39 @@ mod tests {
         assert_eq!(names(&entries), ["2025", "W-2.pdf"]);
         assert_eq!(entries[1].rel_path, "Taxes/W-2.pdf");
         assert_eq!(entries[0].rel_path, "Taxes/2025");
+    }
+
+    #[test]
+    fn tree_folders_know_whether_they_hold_folders() {
+        let dir = fixture();
+        let root = dir.path();
+        // Only hidden or ignored folders, or only files: nothing to expand.
+        fs::create_dir_all(root.join("archive/.rupert")).unwrap();
+        fs::write(root.join("archive/old.pdf"), b"x").unwrap();
+        fs::create_dir(root.join("Empty")).unwrap();
+        // A link to a folder counts as one, as in the listing.
+        #[cfg(unix)]
+        {
+            fs::create_dir(root.join("Links")).unwrap();
+            std::os::unix::fs::symlink(root.join("Taxes"), root.join("Links/taxes")).unwrap();
+        }
+        let folders = list_folders(root, "").unwrap();
+        let got: Vec<(&str, bool)> = folders
+            .iter()
+            .map(|f| (f.name.as_str(), f.has_subfolders))
+            .collect();
+        let mut want = vec![("archive", false), ("Empty", false)];
+        #[cfg(unix)]
+        want.push(("Links", true));
+        want.push(("Taxes", true));
+        assert_eq!(got, want);
+        assert_eq!(folders.last().unwrap().rel_path, "Taxes");
+        let inner = list_folders(root, "Taxes").unwrap();
+        assert_eq!(inner.len(), 1);
+        assert_eq!(
+            (inner[0].rel_path.as_str(), inner[0].has_subfolders),
+            ("Taxes/2025", false)
+        );
     }
 
     #[test]
