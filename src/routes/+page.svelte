@@ -1458,10 +1458,32 @@
     try {
       error = null;
       await api.setFolderFavorite(sourceId, relPath, next);
+      // From a menu, it may be the folder that's shown: its star too.
+      if (folder?.sourceId === sourceId && folder.relPath === relPath) folderFav = next;
     } catch (e) {
       error = String(e);
     }
     favoriteFolders = await api.favoriteFolders();
+  }
+
+  // Add to / Remove from Favorites in the right-click menu: a folder (in the
+  // sidebar or the list) or a document, as their stars do.
+  const isFavorite = (sel: Selected) =>
+    sel.entry.isDir ? isFavoriteFolder(sel.sourceId, sel.entry.relPath) : !!(sel.entry as ListedEntry).favorite;
+  const favoriteLabel = (sel: Selected) => (isFavorite(sel) ? m.main.removeFavorite : m.main.addFavorite);
+  /** Says when removing the star downloads the file (it's inside the PDF). */
+  function favoriteTip(sel: Selected): string | undefined {
+    if (sel.entry.isDir) return undefined;
+    const tip = docActions.starTitle(sel.entry as ListedEntry, {
+      add: m.main.addFavorite,
+      remove: m.main.removeFavorite,
+      removeDownloads: m.main.removeFavoriteDownloads,
+    });
+    return tip === favoriteLabel(sel) ? undefined : tip;
+  }
+  function toggleFavorite(sel: Selected) {
+    if (sel.entry.isDir) toggleSubfolderFav(sel.sourceId, sel.entry.relPath);
+    else starDoc(sel.sourceId, sel.entry);
   }
 
   // MARK: - Page preview in Details (#127)
@@ -2195,6 +2217,7 @@
         class="lib-item fav-folder"
         class:active={shownFolder?.sourceId === f.sourceId && shownFolder?.relPath === f.relPath}
         onclick={() => selectFolder(f.sourceId, f.relPath)}
+        oncontextmenu={(ev) => folderMenu(f.sourceId, f.relPath, f.name, ev)}
         title="{f.sourceName}{f.relPath ? ' / ' + f.relPath : ''}"
       >
         <span class="lib-icon folder-icon"><Icon name="folder" size={14} /></span>
@@ -2683,10 +2706,11 @@
           >
         {/each}
         <button
-          class="folder-star"
+          class="crumb-star"
           class:on={folderFav}
           onclick={toggleFolderFav}
           title={folderFav ? m.main.unfavoriteFolder : m.main.favoriteFolder}
+          aria-label={folderFav ? m.main.unfavoriteFolder : m.main.favoriteFolder}
           aria-pressed={folderFav}>{folderFav ? "★" : "☆"}</button
         >
         {#if folderMode !== "list"}
@@ -3067,6 +3091,7 @@
       <button role="menuitem" onclick={() => fromMenu(openRenameDocs)}>{m.renameDocs.menu}</button>
     {/if}
     <button role="menuitem" onclick={() => fromMenu((sel) => (moving = [sel]))}>{m.main.moveTo}</button>
+    <button role="menuitem" title={favoriteTip(mn.sel)} onclick={() => fromMenu(toggleFavorite)}>{favoriteLabel(mn.sel)}</button>
     {#if !mn.sel.entry.isDir}
       <hr />
       {#if info?.os !== "linux"}
@@ -3444,12 +3469,15 @@
   .folder-icon {
     color: var(--folder);
   }
-  .folder-star {
+  /* The current folder's star, by its path: always shown, an outline until
+   * it's a favorite. (The list's .folder-star only shows on a pointed row.) */
+  .crumb-star {
     margin-left: 6px;
     color: var(--muted);
     font-size: 15px;
   }
-  .folder-star.on {
+  .crumb-star.on,
+  .crumb-star:hover {
     color: #d9a520;
   }
   .lib-icon.star {
@@ -3904,7 +3932,8 @@
     padding: 4px 0;
     text-align: center;
   }
-  /* A folder's star in the list (#138), as DocStar shows a document's. */
+  /* A folder's star in the list (#138), as DocStar shows a document's:
+   * faint until pointed at, so the column says what it's for. */
   .folder-star {
     border: 0;
     background: none;
@@ -3913,7 +3942,7 @@
     font-size: 14px;
     color: var(--muted);
     cursor: pointer;
-    opacity: 0;
+    opacity: var(--star-faint);
     transition: opacity 0.1s;
   }
   .folder-star.on {

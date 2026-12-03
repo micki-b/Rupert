@@ -571,12 +571,14 @@
   </p>
   <h3>Favoritos</h3>
   <p>
-    Hacé clic en la ☆ de un documento para marcarlo como favorito. Aparece cuando apuntás a un documento en la lista,
-    en los íconos o en los resultados de búsqueda, y siempre en sus detalles y en la galería; los favoritos conservan
-    la ★. Hacé clic en la ★ para quitarla. Quitarle la estrella a un PDF solo en línea lo descarga, porque la estrella
-    se guarda dentro del archivo. Marcá una carpeta con la ☆ al lado de su ruta, arriba de la lista de documentos, o con su ☆ en la lista.
-    <b>Favoritos</b> en la barra lateral muestra los dos. Los favoritos se guardan con los archivos, así que
-    aparecen en tus otras computadoras y en el iPhone.
+    Hacé clic en la ☆ de un documento para marcarlo como favorito, o hacé clic derecho en él y elegí
+    <b>Agregar a Favoritos</b>. En la lista y en los resultados de búsqueda cada documento tiene una ☆ tenue; en los
+    íconos aparece cuando apuntás a uno, y siempre está en sus detalles y en la galería. Los favoritos conservan la ★:
+    hacé clic en ella, o elegí <b>Quitar de Favoritos</b>, para quitarla. Quitarle la estrella a un PDF solo en línea
+    lo descarga, porque la estrella se guarda dentro del archivo. Una carpeta se marca igual: con la ☆ al lado de su
+    ruta, arriba de la lista de documentos, con su ☆ en la lista, o con <b>Agregar a Favoritos</b> al hacer clic
+    derecho en ella en la lista o en la barra lateral. <b>Favoritos</b> en la barra lateral muestra los dos. Los
+    favoritos se guardan con los archivos, así que aparecen en tus otras computadoras y en el iPhone.
   </p>
   <h3 id="saved-searches">Búsquedas guardadas</h3>
   <p>

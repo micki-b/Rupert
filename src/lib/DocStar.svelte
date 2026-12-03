@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The star on a document in a list. Shown when the document is a favorite,
-  // and otherwise while pointing at it (an ancestor with class `doc-host`) or
-  // when it's selected; one click stars or unstars it at once.
+  // The star on a document in a list. Faint until the document is a
+  // favorite, pointed at (an ancestor with class `doc-host`) or selected;
+  // over a picture (`round`), hidden until then. One click stars or unstars
+  // it at once.
   import { isBusy, starTitle } from "#lib/doc-actions.svelte.ts";
   import type { Entry } from "#lib/api.ts";
   import { m } from "#lib/i18n/index.ts";
@@ -45,7 +46,7 @@
     font-size: 14px;
     color: var(--muted);
     cursor: pointer;
-    opacity: 0;
+    opacity: var(--star-faint);
     transition: opacity 0.1s;
   }
   .doc-star.on {
@@ -61,6 +62,7 @@
     border-radius: 50%;
     background: var(--bg);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+    opacity: 0;
   }
   .doc-star.on,
   .doc-star:focus-visible,

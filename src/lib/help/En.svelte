@@ -523,11 +523,13 @@
   <p>The tag filter combines with the search text and with Favorites. Click a chip's × above the list to remove it.</p>
   <h3>Favorites</h3>
   <p>
-    Click the ☆ on a document to make it a favorite. It shows when you point at a document in the list, the icons or
-    the search results, and always in its details and in the gallery; favorites keep a ★. Click the ★ to remove it.
-    Removing the star from an online-only PDF downloads it, because the star is stored inside the file. Mark a folder
-    with the ☆ next to its path above the document list, or with its ☆ in the list. <b>Favorites</b> in the sidebar lists both. Favorites are saved with the files, so they show up on your other
-    computers and on the iPhone.
+    Click the ☆ on a document to make it a favorite, or right-click it and choose <b>Add to Favorites</b>. In the list
+    and the search results every document has a faint ☆; on the icons it shows when you point at one, and it's always
+    in the details and in the gallery. Favorites keep a ★: click it, or choose <b>Remove from Favorites</b>, to remove
+    it. Removing the star from an online-only PDF downloads it, because the star is stored inside the file. Mark a
+    folder the same way: with the ☆ next to its path above the document list, with its ☆ in the list, or with
+    <b>Add to Favorites</b> when you right-click it in the list or the sidebar. <b>Favorites</b> in the sidebar lists
+    both. Favorites are saved with the files, so they show up on your other computers and on the iPhone.
   </p>
   <h3 id="saved-searches">Saved searches</h3>
   <p>
