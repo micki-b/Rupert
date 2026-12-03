@@ -613,7 +613,7 @@ impl Worker {
                 self.sources
                     .iter()
                     .find(|x| x.id == source)
-                    .map(|x| folder_choice(x, dir).label)
+                    .map(|x| folder_choice(&self.sources, x, dir).label)
                     .unwrap_or_else(|| dir.to_string())
             });
             c.learned_from = learned.clone();
@@ -662,7 +662,7 @@ impl Worker {
             .into_iter()
             .filter_map(|(source_id, dir, _)| {
                 let source = self.sources.iter().find(|s| s.id == source_id)?;
-                Some(folder_choice(source, &dir))
+                Some(folder_choice(&self.sources, source, &dir))
             })
             .collect()
     }
@@ -694,7 +694,7 @@ impl Worker {
                 let source = self.sources.iter().find(|s| s.id == d.source_id)?;
                 Some(Learned {
                     title,
-                    folder: folder_choice(source, &d.dir).label,
+                    folder: folder_choice(&self.sources, source, &d.dir).label,
                     tags: d.tags.clone(),
                 })
             })
@@ -802,14 +802,18 @@ fn suggested_folder(item: &IntakeItem) -> Option<FolderChoice> {
     item.folders.iter().find(|f| &f.label == label).cloned()
 }
 
-pub fn folder_choice(source: &Source, dir: &str) -> FolderChoice {
+/// A folder to file into. Its label starts with the source's name, told
+/// apart from any other source's of the same name (#206), so the label
+/// alone says which folder is meant, to the person and to Local AI.
+pub fn folder_choice(sources: &[Source], source: &Source, dir: &str) -> FolderChoice {
+    let name = source.display_name(sources);
     FolderChoice {
         source_id: source.id.clone(),
         dir: dir.to_string(),
         label: if dir.is_empty() {
-            source.name.clone()
+            name
         } else {
-            format!("{}/{dir}", source.name)
+            format!("{name}/{dir}")
         },
     }
 }

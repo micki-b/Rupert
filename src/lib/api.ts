@@ -21,6 +21,9 @@ export interface Source {
   available: boolean;
   /** On a drive that doesn't say which files are on this computer (Google Drive on Windows). */
   streaming: boolean;
+  /** The name told apart from another source's of the same name, "Documents (OneDrive)" (#206).
+   * Only from the desktop's source list. */
+  displayName?: string;
 }
 
 export interface Entry {

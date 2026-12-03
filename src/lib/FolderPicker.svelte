@@ -6,7 +6,7 @@
   import { tick } from "svelte";
   import Icon from "#lib/Icon.svelte";
   import type { FolderChoice, Source } from "#lib/api.ts";
-  import { crumbs, searchFolders } from "#lib/folders.ts";
+  import { crumbs, folderKey, searchFolders, uniqueFolders } from "#lib/folders.ts";
   import { m } from "#lib/i18n/index.ts";
 
   let {
@@ -16,7 +16,7 @@
     sources,
     onbrowse,
   }: {
-    /** The chosen folder's label ("Source/dir"), or "". */
+    /** The chosen folder's key (`folderKey`), or "". */
     value: string;
     suggested: FolderChoice[];
     all: FolderChoice[];
@@ -30,15 +30,16 @@
   let input: HTMLInputElement | undefined = $state();
   let list: HTMLDivElement | undefined = $state();
 
-  const choice = $derived([...suggested, ...all].find((f) => f.label === value) ?? null);
+  const choice = $derived([...suggested, ...all].find((f) => folderKey(f) === value) ?? null);
   const parts = $derived(choice ? crumbs(choice, sources) : []);
 
   /** What the list shows: suggested folders that match, then the others. */
   const results = $derived.by(() => {
     const q = query.trim();
-    if (!q) return { suggested, others: [] as FolderChoice[] };
-    const hits = searchFolders(q, [...suggested, ...all.filter((f) => !suggested.some((s) => s.label === f.label))]);
-    const isSuggested = (f: FolderChoice) => suggested.some((s) => s.label === f.label);
+    if (!q) return { suggested: uniqueFolders(suggested), others: [] as FolderChoice[] };
+    // Each folder once (#206): two in the list with one key stop the window.
+    const hits = searchFolders(q, uniqueFolders(suggested, all));
+    const isSuggested = (f: FolderChoice) => suggested.some((s) => folderKey(s) === folderKey(f));
     return { suggested: hits.filter(isSuggested), others: hits.filter((f) => !isSuggested(f)) };
   });
   const flat = $derived([...results.suggested, ...results.others]);
@@ -52,7 +53,7 @@
   }
 
   function pick(f: FolderChoice) {
-    value = f.label;
+    value = folderKey(f);
     editing = false;
   }
 
@@ -78,6 +79,11 @@
       e.stopPropagation();
       editing = false;
     }
+  }
+
+  /** A folder key's path, while its folder isn't in the lists (yet). */
+  function pathOf(key: string) {
+    return key.slice(key.indexOf("\n") + 1);
   }
 
   /** Where a folder is: its parents, without the source if there's only one. */
@@ -108,13 +114,13 @@
         onblur={() => setTimeout(() => (editing = false), 120)}
       />
     {:else}
-      <button class="crumbs" class:empty={!value} class:invalid={!!value && !choice} onclick={open} title={value ? `${value}\n${m.inbox.changeFolder}` : undefined}>
+      <button class="crumbs" class:empty={!value} class:invalid={!!value && !choice} onclick={open} title={value ? `${choice?.label ?? pathOf(value)}\n${m.inbox.changeFolder}` : undefined}>
         {#if choice}
           {#each parts as p, i (i)}
             {#if i > 0}<span class="sep">›</span>{/if}<span class:last={i === parts.length - 1}>{p}</span>
           {/each}
         {:else if value}
-          {value}
+          {pathOf(value)}
         {:else}
           <span class="muted">{m.inbox.searchFolders}</span>
         {/if}
@@ -129,14 +135,14 @@
     <div class="results" id="folder-results" role="listbox" bind:this={list}>
       {#if results.suggested.length}
         <div class="group">{m.inbox.suggestedFolders}</div>
-        {#each results.suggested as f, i (f.label)}
+        {#each results.suggested as f, i (folderKey(f))}
           {@render option(f, i)}
         {/each}
       {/if}
       {#if query.trim()}
         {#if results.others.length}
           <div class="group">{m.inbox.matching(query.trim())}</div>
-          {#each results.others as f, i (f.label)}
+          {#each results.others as f, i (folderKey(f))}
             {@render option(f, results.suggested.length + i)}
           {/each}
         {:else if !results.suggested.length}

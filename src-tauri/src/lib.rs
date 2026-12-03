@@ -210,6 +210,8 @@ struct SourceView {
     /// On a drive that doesn't say which files are on this computer (Google
     /// Drive on Windows): the window offers "available offline" (#155).
     streaming: bool,
+    /// The name told apart from another source's of the same name (#206).
+    display_name: String,
 }
 
 impl From<Source> for SourceView {
@@ -218,6 +220,7 @@ impl From<Source> for SourceView {
         let streaming = available && rupert_core::cloud::drive_streams(&source.root);
         source.bookmark = None; // opaque, and the window doesn't need it
         Self {
+            display_name: source.name.clone(),
             source,
             available,
             streaming,
@@ -227,7 +230,14 @@ impl From<Source> for SourceView {
 
 #[tauri::command]
 fn list_sources(state: State<AppState>) -> Vec<SourceView> {
-    state.sources().into_iter().map(Into::into).collect()
+    let sources = state.sources();
+    sources
+        .iter()
+        .map(|s| SourceView {
+            display_name: s.display_name(&sources),
+            ..s.clone().into()
+        })
+        .collect()
 }
 
 #[tauri::command]
@@ -1567,7 +1577,7 @@ async fn all_folders(app: AppHandle) -> CmdResult<Vec<FolderChoice>> {
         all.into_iter()
             .filter_map(|(id, dir)| {
                 let source = sources.iter().find(|s| s.id == id)?;
-                Some(intake::folder_choice(source, &dir))
+                Some(intake::folder_choice(&sources, source, &dir))
             })
             .collect()
     })

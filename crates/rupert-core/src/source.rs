@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::bookmark;
 use crate::error::{Error, Result};
-use crate::i18n::trf;
+use crate::i18n::{tr, trf};
 
 // MARK: - Provider
 
@@ -29,6 +29,18 @@ impl Provider {
         match Self::from_path(path) {
             Self::Local => crate::cloud::provider_of(path).unwrap_or(Self::Local),
             known => known,
+        }
+    }
+
+    /// Where a source lives, as people call it: the service's name, or this
+    /// computer.
+    pub fn place(self) -> &'static str {
+        match self {
+            Self::Local => tr("this computer"),
+            Self::ICloud => "iCloud Drive",
+            Self::OneDrive => "OneDrive",
+            Self::GoogleDrive => "Google Drive",
+            Self::Dropbox => "Dropbox",
         }
     }
 
@@ -86,6 +98,28 @@ pub struct Source {
 }
 
 impl Source {
+    /// The name that tells this source apart from the others in `all` (#206):
+    /// its own name, or, when another source has the same one, the name with
+    /// where it lives ("Documents (iCloud Drive)", "Documents (OneDrive)"),
+    /// and a number should that still not be enough.
+    pub fn display_name(&self, all: &[Source]) -> String {
+        let same = |a: &Source| a.name.trim().to_lowercase() == self.name.trim().to_lowercase();
+        let twins: Vec<&Source> = all.iter().filter(|s| same(s)).collect();
+        if twins.len() < 2 {
+            return self.name.clone();
+        }
+        let place = self.provider.place();
+        let same_place: Vec<&Source> = twins
+            .iter()
+            .copied()
+            .filter(|s| s.provider == self.provider)
+            .collect();
+        match same_place.iter().position(|s| s.id == self.id) {
+            Some(n) if same_place.len() > 1 => format!("{} ({place} {})", self.name, n + 1),
+            _ => format!("{} ({place})", self.name),
+        }
+    }
+
     /// Whether the source keeps a shared catalog (`.rupert/catalog/`): cloud
     /// folders do, so other computers can search their online-only files.
     pub fn shares_catalog(&self) -> bool {
@@ -493,5 +527,43 @@ mod tests {
         assert!(picked.bookmark.is_some());
         let reloaded = SourceStore::load(&file).unwrap();
         assert_eq!(reloaded.get(&id).unwrap().root, other);
+    }
+
+    fn named(id: &str, name: &str, provider: Provider) -> Source {
+        Source {
+            id: id.into(),
+            name: name.into(),
+            root: PathBuf::from(format!("/tmp/{id}")),
+            provider,
+            show_all_types: false,
+            download_online_only: false,
+            offline: false,
+            bookmark: None,
+        }
+    }
+
+    #[test]
+    fn same_named_sources_are_told_apart() {
+        // #206: iCloud's and OneDrive's "Documents" side by side.
+        let all = [
+            named("a", "Documents", Provider::ICloud),
+            named("b", "documents", Provider::OneDrive),
+            named("c", "Boating", Provider::Local),
+            named("d", "Scans", Provider::Local),
+            named("e", "Scans", Provider::Local),
+        ];
+        let names: Vec<String> = all.iter().map(|s| s.display_name(&all)).collect();
+        assert_eq!(
+            names,
+            [
+                "Documents (iCloud Drive)",
+                "documents (OneDrive)",
+                "Boating",
+                "Scans (this computer 1)",
+                "Scans (this computer 2)",
+            ]
+        );
+        // On its own, a source keeps its name.
+        assert_eq!(all[0].display_name(&all[..1]), "Documents");
     }
 }
