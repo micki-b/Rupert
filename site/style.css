@@ -1351,14 +1351,21 @@ h2,
   content: " →";
 }
 
-/* The Mac tile holds two links (.dmg and Mac App Store) instead of being one. */
-.pf-two:hover {
-  transform: none;
-  border-color: var(--border);
-  box-shadow: none;
+/* The Mac tile holds two links (.dmg and Mac App Store) instead of being one
+   link. It still lifts and clicks like the others: the .dmg link covers the
+   whole tile, and the Mac App Store link sits on top of it. */
+.pf-two {
+  position: relative;
 }
-.pf-two.yours:hover {
-  border-color: var(--accent);
+.pf-two [data-mac-dmg]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.pf-two .pf-links .pf-file:not([data-mac-dmg]) {
+  position: relative;
+  z-index: 1;
 }
 .pf-links {
   display: flex;
@@ -1396,11 +1403,6 @@ h2,
 .store-badge img {
   height: 54px;
   width: auto;
-}
-
-.pf.yours {
-  border-color: var(--accent);
-  background: linear-gradient(160deg, var(--accent-soft), transparent 60%), var(--card);
 }
 
 .fineprint {
