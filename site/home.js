@@ -203,7 +203,6 @@ const pageLang = ["es", "de"].includes(document.documentElement.lang) ? document
   if (!os) return;
   const tile = document.querySelector(`.pf[data-os="${os}"]`);
   if (!tile) return;
-  tile.classList.add("yours");
   const words = {
     en: {
       mac: ["Download for Mac", "Universal: Apple silicon and Intel. macOS 13 or later."],
