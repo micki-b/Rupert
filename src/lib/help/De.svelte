@@ -741,8 +741,9 @@
     Name, vorgeschlagenem Titel, Tags, Ordner oder ihrem Text), und wechseln Sie wie in einem Ordner zwischen
     <b>Liste</b>, <b>Große Symbole</b> und <b>Galerie</b>; Rupert merkt sich die Ansicht für den Eingang. Die Seite des
     gewählten Scans steht oben in der rechten Spalte, über dem Formular, in jeder Ansicht: Blättern Sie mit den Pfeilen
-    auf der Seite oder mit <kbd>Bild ↑</kbd> und <kbd>Bild ↓</kbd>, und klicken Sie darauf, um die
-    <a href="#viewer">Seitenansicht</a> zu öffnen. In der Galerie ist die Seite außerdem groß in der Mitte.
+    auf der Seite oder mit <kbd>Bild ↑</kbd> und <kbd>Bild ↓</kbd>, und klicken Sie darauf oder drücken Sie die
+    <kbd>Leertaste</kbd>, um die <a href="#viewer">Seitenansicht</a> zu öffnen (<kbd>Leertaste</kbd> oder Escape
+    schließt sie wieder). In der Galerie ist die Seite außerdem groß in der Mitte.
     Die Seite nimmt den Platz, den <b>Ablegen</b> übrig lässt: Ziehen Sie die Kante dazwischen, um ihre Höhe festzulegen;
     in einem kleinen Fenster wird sie kleiner oder verschwindet, damit das Formular nie gescrollt werden muss (siehe
     <a href="#page-preview">Seitenvorschau</a>).
@@ -1442,7 +1443,7 @@
     <tbody>
       <tr><td><kbd>{cmd}K</kbd></td><td>Schnell öffnen: zu einem Ordner, Dokument, Tag oder Befehl</td></tr>
       <tr><td><kbd>{cmd}F</kbd></td><td>Suchen; in der Seitenansicht im Dokument suchen ({cmd}G: nächster Treffer)</td></tr>
-      <tr><td><kbd>Leertaste</kbd></td><td>Das ausgewählte Dokument in der Seitenansicht zeigen; dort wechseln <kbd>↑</kbd> <kbd>↓</kbd> zum vorherigen oder nächsten</td></tr>
+      <tr><td><kbd>Leertaste</kbd></td><td>Das ausgewählte Dokument in der Seitenansicht zeigen, auch im Eingang; dort wechseln <kbd>↑</kbd> <kbd>↓</kbd> zum vorherigen oder nächsten</td></tr>
       <tr><td><kbd>{deleteKey}</kbd></td><td>Das Ausgewählte in den Papierkorb legen</td></tr>
       <tr><td><kbd>{cmd}A</kbd></td><td>Alles im Ordner oder in den Suchergebnissen auswählen</td></tr>
       <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Große Symbole und Galerie: vorheriges oder nächstes Dokument</td></tr>
