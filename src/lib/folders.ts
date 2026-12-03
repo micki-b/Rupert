@@ -6,11 +6,35 @@ import type { FolderChoice, Source } from "#lib/api.ts";
  * library has only one source (then it says nothing). */
 export function crumbs(choice: FolderChoice, sources: Source[]): string[] {
   const dirs = choice.dir.split("/").filter(Boolean);
-  const source = sources.find((s) => s.id === choice.sourceId)?.name ?? choice.label.split("/")[0];
+  // The label starts with the source's name as Rupert tells it apart from
+  // another source's of the same name (#206): "Documents (OneDrive)".
+  const tail = choice.dir ? `/${choice.dir}` : "";
+  const source = choice.label.endsWith(tail)
+    ? choice.label.slice(0, choice.label.length - tail.length)
+    : (sources.find((s) => s.id === choice.sourceId)?.displayName ??
+      sources.find((s) => s.id === choice.sourceId)?.name ??
+      choice.label);
   return sources.length > 1 || !dirs.length ? [source, ...dirs] : dirs;
 }
 
-/** For each folder, the fewest last parts that no other folder in the list
+/** What tells one folder from every other: its source and path (#206).
+ * Labels can repeat, keys can't. */
+export function folderKey(f: { sourceId: string; dir: string }): string {
+  return `${f.sourceId}\n${f.dir}`;
+}
+
+/** The folders in `lists`, each once, in order. */
+export function uniqueFolders(...lists: FolderChoice[][]): FolderChoice[] {
+  const seen = new Set<string>();
+  return lists.flat().filter((f) => {
+    const k = folderKey(f);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** For each folder (by key), the fewest last parts that no other folder in the list
  * ends with too ("Sol y Mar/Purchase", "Boats", "Insurance/Boat"). */
 export function shortestEndings(choices: FolderChoice[], sources: Source[]): Map<string, string> {
   const parts = choices.map((c) => crumbs(c, sources));
@@ -24,7 +48,7 @@ export function shortestEndings(choices: FolderChoice[], sources: Source[]): Map
     ) {
       n++;
     }
-    out.set(c.label, mine.slice(-n).join("/"));
+    out.set(folderKey(c), mine.slice(-n).join("/"));
   });
   return out;
 }

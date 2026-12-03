@@ -32,6 +32,8 @@ pub(super) static MESSAGES: &[(&str, &str)] = &[
     ),
     ("PDF problem: {0}", "problema con el PDF: {0}"),
     ("stopped", "detenido"),
+    // MARK: - Sources (source.rs)
+    ("this computer", "esta computadora"),
     // MARK: - Documents and their details
     (
         "the PDF is encrypted, so details are kept in a sidecar file",

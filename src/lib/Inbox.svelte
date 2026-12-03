@@ -33,7 +33,7 @@
   import NotesBox from "#lib/NotesBox.svelte";
   import FileAllDialog from "#lib/FileAllDialog.svelte";
   import { CURRENCIES, senderList } from "#lib/details.svelte.ts";
-  import { crumbs, shortestEndings } from "#lib/folders.ts";
+  import { crumbs, folderKey, shortestEndings, uniqueFolders } from "#lib/folders.ts";
   import { dragOutSource } from "#lib/drag.svelte.ts";
   import { formatAmountInput, formatDate, formatDay, parseAmount, tidyAmountInput } from "#lib/format.ts";
   import { m, num } from "#lib/i18n/index.ts";
@@ -101,7 +101,7 @@
     amount: string;
     currency: string;
     dueDate: string;
-    folder: string; // label
+    folder: string; // folderKey (#206): labels can repeat
     fileName: string;
   };
 
@@ -304,7 +304,7 @@
   const selected = $derived(visible.find((i) => i.relPath === selectedRel) ?? null);
   const inboxSource = $derived(sources.find((s) => s.id === settings.inbox?.sourceId) ?? null);
   const folderChoice = $derived(
-    [...(selected?.folders ?? []), ...allFolders].find((f) => f.label === form.folder.trim()) ?? null,
+    [...(selected?.folders ?? []), ...allFolders].find((f) => folderKey(f) === form.folder) ?? null,
   );
   const ext = $derived(selected?.name.includes(".") ? selected.name.slice(selected.name.lastIndexOf(".")) : "");
 
@@ -435,7 +435,7 @@
         form.currency = s?.currency ?? "";
       }
       form.dueDate ||= s?.dueDate ?? "";
-      form.folder ||= item.suggestedFolder?.label ?? "";
+      form.folder ||= item.suggestedFolder ? folderKey(item.suggestedFolder) : "";
       if (!nameEdited) form.fileName = defaultName();
     });
   });
@@ -978,14 +978,15 @@
           />
         </div>
         {#if selected.folders.length}
-          {@const ends = shortestEndings(selected.folders.slice(0, 4), sources)}
+          {@const firstFour = uniqueFolders(selected.folders).slice(0, 4)}
+          {@const ends = shortestEndings(firstFour, sources)}
           <div class="choices">
-            {#each selected.folders.slice(0, 4) as f (f.label)}
+            {#each firstFour as f (folderKey(f))}
               <button
                 class="choice"
-                class:on={f.label === form.folder}
-                onclick={() => (form.folder = f.label)}
-                title={f.label}>{ends.get(f.label)}</button
+                class:on={folderKey(f) === form.folder}
+                onclick={() => (form.folder = folderKey(f))}
+                title={f.label}>{ends.get(folderKey(f))}</button
               >
             {/each}
           </div>
@@ -1157,14 +1158,14 @@
 {/if}
 
 {#if browsing && selected}
-  {@const current = [...selected.folders, ...allFolders].find((f) => f.label === form.folder) ?? null}
+  {@const current = [...selected.folders, ...allFolders].find((f) => folderKey(f) === form.folder) ?? null}
   <FolderPickerDialog
     {sources}
     {current}
     title={form.title}
     onchoose={(f) => {
-      if (!allFolders.some((x) => x.label === f.label)) allFolders = [...allFolders, f];
-      form.folder = f.label;
+      if (!allFolders.some((x) => folderKey(x) === folderKey(f))) allFolders = [...allFolders, f];
+      form.folder = folderKey(f);
       browsing = false;
     }}
     onclose={() => (browsing = false)}

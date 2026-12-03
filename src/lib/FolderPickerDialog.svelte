@@ -40,7 +40,8 @@
   function choiceFor(sourceId: string, relPath: string): FolderChoice | null {
     const s = available.find((x) => x.id === sourceId);
     if (!s) return null;
-    return { sourceId, dir: relPath, label: relPath ? `${s.name}/${relPath}` : s.name };
+    const name = s.displayName ?? s.name;
+    return { sourceId, dir: relPath, label: relPath ? `${name}/${relPath}` : name };
   }
 
   function choose() {
