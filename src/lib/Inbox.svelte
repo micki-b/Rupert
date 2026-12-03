@@ -598,6 +598,23 @@
     ) {
       e.preventDefault();
       trash(selected);
+    } else if (
+      !typing &&
+      selected &&
+      !menu &&
+      e.key === " " &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.shiftKey &&
+      // Other buttons keep Space for pressing them; the scans' own (tiles,
+      // gallery frames) don't.
+      !(e.target instanceof Element && e.target.closest("button:not(.tile, .frame), a, [role=dialog]"))
+    ) {
+      // Space: the page viewer, as in the library (#207). Not before there's
+      // a page to show (online-only, still downloading, locked).
+      e.preventDefault();
+      if (previewUrl) viewing = true;
     } else if (!typing && !menu && !e.metaKey && !e.ctrlKey && !e.altKey) {
       arrow(e);
     }

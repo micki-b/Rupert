@@ -729,7 +729,8 @@
     título sugerido, etiquetas, carpeta o su texto) y cambiá entre <b>Lista</b>, <b>Íconos grandes</b> y <b>Galería</b>
     como en una carpeta; Rupert recuerda la vista de la bandeja de entrada. La página del escaneo elegido está arriba de
     la columna derecha, sobre el formulario, en todas las vistas: pasá sus páginas con las flechas sobre la página o con
-    <kbd>Re Pág</kbd> y <kbd>Av Pág</kbd>, y hacé clic en ella para abrir el <a href="#viewer">visor de páginas</a>. En la
+    <kbd>Re Pág</kbd> y <kbd>Av Pág</kbd>, y hacé clic en ella o apretá <kbd>Espacio</kbd> para abrir el
+    <a href="#viewer">visor de páginas</a> (<kbd>Espacio</kbd> o Escape lo cierran). En la
     galería, la página también se ve grande en el centro. La página ocupa lo que deja <b>Archivarlo</b>: arrastrá el
     borde entre los dos para elegir su alto, y en una ventana chica se achica o desaparece para que el formulario nunca
     haya que desplazarlo (mirá <a href="#page-preview">Vista previa</a>).
@@ -1407,7 +1408,7 @@
     <tbody>
       <tr><td><kbd>{cmd}K</kbd></td><td>Apertura rápida: ir a una carpeta, un documento, una etiqueta o un comando</td></tr>
       <tr><td><kbd>{cmd}F</kbd></td><td>Buscar; en el visor de páginas, buscar en el documento ({cmd}G: siguiente coincidencia)</td></tr>
-      <tr><td><kbd>Espacio</kbd></td><td>Ver el documento seleccionado en el visor de páginas; ahí <kbd>↑</kbd> <kbd>↓</kbd> pasan al anterior o al siguiente</td></tr>
+      <tr><td><kbd>Espacio</kbd></td><td>Ver el documento seleccionado en el visor de páginas, también en la bandeja de entrada; ahí <kbd>↑</kbd> <kbd>↓</kbd> pasan al anterior o al siguiente</td></tr>
       <tr>
         <td><kbd>{mac ? "⌘⌫" : "Supr"}</kbd></td>
         <td>Mandar lo seleccionado a la {trash}</td>

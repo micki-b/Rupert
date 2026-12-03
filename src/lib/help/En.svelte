@@ -668,7 +668,8 @@
     title, tags, folder or their text), and switch between <b>List</b>, <b>Large icons</b> and <b>Gallery</b> as in a
     folder; Rupert remembers the view for the inbox. The selected scan's page is at the top of the right column, above
     the form, in every view: flip through its pages with the arrows on the page or <kbd>Page Up</kbd> and
-    <kbd>Page Down</kbd>, and click it to open the <a href="#viewer">page viewer</a>. In the gallery the page is also
+    <kbd>Page Down</kbd>, and click it or press <kbd>Space</kbd> to open the <a href="#viewer">page viewer</a>
+    (<kbd>Space</kbd> or Escape closes it again). In the gallery the page is also
     large in the middle. The page takes what <b>File it</b> leaves: drag the edge between them to set its height, and on
     a small window it shrinks or gives way so the form never has to be scrolled (see
     <a href="#page-preview">Page preview</a>).
@@ -1300,7 +1301,7 @@
     <tbody>
       <tr><td><kbd>{cmd}K</kbd></td><td>Quick open: go to a folder, document, tag or command</td></tr>
       <tr><td><kbd>{cmd}F</kbd></td><td>Search; in the page viewer, find in the document ({cmd}G: next match)</td></tr>
-      <tr><td><kbd>Space</kbd></td><td>See the selected document in the page viewer; there <kbd>↑</kbd> <kbd>↓</kbd> go to the previous or next one</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>See the selected document in the page viewer, also in the inbox; there <kbd>↑</kbd> <kbd>↓</kbd> go to the previous or next one</td></tr>
       <tr><td><kbd>{mac ? "⌘⌫" : "Delete"}</kbd></td><td>Move what's selected to the {windows ? "Recycle Bin" : "Trash"}</td></tr>
       <tr><td><kbd>{cmd}A</kbd></td><td>Select everything in the folder or the search results</td></tr>
       <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Large icons and gallery: previous or next document</td></tr>
