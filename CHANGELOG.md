@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1 — 2026-12-03
+
+Small fixes.
+
+- **Inbox: folders of the same name** (#206): with two sources of the same name, such as "Documents" in iCloud Drive and "Documents" in OneDrive, typing in the folder search of **File it** could stop the window with "500 Internal Error", and a scan could be filed into the other one's folder. Rupert now tells them apart and names them by where they are: **Documents (iCloud Drive)** and **Documents (OneDrive)**. Local AI's folder suggestions use the same names.
+- **Inbox: Space previews the selected scan** (#207): as in the library, **Space** shows it in the page viewer, and Space or Escape closes it again.
+
 ## 0.12.0 — 2026-12-03
 
 Protected and encrypted PDFs.
