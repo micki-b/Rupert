@@ -154,7 +154,12 @@ All answers "None" / "No" (no user-generated content shared with others, no web 
 
 ## Export compliance
 
-The app uses only standard encryption (HTTPS through the system and rustls). `ITSAppUsesNonExemptEncryption` is `false` in Info.plist, so App Store Connect doesn't ask.
+This applies to the Mac and iPhone apps (one App Store record). Since 0.12 Rupert uses standard encryption algorithms that don't come from Apple's system: AES-256 for protected PDFs (lopdf), AES-256-GCM and PBKDF2 for sealed catalog entries (ring), and TLS through rustls. No proprietary algorithms. So `ITSAppUsesNonExemptEncryption` is `true` in both Info.plists, and App Store Connect asks about encryption with each build (TestFlight too):
+
+- Which algorithms: **Standard encryption algorithms instead of, or in addition to, using or accessing the encryption within Apple's operating system.**
+- Available in France: **No.** France was removed from availability on 2026-12-03, because standard algorithms there need a French encryption declaration (ANSSI). With France off, Apple needs no documents and gives no compliance code.
+
+If France comes back: file the French declaration, upload it under App Information ▸ App Encryption Documentation, then add the `ITSEncryptionExportComplianceCode` Apple returns to both Info.plists.
 
 ## Notes for App Review
 
