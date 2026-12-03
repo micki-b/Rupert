@@ -10,6 +10,9 @@ Protected and encrypted PDFs.
 - **Find encrypted documents on your other computers** (#183): in cloud folders, the text and details of documents you encrypted go into the shared catalog encrypted with your library password. Your other computers that have the password find them without downloading them; nobody else can read it. The phones still find them by file name only. Also, a computer now notices when a document's catalog entry arrives after the document.
 - **Send with a password** (#183): sending or exporting an encrypted document asks whether the copy goes with a password for this one time or unprotected; the library password never goes along. **Share with a Password…** does the same for any PDF. An export's list only names documents that go protected.
 - **iPhone: protected PDFs** (#183): they open with their password, entered once and kept in the iPhone's keychain: for documents you encrypted, the six words of your library password. **Settings ▸ Protected PDFs** forgets the passwords. The iPhone finds these documents by their file name only, and documents with your library password are sent from the computer. On Android, the app a document opens in asks for the password.
+- **Favorites are easier to find** (#201): the ☆ next to a folder's path above the list is always shown (it was invisible until now). In the list and the search results every folder and document has a faint ☆, full while you point at it. Right-click a folder or document, also in the sidebar, for **Add to Favorites** or **Remove from Favorites**.
+- **Folder tree** (#200): only folders that hold other folders show the ▸ to open them, before you open them; a folder that gets its first subfolder shows it right away.
+- **Recovery sheet as a PDF** (#198): saved from the print dialog, it's named "Rupert recovery sheet" (in Rupert's language) instead of "Tauri + SvelteKit + Typescript App".
 
 ## 0.11.2 — 2026-11-29
 

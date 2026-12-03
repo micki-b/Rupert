@@ -64,6 +64,20 @@ Rupert speaks English, Spanish and German, and follows your Mac's language. In S
 
 Rupert is free and open source.
 
+## What's new in 0.12.0 [4000]
+
+Protected and encrypted PDFs.
+
+• Protected PDFs: PDFs that need a password, such as bank statements, open in Rupert. Enter the password once, in Details or in the inbox; Rupert keeps it in your Mac's keychain and tries it on your other protected PDFs. Their pages, text and search then work like any other document's, and the files stay protected. A small lock marks them, and Library health lists the ones that still need a password.
+• What protected PDFs say stays private: the titles, tags and notes you add are saved inside the PDF, encrypted with it, and no longer in readable files beside it or in a cloud folder's shared catalog. Ask Rupert shows them only to Local AI, never to a cloud model.
+• Encrypt documents: Encrypt… in a PDF's right-click menu keeps it unreadable on disk and in the cloud, while in Rupert nothing changes. One library password of six words opens them all, in any PDF app too; Rupert keeps it in the keychain and prints a recovery sheet. Remove Encryption… undoes it. Your other computers with the password find encrypted documents in cloud folders without downloading them.
+• Send with a password: sending or exporting an encrypted document asks whether the copy goes with a password for this one time or unprotected; your library password never goes along. Share with a Password… does the same for any PDF.
+• Favorites are easier to find: the ☆ next to a folder's path is always shown, every folder and document in the list has a faint ☆, and right-clicking a folder or document offers Add to Favorites.
+• The folder tree shows ▸ only on folders that hold other folders.
+• New scans that arrive through a cloud folder appear in the inbox on their own, without restarting Rupert.
+
+Update Rupert on all your computers: older versions still keep readable copies of what you add to protected PDFs.
+
 ## What's new in 0.11.0 [4000]
 
 Search by meaning.
