@@ -11,6 +11,7 @@
       <!-- MARK: Hero -->
       <section class="hero2 wrap">
         <img class="hero-owl" src="/img/rupert-owl.png" alt="{{t.hero.owlAlt}}" width="400" height="421" />
+        <a class="new-pill" href="#protected"><span class="development-badge">{{t.new.badge}}</span> {{t.new.pill}} <span aria-hidden="true">→</span></a>
         <p class="eyebrow">{{t.hero.eyebrow}}</p>
         <h1>{{t.hero.h1a}} <em>{{t.hero.h1b}}</em></h1>
         <p class="lead">{{t.hero.lead}}</p>
@@ -149,6 +150,29 @@
             <li>{{t.scan.s3}}</li>
             <li>{{t.scan.s4}}</li>
           </ol>
+        </div>
+      </section>
+
+      <!-- MARK: Protected and encrypted PDFs (0.12) -->
+      <section class="wrap secure" id="protected">
+        <div class="secure-grid">
+          <div class="secure-copy">
+            <p class="eyebrow">{{t.secure.eyebrow}}</p>
+            <h2>{{t.secure.h2a}}<br />{{t.secure.h2b}}</h2>
+            <p>{{t.secure.p}}</p>
+            <ul class="ticks">
+              <li>{{t.secure.t1}}</li>
+              <li>{{t.secure.t2}}</li>
+              <li>{{t.secure.t3}}</li>
+              <li>{{t.secure.t4}}</li>
+            </ul>
+          </div>
+          <figure class="mac-shot secure-shot">
+            <picture>
+              <source srcset="{{img}}/app-protected-dark.png" media="(prefers-color-scheme: dark)" />
+              <img src="{{img}}/app-protected-light.png" alt="{{t.secure.alt}}" width="1600" height="716" loading="lazy" />
+            </picture>
+          </figure>
         </div>
       </section>
 

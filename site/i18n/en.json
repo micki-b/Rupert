@@ -31,6 +31,9 @@
   "android.joinGroup": "1. Join the testers group",
   "android.becomeTester": "2. Join the Play Store test",
 
+  "new.badge": "New in 0.12",
+  "new.pill": "Protected and encrypted PDFs",
+
   "dn.label": "Rupert on a Mac, in light and dark mode",
   "dn.alt": "Rupert on a Mac in light mode: a folder of insurance documents as large icons, with the selected document's title, date and tags",
   "dn.light": "Light",
@@ -69,6 +72,16 @@
   "scan.s2": "<b>It lands in your inbox,</b> one PDF in iCloud Drive, OneDrive or Google Drive.",
   "scan.s3": "<b>Rupert reads it</b> on your computer and suggests a title, date, tags and folder.",
   "scan.s4": "<b>One click files it,</b> renamed, with its details written into the PDF.",
+
+  "secure.eyebrow": "New in 0.12 · Protected PDFs",
+  "secure.h2a": "Locked on disk.",
+  "secure.h2b": "Open in Rupert.",
+  "secure.p": "Bank statements and payslips often come with a password. Type it once, and Rupert reads, searches and shows them like any other document while the files stay protected. The documents that matter most, you can encrypt yourself.",
+  "secure.t1": "<b>Type a password once.</b> Rupert keeps it in your computer’s keychain and tries it on your other protected PDFs.",
+  "secure.t2": "<b>Encrypt what matters.</b> One library password of six words keeps the documents you choose unreadable on disk and in the cloud, and opens them in any PDF app. A recovery sheet keeps the words on paper.",
+  "secure.t3": "<b>Send with a password of its own.</b> A copy you share gets a new password for that one time; yours never leaves.",
+  "secure.t4": "<b>On all your computers and your iPhone.</b> Your other computers find encrypted documents in cloud folders without downloading them, and the iPhone opens them with the six words.",
+  "secure.alt": "Rupert on a Mac: a Medical folder where three documents carry a lock, and Details asking for the password of the selected PDF",
 
   "more.h2": "Everything else a good librarian does",
   "more.folders.h": "Your folders stay your library",
