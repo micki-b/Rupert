@@ -57,6 +57,14 @@ Rupert ist kostenlos und quelloffen.
 
 `scanner,dokumente,pdf,suche,ocr,belege,rechnungen,papierlos,onedrive,icloud,archiv,ki,assistent`
 
+## What's new in 0.12.0 [4000]
+
+Geschützte PDFs auf Ihrem iPhone.
+
+• PDFs, die ein Passwort brauchen, etwa Kontoauszüge, und Dokumente, die Sie mit Rupert auf Ihrem Computer verschlüsselt haben, öffnen sich auf Ihrem iPhone mit ihrem Passwort. Sie geben es einmal ein: Das iPhone bewahrt es in seinem Schlüsselbund auf. Bei Dokumenten, die Sie verschlüsselt haben, sind es die sechs Wörter Ihres Bibliothekspassworts. Ein kleines Schloss kennzeichnet diese Dokumente.
+• Das iPhone findet sie über ihren Dateinamen; ihr Text bleibt geschützt.
+• Einstellungen ▸ Geschützte PDFs vergisst die Passwörter.
+
 ## What's new in 0.11.1 [4000]
 
 Suche nach Bedeutung, „Demnächst fällig“ und gespeicherte Suchen auf Ihrem iPhone.

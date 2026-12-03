@@ -67,6 +67,14 @@ Rupert is free and open source.
 
 First release.
 
+## What's new in 0.12.0 [4000]
+
+Protected PDFs on your iPhone.
+
+• PDFs that need a password, such as bank statements, and documents you encrypted with Rupert on your computer open on your iPhone with their password. Enter it once: the iPhone keeps it in its keychain. For documents you encrypted, it's the six words of your library password. A small lock marks these documents.
+• The iPhone finds them by their file name; their text stays protected.
+• Settings ▸ Protected PDFs forgets the passwords.
+
 ## What's new in 0.11.1 [4000]
 
 Search by meaning, Coming up and saved searches on your iPhone.
