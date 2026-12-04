@@ -12,6 +12,7 @@
     type Entry,
     type FileKind,
     onIntakeChanged,
+    providerLabel,
     revealLabel,
     type Filed,
     type FolderChoice,
@@ -303,6 +304,19 @@
   /** The selected item, while the search shows it. */
   const selected = $derived(visible.find((i) => i.relPath === selectedRel) ?? null);
   const inboxSource = $derived(sources.find((s) => s.id === settings.inbox?.sourceId) ?? null);
+  /** The heading (#214): the inbox folder as a path from its source,
+   * "Documents › Inbox"; the service it's in follows it. */
+  const inboxCrumbs = $derived(
+    inboxSource ? [inboxSource.name, ...(settings.inbox?.relPath ?? "").split("/").filter(Boolean)] : [],
+  );
+  /** The inbox folder's full location on disk, for the heading's tooltip. */
+  const inboxOnDisk = $derived.by(() => {
+    if (!inboxSource) return "";
+    const root = inboxSource.root.replace(/[\\/]+$/, "");
+    const sep = root.includes("\\") && !root.includes("/") ? "\\" : "/";
+    const rel = (settings.inbox?.relPath ?? "").split("/").filter(Boolean);
+    return [root, ...rel].join(sep);
+  });
   const folderChoice = $derived(
     [...(selected?.folders ?? []), ...allFolders].find((f) => folderKey(f) === form.folder) ?? null,
   );
@@ -665,9 +679,13 @@
       <header>
         <div class="title-row">
           <h2>{m.inbox.title}</h2>
-          <span class="muted small path" title={settings.inbox.relPath}>
-            {inboxSource.name}{settings.inbox.relPath ? "/" + settings.inbox.relPath : ""}
+          <span class="muted small path" title={inboxOnDisk}>
+            {#if inboxCrumbs.length > 1}
+              <span class="lead">{inboxCrumbs.slice(0, -1).join(" › ")}</span><span class="sep">›</span>
+            {/if}
+            <span class="last">{inboxCrumbs.at(-1)}</span>
           </span>
+          <span class="provider" title={inboxOnDisk}>{providerLabel(inboxSource.provider)}</span>
           <span class="spacer"></span>
           {#if sureItems.length}
             <button class="scan-btn sure-btn" onclick={() => (fileAllOpen = true)} title={m.inbox.fileAllTip}>
@@ -1251,6 +1269,40 @@
   .path {
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* A long path gives way from its start: the inbox folder's own name
+     stays as long as it can. */
+  .path {
+    display: flex;
+    min-width: 0;
+  }
+  .path .lead,
+  .path .last {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .path .lead {
+    flex: 0 1 auto;
+  }
+  .path .last {
+    flex: none;
+    max-width: calc(100% - 1.2em);
+  }
+  .path .last:only-child {
+    max-width: 100%;
+  }
+  .path .sep {
+    flex: none;
+    margin: 0 4px;
+  }
+  /* The service the inbox is in, as the sidebar shows it next to a source. */
+  .title-row .provider {
+    flex: none;
+    margin-left: -2px;
+    font-size: 10px;
+    color: var(--muted);
     white-space: nowrap;
   }
   .import-box {
