@@ -4312,7 +4312,7 @@ dependencies = [
 
 [[package]]
 name = "rupert"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "block2",
  "drag",
@@ -4338,7 +4338,7 @@ dependencies = [
 
 [[package]]
 name = "rupert-core"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "base64 0.23.1",
  "candle-core",
@@ -4376,7 +4376,7 @@ dependencies = [
 
 [[package]]
 name = "rupert-mobile"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "plist",
  "rupert-core",
@@ -5504,7 +5504,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-rupert-phone"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "serde",
  "serde_json",
