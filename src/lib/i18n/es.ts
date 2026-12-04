@@ -193,6 +193,9 @@ const es: Messages = {
     lockedDetail: "PDF protegidos que Rupert todavía no puede leer; elegí uno para ingresar su contraseña",
     unreadable: "No se pudieron leer",
     unreadableDetail: "PDF dañados",
+    notEncrypted: "Sin cifrar",
+    notEncryptedDetail: "PDF en carpetas que se mantienen cifradas que llegaron de otra forma, están solo en línea o no se pueden cifrar (firmados)",
+    notEncryptedOnline: "Están solo en línea: descargalos y después cifralos acá.",
     dupIntro: "Copias del mismo documento. La marcada se queda; las otras van a la papelera (nunca se borran del todo), después de que la que se queda toma sus etiquetas y notas.",
     comparing: (done: number, total: number) => `Comparando ${num(done)} de ${num(total)} archivos…`,
     noDuplicates: "No se encontraron duplicados.",
@@ -528,6 +531,37 @@ const es: Messages = {
     sheetUse: "En una computadora nueva, abrí un documento cifrado en Rupert y escribí estas palabras cuando pida la contraseña.",
     sheetKeep: "Guardá esta hoja en un lugar seguro, lejos de la computadora. Sin estas palabras los documentos no se pueden abrir, y nadie las puede recuperar.",
     sheetMade: (date: string) => `Impresa el ${date}`,
+  },
+  /** Folders kept encrypted (#183). */
+  keptEncrypted: {
+    menu: "Mantener cifrada",
+    stopMenu: "Dejar de mantener cifrada",
+    title: (name: string) => `Mantener cifrada «${name}»`,
+    stopTitle: (name: string) => `Dejar de mantener cifrada «${name}»`,
+    intro: "Cada PDF de esta carpeta y de las carpetas que contiene se cifra con tu contraseña de biblioteca, y también cada PDF que archives o muevas acá en Rupert.",
+    now: (n: number): string =>
+      n === 0 ? "Ahora no hay ningún PDF para cifrar acá." : n === 1 ? "Ahora se cifra 1 PDF." : `Ahora se cifran ${num(n)} PDF.`,
+    protectedAlready: (n: number): string =>
+      n === 1
+        ? "1 PDF ya está protegido con contraseña y queda como está."
+        : `${num(n)} PDF ya están protegidos con contraseña y quedan como están.`,
+    online: (n: number): string =>
+      n === 1
+        ? "1 PDF está solo en línea: Estado de la biblioteca lo muestra, para cifrarlo cuando se descargue."
+        : `${num(n)} PDF están solo en línea: Estado de la biblioteca los muestra, para cifrarlos cuando se descarguen.`,
+    others: (n: number): string =>
+      n === 1 ? "1 documento no es PDF y queda legible." : `${num(n)} documentos no son PDF y quedan legibles.`,
+    outside: "Los PDF que llegan de otra forma, desde otra app u otra computadora, no se cifran solos: Estado de la biblioteca los muestra.",
+    keep: "Mantener cifrada",
+    stop: "Dejar de mantener cifrada",
+    stopIntro: "Los PDF que archives o muevas acá ya no se cifran. Los que ya están cifrados siguen así; Quitar el cifrado en ellos lo quita.",
+    inbox: "Esta carpeta contiene tu bandeja de entrada o está dentro de ella. Los escaneos nuevos esperan ahí para ser leídos, así que no puede mantenerse cifrada.",
+    done: (name: string) => `«${name}» se mantiene cifrada.`,
+    lockTip: "Se mantiene cifrada",
+    askTitle: "Esta carpeta se mantiene cifrada",
+    askIntro: "Los PDF que se archivan o mueven ahí se cifran con tu contraseña de biblioteca. Escribí las seis palabras de tu hoja de recuperación, para que esta computadora también la tenga.",
+    needsPassword: "No se hizo: esa carpeta se mantiene cifrada y esta computadora todavía no tiene tu contraseña de biblioteca.",
+    notEncrypted: (name: string, why: string) => `«${name}» entró en una carpeta que se mantiene cifrada, pero no se cifró: ${why}`,
   },
   /** Sending protected PDFs, and with a password (#183). */
   sending: {

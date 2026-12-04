@@ -539,7 +539,11 @@ pub fn is_within(rel_path: &str, dir: &str) -> bool {
 
 /// Every file under `rel_dir` with whether it's online-only, from directory
 /// listings only (every type, hidden `.rupert` folders aside).
-fn walk_files(root: &Path, rel_dir: &str, out: &mut Vec<(String, CloudState)>) -> Result<()> {
+pub(crate) fn walk_files(
+    root: &Path,
+    rel_dir: &str,
+    out: &mut Vec<(String, CloudState)>,
+) -> Result<()> {
     for e in list_dir(root, rel_dir, true)? {
         if e.is_dir {
             walk_files(root, &e.rel_path, out)?;

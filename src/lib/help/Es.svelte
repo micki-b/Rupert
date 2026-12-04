@@ -393,6 +393,15 @@
     palabras los documentos no se pueden volver a abrir, y nadie las puede recuperar. Configuración ▸ Biblioteca la vuelve a
     mostrar. En otra computadora, escribí las palabras cuando Rupert pida la contraseña de un documento cifrado.
   </p>
+  <p id="kept-encrypted">
+    <b>Carpetas que se mantienen cifradas:</b> hacé clic derecho en una carpeta y elegí <b>Mantener cifrada…</b>. Rupert cifra
+    los PDF que contiene, también en sus subcarpetas, y desde entonces cada PDF que archives, muevas o sueltes ahí en Rupert;
+    la carpeta muestra un candado. Los documentos que no son PDF quedan legibles. Los PDF que llegan de otra forma (desde otra
+    app u otra computadora), los que están solo en línea y los firmados no se cifran: <b>Estado de la biblioteca</b> los
+    muestra en <b>Sin cifrar</b>, con <b>Cifrar…</b>. Un documento que sale de la carpeta sigue cifrado. La bandeja de entrada
+    no puede estar en una carpeta que se mantiene cifrada. En una computadora sin tu contraseña de biblioteca, Rupert pide
+    las seis palabras antes de archivar ahí. <b>Dejar de mantener cifrada…</b> deja los documentos cifrados.
+  </p>
   <ul>
     <li>
       Las copias anteriores siguen siendo legibles: en el historial de versiones y la papelera de tu servicio en la nube, y en
@@ -499,6 +508,10 @@
     </li>
     <li><b>Necesitan contraseña</b>: <a href="#protected">PDF protegidos</a> cuya contraseña Rupert todavía no conoce.</li>
     <li><b>No se pudieron leer</b>: PDF dañados.</li>
+    <li>
+      <b>Sin cifrar</b> (solo cuando hay alguno): PDF en <a href="#kept-encrypted">carpetas que se mantienen cifradas</a>
+      que no están cifrados, con <b>Cifrar…</b> para los que están en esta computadora.
+    </li>
   </ul>
 </section>
 

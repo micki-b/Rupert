@@ -368,6 +368,15 @@
     again, and nobody can recover them. Settings ▸ Library shows it again. On another computer, type the words when Rupert
     asks for an encrypted document's password.
   </p>
+  <p id="kept-encrypted">
+    <b>Folders kept encrypted:</b> right-click a folder and choose <b>Keep Encrypted…</b>. Rupert encrypts the PDFs in it and
+    in the folders inside it, and from then on every PDF you file, move or drop there in Rupert; the folder shows a lock.
+    Documents that aren't PDFs stay readable. PDFs that arrive another way (from another app or another computer),
+    online-only ones and signed ones aren't encrypted: <b>Library health</b> lists them under <b>Not encrypted</b>, with
+    <b>Encrypt…</b>. A document moved out of the folder stays encrypted. The inbox can't be in a folder kept encrypted. On a
+    computer without your library password, Rupert asks for the six words before filing there. <b>Stop Keeping
+    Encrypted…</b> leaves the documents encrypted.
+  </p>
   <ul>
     <li>Older copies stay readable: in your cloud service's version history and trash, and in backups.</li>
     <li>File and folder names, sizes and dates can still be seen.</li>
@@ -459,6 +468,10 @@
     </li>
     <li><b>Need a password</b>: <a href="#protected">protected PDFs</a> whose password Rupert doesn't know yet.</li>
     <li><b>Couldn't be read</b>: damaged PDFs.</li>
+    <li>
+      <b>Not encrypted</b> (only when there are some): PDFs in <a href="#kept-encrypted">folders kept encrypted</a> that
+      aren't encrypted, with <b>Encrypt…</b> for those on this computer.
+    </li>
   </ul>
 </section>
 

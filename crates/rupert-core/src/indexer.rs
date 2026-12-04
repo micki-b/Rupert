@@ -1576,7 +1576,10 @@ pub(crate) mod tests {
         fs::create_dir_all(root.join("Boat/Engine")).unwrap();
         fs::create_dir_all(root.join("Taxes")).unwrap();
         fs::write(root.join("Boat/Engine/impeller.md"), "Impeller").unwrap();
-        let fav = FolderInfo { favorite: true };
+        let fav = FolderInfo {
+            favorite: true,
+            ..Default::default()
+        };
         folder_info::write(&root.join("Boat/Engine"), &fav).unwrap();
         folder_info::write(&root.join("Taxes"), &fav).unwrap();
 

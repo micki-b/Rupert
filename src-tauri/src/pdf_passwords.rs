@@ -4,6 +4,7 @@
 
 use tauri::{AppHandle, Emitter, Manager};
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
@@ -12,8 +13,11 @@ use crate::{AppState, CmdResult, err};
 use rupert_core::chatgpt::{join_from_keychain, keychain_part_count, split_for_keychain};
 use rupert_core::i18n::tr;
 use rupert_core::indexer::Job;
+use rupert_core::source::Source;
 use rupert_core::tag_edit::DocRef;
-use rupert_core::{CloudState, FileKind, encrypt, passwords, pdf_meta, words};
+use rupert_core::{
+    CloudState, FileKind, encrypt, fileops, folder_info, passwords, pdf_meta, words,
+};
 
 /// Sent after a password was added or the passwords were forgotten: what
 /// can be shown changed.
@@ -340,6 +344,221 @@ pub async fn encrypt_documents(
 #[tauri::command]
 pub fn encrypt_stop() {
     STOP.store(true, Ordering::SeqCst);
+}
+
+// MARK: - Folders kept encrypted
+
+/// Said instead of filing, moving or copying a PDF into a folder kept
+/// encrypted on a computer without the library's password: the window asks
+/// for the six words and tries again.
+pub const LIBRARY_PASSWORD_NEEDED: &str = "rupert:library-password-needed";
+/// Sent when PDFs that went into a folder kept encrypted couldn't be
+/// encrypted: `[{ name, why }]`.
+const KEPT_FAILED: &str = "kept-encrypted-failed";
+/// One folder's PDFs at a time.
+static KEEPING: Mutex<()> = Mutex::new(());
+
+/// A folder kept encrypted, for the lock in the folder tree.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeptFolder {
+    source_id: String,
+    rel_path: String,
+}
+
+/// Every folder kept encrypted (the folders inside them are too).
+#[tauri::command]
+pub fn encrypted_folders(app: AppHandle) -> CmdResult<Vec<KeptFolder>> {
+    let state = app.state::<AppState>();
+    let folders = state
+        .index
+        .lock()
+        .unwrap()
+        .encrypted_folders()
+        .map_err(err)?;
+    Ok(folders
+        .into_iter()
+        .map(|(source_id, rel_path)| KeptFolder {
+            source_id,
+            rel_path,
+        })
+        .collect())
+}
+
+/// A folder's encryption, for Keep Encrypted… and Stop Keeping Encrypted….
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderEncryption {
+    /// The folder that keeps this one encrypted: itself or one above it.
+    kept_by: Option<String>,
+    /// It holds the inbox or is in it: it can't be kept encrypted.
+    inbox: bool,
+    /// The PDFs to encrypt: on this computer and without a password.
+    pdfs: Vec<DocRef>,
+    /// PDFs that are online-only: they're encrypted once downloaded.
+    online: usize,
+    /// PDFs protected already, with the library's password or their own.
+    protected: usize,
+    /// Other documents, which stay readable.
+    others: usize,
+}
+
+fn holds_inbox(state: &AppState, source_id: &str, rel_dir: &str) -> bool {
+    state
+        .settings
+        .lock()
+        .unwrap()
+        .get()
+        .inbox
+        .as_ref()
+        .is_some_and(|i| {
+            i.source_id == source_id
+                && (fileops::is_within(&i.rel_path, rel_dir)
+                    || fileops::is_within(rel_dir, &i.rel_path))
+        })
+}
+
+#[tauri::command]
+pub fn folder_encryption(
+    source_id: String,
+    rel_dir: String,
+    app: AppHandle,
+) -> CmdResult<FolderEncryption> {
+    let state = app.state::<AppState>();
+    let source = state.source(&source_id)?;
+    let hits = state
+        .index
+        .lock()
+        .unwrap()
+        .hits_under(&source_id, &rel_dir)
+        .map_err(err)?;
+    let mut out = FolderEncryption {
+        kept_by: folder_info::kept_encrypted_by(&source.root, &rel_dir),
+        inbox: holds_inbox(&state, &source_id, &rel_dir),
+        pdfs: Vec::new(),
+        online: 0,
+        protected: 0,
+        others: 0,
+    };
+    for h in hits {
+        if h.kind != FileKind::Pdf {
+            out.others += 1;
+        } else if h.protected {
+            out.protected += 1;
+        } else if h.cloud != CloudState::Local {
+            out.online += 1;
+        } else {
+            out.pdfs.push(DocRef {
+                source_id: h.source_id,
+                rel_path: h.rel_path,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Keeps a folder encrypted, or stops: what's filed or moved there in
+/// Rupert from then on is encrypted. The PDFs already there are encrypted
+/// by Encrypt… (`encrypt_documents`); stopping leaves them encrypted.
+#[tauri::command]
+pub fn set_folder_encrypted(
+    source_id: String,
+    rel_dir: String,
+    on: bool,
+    app: AppHandle,
+) -> CmdResult<()> {
+    let state = app.state::<AppState>();
+    let source = state.source(&source_id)?;
+    if on && holds_inbox(&state, &source_id, &rel_dir) {
+        return Err(tr("The inbox can't be in a folder kept encrypted.").into());
+    }
+    if on && passwords::library().is_none() {
+        return Err(tr("This computer has no library password yet.").into());
+    }
+    let dir = rupert_core::resolve(&source.root, &rel_dir).map_err(err)?;
+    folder_info::set_encrypted(&dir, on).map_err(err)?;
+    state
+        .index
+        .lock()
+        .unwrap()
+        .set_folder(&source_id, &rel_dir, folder_info::read(&dir).as_ref())
+        .map_err(err)?;
+    let _ = app.emit(crate::INDEX_CHANGED, ());
+    Ok(())
+}
+
+/// Before PDFs go into `dest_dir` of `to`: if that folder is kept encrypted
+/// and this computer has no library password, [`LIBRARY_PASSWORD_NEEDED`].
+/// `any_pdf` is only asked then.
+pub fn check_kept(to: &Source, dest_dir: &str, any_pdf: impl FnOnce() -> bool) -> CmdResult<()> {
+    if passwords::library().is_none()
+        && folder_info::kept_encrypted_by(&to.root, dest_dir).is_some()
+        && any_pdf()
+    {
+        return Err(LIBRARY_PASSWORD_NEEDED.into());
+    }
+    Ok(())
+}
+
+#[derive(Clone, Serialize)]
+struct KeptFailure {
+    name: String,
+    why: String,
+}
+
+/// After a document or folder was filed, moved or copied to `rel_path`:
+/// if it went into a folder kept encrypted, its PDFs are encrypted, in the
+/// background. Those that can't be (signed ones) are said, and stay in
+/// Library health.
+pub fn encrypt_if_kept(app: &AppHandle, source: Source, rel_path: String) {
+    let dir = rel_path.rsplit_once('/').map_or("", |(d, _)| d);
+    if folder_info::kept_encrypted_by(&source.root, dir).is_none() {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _one = KEEPING.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(password) = passwords::library() else {
+            return;
+        };
+        let state = app.state::<AppState>();
+        let pdfs = encrypt::pdfs_at(&source.root, &rel_path).unwrap_or_default();
+        let mut failed = Vec::new();
+        let mut any = false;
+        for rel in pdfs {
+            let Ok(path) = rupert_core::resolve(&source.root, &rel) else {
+                continue;
+            };
+            // Online-only ones wait in Library health: reading them would
+            // download them.
+            if rupert_core::cloud_state(&path).ok() != Some(CloudState::Local) {
+                continue;
+            }
+            let name = rel.rsplit('/').next().unwrap_or_default().to_string();
+            // It replaces a picture made so far.
+            state.thumbs.forget_kept(&path);
+            match encrypt::keep(&path, &password, &state.extractor) {
+                Ok(true) => {
+                    any = true;
+                    state.indexer.send(Job::File {
+                        source: source.clone(),
+                        rel_path: rel,
+                    });
+                }
+                Ok(false) => {}
+                Err(e) => failed.push(KeptFailure {
+                    name,
+                    why: e.to_string(),
+                }),
+            }
+        }
+        if any {
+            let _ = app.emit(PASSWORDS_CHANGED, ());
+        }
+        if !failed.is_empty() {
+            let _ = app.emit(KEPT_FAILED, failed);
+        }
+    });
 }
 
 // MARK: - Forgetting

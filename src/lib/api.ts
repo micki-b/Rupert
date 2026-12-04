@@ -141,7 +141,15 @@ export interface SearchArgs {
 }
 
 /** Library health (#113): its rows, and how many documents each has. */
-export type HealthRow = "noText" | "onlineUnknown" | "noDate" | "noTags" | "scannerNames" | "locked" | "unreadable";
+export type HealthRow =
+  | "noText"
+  | "onlineUnknown"
+  | "noDate"
+  | "noTags"
+  | "scannerNames"
+  | "locked"
+  | "unreadable"
+  | "notEncrypted";
 export type HealthCounts = Record<HealthRow, number>;
 
 /** Duplicates (#111): the same bytes, the same text, or probably the same. */
@@ -187,6 +195,29 @@ export interface DetailsProposal {
 }
 
 /** A folder marked as a favorite (kept in the folder's own `.rupert`). */
+/** A folder kept encrypted (#183): what's filed or moved there in Rupert is
+ * encrypted, and so are the folders inside it. */
+export interface KeptFolder {
+  sourceId: string;
+  relPath: string;
+}
+
+/** What Keep Encrypted… on a folder would do. */
+export interface FolderEncryption {
+  /** The folder that keeps it encrypted: itself or one above it. */
+  keptBy: string | null;
+  /** It holds the inbox or is in it: it can't be kept encrypted. */
+  inbox: boolean;
+  /** The PDFs to encrypt now. */
+  pdfs: DocPlace[];
+  /** Online-only PDFs: listed in Library health until they're downloaded. */
+  online: number;
+  /** PDFs protected already. */
+  protected: number;
+  /** Other documents, which stay readable. */
+  others: number;
+}
+
 export interface FavoriteFolder {
   sourceId: string;
   relPath: string;
@@ -701,13 +732,14 @@ export const api = {
   /** Moves a document (with its details) or a folder into `destDir` of
    * `destSourceId`; resolves to its new path there. */
   moveEntry: (sourceId: string, relPath: string, destSourceId: string, destDir: string) =>
-    invoke<string>("move_entry", { sourceId, relPath, destSourceId, destDir }),
+    keptEncrypted(() => invoke<string>("move_entry", { sourceId, relPath, destSourceId, destDir })),
   /** Copies a file dropped from another app into a folder, keeping its name. Resolves to its path. */
   copyIn: async (sourceId: string, destDir: string, file: File) => {
     const into = { sourceId, destDir, name: file.name, modifiedMs: file.lastModified || null };
     // Headers are ASCII: escape everything else the JSON way.
     const header = JSON.stringify(into).replace(/[\u007f-￿]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
-    return invoke<string>("copy_in", new Uint8Array(await file.arrayBuffer()), { headers: { "rupert-copy": header } });
+    const body = new Uint8Array(await file.arrayBuffer());
+    return keptEncrypted(() => invoke<string>("copy_in", body, { headers: { "rupert-copy": header } }));
   },
   // Import into Inbox (#122)
   /** What chosen files and folders bring in. */
@@ -747,6 +779,12 @@ export const api = {
   encryptDocuments: (docs: DocPlace[], remove: boolean) =>
     invoke<{ done: number; failed: [string, string][]; stopped: boolean }>("encrypt_documents", { docs, remove }),
   encryptStop: () => invoke<void>("encrypt_stop"),
+  encryptedFolders: () => invoke<KeptFolder[]>("encrypted_folders"),
+  folderEncryption: (sourceId: string, relDir: string) =>
+    invoke<FolderEncryption>("folder_encryption", { sourceId, relDir }),
+  /** Keeps a folder encrypted, or stops (what's there stays as it is). */
+  setFolderEncrypted: (sourceId: string, relDir: string, on: boolean) =>
+    invoke<void>("set_folder_encrypted", { sourceId, relDir, on }),
   forgetPdfPasswords: () => invoke<void>("forget_pdf_passwords"),
   readMeta: (sourceId: string, relPath: string, allowDownload = false) =>
     invoke<MetaResponse>("read_meta", { sourceId, relPath, allowDownload }),
@@ -953,7 +991,7 @@ export const api = {
   inboxRedo: (relPath: string) => invoke<void>("inbox_redo", { relPath }),
   allFolders: () => invoke<FolderChoice[]>("all_folders"),
   fileDocument: (sourceId: string, relPath: string, filing: Filing) =>
-    invoke<Filed>("file_document", { sourceId, relPath, filing }),
+    keptEncrypted(() => invoke<Filed>("file_document", { sourceId, relPath, filing })),
   /** A QR code as SVG; null if the text is too long for one. */
   qrSvg: (text: string) => invoke<string | null>("qr_svg", { text }),
   /** macOS: the Continuity Camera menu (nearby iPhones' Scan Documents)
@@ -1154,6 +1192,42 @@ export function onIndexProgress(handler: (p: Progress) => void): Promise<Unliste
 /** #183: how far Encrypt… or Remove Encryption… is. */
 export function onEncryptProgress(handler: (p: { done: number; total: number; name: string }) => void): Promise<UnlistenFn> {
   return listen<{ done: number; total: number; name: string }>("encrypt-progress", (e) => handler(e.payload));
+}
+
+/** #183: PDFs filed or moved into a folder kept encrypted that couldn't be
+ * encrypted (signed ones), with why. */
+export function onKeptEncryptedFailed(handler: (failed: { name: string; why: string }[]) => void): Promise<UnlistenFn> {
+  return listen<{ name: string; why: string }[]>("kept-encrypted-failed", (e) => handler(e.payload));
+}
+
+// MARK: Folders kept encrypted without the library's password
+
+/** Said by filing, moving or copying a PDF into a folder kept encrypted on
+ * a computer without the library's password. */
+const LIBRARY_PASSWORD_NEEDED = "rupert:library-password-needed";
+let askLibraryPassword: (() => Promise<boolean>) | null = null;
+let declinedAt = 0;
+
+/** The window's way to ask for the six words: resolves to whether this
+ * computer has the library's password now. */
+export function onLibraryPasswordNeeded(ask: () => Promise<boolean>) {
+  askLibraryPassword = ask;
+}
+
+/** Runs `call`; if it needs the library's password, asks for it once and
+ * tries again. A "no" holds for the rest of a batch (a few seconds). */
+async function keptEncrypted<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (e) {
+    if (String(e) !== LIBRARY_PASSWORD_NEEDED) throw e;
+    const recent = Date.now() - declinedAt < 5000;
+    if (recent || !askLibraryPassword || !(await askLibraryPassword())) {
+      declinedAt = Date.now();
+      throw m.keptEncrypted.needsPassword;
+    }
+    return await call();
+  }
 }
 
 /** #183: Rupert learned a PDF's password, or forgot them all. */

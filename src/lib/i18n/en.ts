@@ -190,6 +190,9 @@ const en = {
     lockedDetail: "Protected PDFs Rupert can't read yet; select one to enter its password",
     unreadable: "Couldn't be read",
     unreadableDetail: "Damaged PDFs",
+    notEncrypted: "Not encrypted",
+    notEncryptedDetail: "PDFs in folders kept encrypted that came another way, are online-only or can't be encrypted (signed)",
+    notEncryptedOnline: "They're online-only: download them, then encrypt them here.",
     dupIntro: "Copies of the same document. The one marked stays; the others go to the Trash (never deleted outright), after the one kept takes their tags and notes.",
     comparing: (done: number, total: number) => `Comparing ${num(done)} of ${num(total)} files…`,
     noDuplicates: "No duplicates found.",
@@ -519,6 +522,37 @@ const en = {
     sheetUse: "On a new computer, open an encrypted document in Rupert and type these words when it asks for the password.",
     sheetKeep: "Keep this sheet somewhere safe, away from the computer. Without these words the documents can't be opened, and nobody can recover them.",
     sheetMade: (date: string) => `Printed ${date}`,
+  },
+  /** Folders kept encrypted (#183). */
+  keptEncrypted: {
+    menu: "Keep Encrypted",
+    stopMenu: "Stop Keeping Encrypted",
+    title: (name: string) => `Keep “${name}” encrypted`,
+    stopTitle: (name: string) => `Stop keeping “${name}” encrypted`,
+    intro: "Every PDF in this folder and the folders inside it is encrypted with your library password, and so is every PDF you file or move here in Rupert.",
+    now: (n: number): string =>
+      n === 0 ? "There's no PDF to encrypt here now." : n === 1 ? "1 PDF is encrypted now." : `${num(n)} PDFs are encrypted now.`,
+    protectedAlready: (n: number): string =>
+      n === 1
+        ? "1 PDF is protected with a password already and stays as it is."
+        : `${num(n)} PDFs are protected with a password already and stay as they are.`,
+    online: (n: number): string =>
+      n === 1
+        ? "1 PDF is online-only: Library health lists it, to encrypt once it's downloaded."
+        : `${num(n)} PDFs are online-only: Library health lists them, to encrypt once they're downloaded.`,
+    others: (n: number): string =>
+      n === 1 ? "1 document isn't a PDF and stays readable." : `${num(n)} documents aren't PDFs and stay readable.`,
+    outside: "PDFs that arrive another way, from another app or another computer, aren't encrypted by themselves: Library health lists them.",
+    keep: "Keep Encrypted",
+    stop: "Stop Keeping Encrypted",
+    stopIntro: "PDFs filed or moved here are no longer encrypted. Those encrypted already stay encrypted; Remove Encryption on them takes it away.",
+    inbox: "This folder holds your inbox or is in it. New scans wait there to be read, so it can't be kept encrypted.",
+    done: (name: string) => `“${name}” is kept encrypted.`,
+    lockTip: "Kept encrypted",
+    askTitle: "This folder is kept encrypted",
+    askIntro: "PDFs filed or moved there are encrypted with your library password. Type the six words from your recovery sheet, so this computer has it too.",
+    needsPassword: "Not done: that folder is kept encrypted, and this computer doesn't have your library password yet.",
+    notEncrypted: (name: string, why: string) => `“${name}” went into a folder kept encrypted but wasn't encrypted: ${why}`,
   },
   /** Sending protected PDFs, and with a password (#183). */
   sending: {

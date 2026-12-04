@@ -406,6 +406,17 @@
     ▸ Bibliothek zeigt es erneut. Geben Sie auf einem anderen Computer die Wörter ein, wenn Rupert nach dem Passwort eines
     verschlüsselten Dokuments fragt.
   </p>
+  <p id="kept-encrypted">
+    <b>Verschlüsselt gehaltene Ordner:</b> Klicken Sie mit der rechten Maustaste auf einen Ordner und wählen Sie
+    <b>Verschlüsselt halten …</b>. Rupert verschlüsselt die PDFs darin und in den Ordnern darin, und von da an jedes PDF, das
+    Sie in Rupert dort ablegen, dorthin verschieben oder dort loslassen; der Ordner zeigt ein Schloss. Dokumente, die keine
+    PDFs sind, bleiben lesbar. PDFs, die auf anderem Weg ankommen (aus einer anderen App oder von einem anderen Computer),
+    PDFs, die nur online sind, und signierte PDFs werden nicht verschlüsselt: <b>Zustand der Bibliothek</b> listet sie unter
+    <b>Nicht verschlüsselt</b>, mit <b>Verschlüsseln …</b>. Ein Dokument, das aus dem Ordner verschoben wird, bleibt
+    verschlüsselt. Der Eingang kann nicht in einem verschlüsselt gehaltenen Ordner liegen. Auf einem Computer ohne Ihr
+    Bibliothekspasswort fragt Rupert nach den sechs Wörtern, bevor dort etwas abgelegt wird. <b>Nicht mehr verschlüsselt
+    halten …</b> lässt die Dokumente verschlüsselt.
+  </p>
   <ul>
     <li>Ältere Kopien bleiben lesbar: im Versionsverlauf und Papierkorb Ihres Cloud-Dienstes und in Backups.</li>
     <li>Datei- und Ordnernamen, Größen und Daten sind weiterhin zu sehen.</li>
@@ -507,6 +518,10 @@
     </li>
     <li><b>Passwort nötig</b>: <a href="#protected">geschützte PDFs</a>, deren Passwort Rupert noch nicht kennt.</li>
     <li><b>Nicht lesbar</b>: beschädigte PDFs.</li>
+    <li>
+      <b>Nicht verschlüsselt</b> (nur wenn es welche gibt): PDFs in <a href="#kept-encrypted">verschlüsselt gehaltenen
+      Ordnern</a>, die nicht verschlüsselt sind, mit <b>Verschlüsseln …</b> für die auf diesem Computer.
+    </li>
   </ul>
 </section>
 

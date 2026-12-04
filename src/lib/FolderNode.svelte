@@ -5,6 +5,7 @@
   import { onMount, tick, type Snippet } from "svelte";
   import { api, type TreeFolder } from "./api";
   import { changes } from "./changes.svelte";
+  import { kept } from "./kept.svelte";
   import Icon from "./Icon.svelte";
   import FolderNode from "./FolderNode.svelte";
   import RenameField from "./RenameField.svelte";
@@ -147,6 +148,9 @@
   {:else}
     <span class="label">{name}</span>
   {/if}
+  {#if kept.by(sourceId, relPath) !== null}
+    <span class="lock" title={m.keptEncrypted.lockTip}><Icon name="lock" size={11} /></span>
+  {/if}
   {#if trailing}{@render trailing()}{/if}
 </div>
 
@@ -224,6 +228,10 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .lock {
+    display: grid;
+    color: var(--muted);
   }
   /* Room for the edit field's outline. */
   .label.editing {
