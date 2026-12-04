@@ -1,13 +1,14 @@
 //! Watching sources for changes made outside Rupert (Finder, Explorer, sync
-//! clients) and reporting which folders changed.
+//! clients) and reporting which folders changed, or that changes were missed
+//! (#181) and everything should be looked at again.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, RwLock};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
 
 use notify_debouncer_mini::notify::{RecommendedWatcher, RecursiveMode};
-use notify_debouncer_mini::{DebounceEventResult, Debouncer, new_debouncer};
+use notify_debouncer_mini::{DebounceEventResult, DebouncedEventBatch, Debouncer, new_debouncer};
 use serde::Serialize;
 
 use crate::error::Result;
@@ -17,6 +18,10 @@ use crate::sidecar;
 use crate::source::Source;
 
 const DEBOUNCE: Duration = Duration::from_millis(400);
+/// The least time between two "changes were missed" calls: a busy folder can
+/// overflow the system's change buffer again and again, and each call means
+/// looking at every source again.
+const MISSED_GAP: Duration = Duration::from_secs(60);
 
 // MARK: - DirChange
 
@@ -43,17 +48,33 @@ struct WatchedRoot {
 
 /// Watches every source root recursively and calls `on_change` with the
 /// folders whose contents changed, batched and de-duplicated.
+///
+/// When the system says changes were lost (#181: on Windows, a change buffer
+/// that overflowed in a busy folder; FSEvents' "must scan subdirectories";
+/// inotify's queue overflow), it calls `on_missed` instead, at most once a
+/// minute: then every source should be synced again.
 pub struct LibraryWatcher {
     debouncer: Debouncer<RecommendedWatcher>,
     roots: Arc<RwLock<Vec<WatchedRoot>>>,
 }
 
 impl LibraryWatcher {
-    pub fn new(on_change: impl Fn(Vec<DirChange>) + Send + 'static) -> Result<Self> {
+    pub fn new(
+        on_change: impl Fn(Vec<DirChange>) + Send + 'static,
+        on_missed: impl Fn() + Send + Sync + 'static,
+    ) -> Result<Self> {
         let roots: Arc<RwLock<Vec<WatchedRoot>>> = Arc::default();
         let roots_for_events = Arc::clone(&roots);
+        let missed = Throttle::new(MISSED_GAP, on_missed);
         let debouncer = new_debouncer(DEBOUNCE, move |result: DebounceEventResult| {
-            let Ok(events) = result else { return };
+            let events = match result {
+                Ok(DebouncedEventBatch::Events(events)) => events,
+                Ok(DebouncedEventBatch::Rescan) => {
+                    missed.hit();
+                    return;
+                }
+                _ => return,
+            };
             let roots = roots_for_events.read().unwrap();
             let changes: BTreeSet<DirChange> = events
                 .iter()
@@ -136,6 +157,63 @@ fn changed_dir(root: &WatchedRoot, path: &Path) -> Option<DirChange> {
     })
 }
 
+// MARK: - Throttle
+
+/// Calls `f` at most once per `gap`. A hit within the gap isn't lost: it
+/// calls `f` once when the gap is over, however many hits came meanwhile.
+#[derive(Clone)]
+struct Throttle {
+    gap: Duration,
+    f: Arc<dyn Fn() + Send + Sync>,
+    state: Arc<Mutex<ThrottleState>>,
+}
+
+#[derive(Default)]
+struct ThrottleState {
+    last: Option<Instant>,
+    /// A call is waiting for the gap to end.
+    waiting: bool,
+}
+
+impl Throttle {
+    fn new(gap: Duration, f: impl Fn() + Send + Sync + 'static) -> Self {
+        Self {
+            gap,
+            f: Arc::new(f),
+            state: Arc::default(),
+        }
+    }
+
+    fn hit(&self) {
+        let mut state = self.state.lock().unwrap();
+        if state.waiting {
+            return;
+        }
+        let wait = state
+            .last
+            .map(|last| self.gap.saturating_sub(last.elapsed()))
+            .unwrap_or_default();
+        if wait.is_zero() {
+            state.last = Some(Instant::now());
+            drop(state);
+            (self.f)();
+            return;
+        }
+        state.waiting = true;
+        drop(state);
+        let this = self.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(wait);
+            {
+                let mut state = this.state.lock().unwrap();
+                state.waiting = false;
+                state.last = Some(Instant::now());
+            }
+            (this.f)();
+        });
+    }
+}
+
 /// `Taxes/.rupert/W-2.pdf.json` → `Taxes/W-2.pdf`.
 fn sidecar_owner(rel: &str) -> Option<String> {
     let (parent, name) = rel.rsplit_once('/').unwrap_or(("", rel));
@@ -215,6 +293,44 @@ mod tests {
     }
 
     #[test]
+    fn throttle_calls_at_once_then_once_after_the_gap() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let calls = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&calls);
+        let throttle = Throttle::new(Duration::from_millis(300), move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        });
+        throttle.hit();
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            1,
+            "the first hit calls at once"
+        );
+        for _ in 0..5 {
+            throttle.hit();
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), 1, "hits within the gap wait");
+        std::thread::sleep(Duration::from_millis(500));
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            2,
+            "and make one call after it"
+        );
+        std::thread::sleep(Duration::from_millis(400));
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            2,
+            "nothing more without a hit"
+        );
+        throttle.hit();
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            3,
+            "a hit after the gap calls at once"
+        );
+    }
+
+    #[test]
     fn reports_new_file_on_disk() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("Inbox")).unwrap();
@@ -222,9 +338,12 @@ mod tests {
         let source = store.add(dir.path().join("Inbox"), None).unwrap();
 
         let (tx, rx) = mpsc::channel();
-        let mut watcher = LibraryWatcher::new(move |changes| {
-            let _ = tx.send(changes);
-        })
+        let mut watcher = LibraryWatcher::new(
+            move |changes| {
+                let _ = tx.send(changes);
+            },
+            || {},
+        )
         .unwrap();
         watcher.set_sources(store.sources()).unwrap();
 

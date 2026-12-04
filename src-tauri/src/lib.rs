@@ -2079,28 +2079,41 @@ pub fn run() {
 
             // Watcher: tell the UI, and re-index the changed folders.
             let handle = app.handle().clone();
-            let watcher = LibraryWatcher::new(move |changes: Vec<DirChange>| {
-                if let Some(state) = handle.try_state::<AppState>() {
-                    // New scans in the inbox?
-                    let inbox = state.settings.lock().unwrap().get().inbox.clone();
-                    if let Some(inbox) = inbox
-                        && changes
-                            .iter()
-                            .any(|c| c.source_id == inbox.source_id && c.rel_dir == inbox.rel_path)
-                    {
-                        state.intake.refresh();
-                    }
-                    for change in &changes {
-                        if let Ok(source) = state.source(&change.source_id) {
-                            state.indexer.send(Job::SyncDir {
-                                source,
-                                rel_dir: change.rel_dir.clone(),
-                            });
+            let watcher = LibraryWatcher::new(
+                move |changes: Vec<DirChange>| {
+                    if let Some(state) = handle.try_state::<AppState>() {
+                        // New scans in the inbox?
+                        let inbox = state.settings.lock().unwrap().get().inbox.clone();
+                        if let Some(inbox) = inbox
+                            && changes.iter().any(|c| {
+                                c.source_id == inbox.source_id && c.rel_dir == inbox.rel_path
+                            })
+                        {
+                            state.intake.refresh();
+                        }
+                        for change in &changes {
+                            if let Ok(source) = state.source(&change.source_id) {
+                                state.indexer.send(Job::SyncDir {
+                                    source,
+                                    rel_dir: change.rel_dir.clone(),
+                                });
+                            }
                         }
                     }
-                }
-                let _ = handle.emit(DIR_CHANGED, changes);
-            })
+                    let _ = handle.emit(DIR_CHANGED, changes);
+                },
+                {
+                    // Changes were lost (#181): look at everything again, as at
+                    // the start. Unchanged files are skipped quickly.
+                    let handle = app.handle().clone();
+                    move || {
+                        if let Some(state) = handle.try_state::<AppState>() {
+                            state.intake.refresh();
+                            state.indexer.send(Job::SyncAll(state.sources()));
+                        }
+                    }
+                },
+            )
             .inspect_err(|e| eprintln!("rupert: file watching unavailable: {e}"))
             .ok();
 
