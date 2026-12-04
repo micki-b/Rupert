@@ -57,7 +57,7 @@ Rupert ist kostenlos und quelloffen.
 
 `scanner,dokumente,pdf,suche,ocr,belege,rechnungen,papierlos,onedrive,icloud,archiv,ki,assistent`
 
-## What's new in 0.12.0 [4000]
+## What's new in 0.12.1 [4000]
 
 Geschützte PDFs auf Ihrem iPhone.
 

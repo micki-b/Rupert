@@ -52,7 +52,7 @@ Rupert es libre, gratis y de código abierto.
 
 `escáner,digitalizar,pdf,buscar,ocr,recibos,facturas,archivos,bandeja,etiquetas,ia,lm studio,ollama`
 
-## What's new in 0.12.0 [4000]
+## What's new in 0.12.1 [4000]
 
 PDF protegidos y cifrados.
 
@@ -63,6 +63,8 @@ PDF protegidos y cifrados.
 • Los favoritos se encuentran más fácil: la ☆ al lado de la ruta de una carpeta siempre se ve, cada carpeta y documento de la lista tiene una ☆ tenue, y el clic derecho en una carpeta o un documento ofrece Agregar a Favoritos.
 • El árbol de carpetas muestra ▸ solo en las carpetas que tienen otras carpetas.
 • Los escaneos nuevos que llegan por una carpeta en la nube aparecen solos en la bandeja de entrada, sin reiniciar Rupert.
+• Bandeja de entrada: con dos carpetas del mismo nombre en tu biblioteca, como Documents en iCloud Drive y en OneDrive, la búsqueda de carpetas de Archivarlo ya no traba la ventana, y cada una se nombra por dónde está: Documents (iCloud Drive), Documents (OneDrive).
+• Bandeja de entrada: Espacio muestra el escaneo seleccionado en el visor de páginas, como en la biblioteca.
 
 Actualizá Rupert en todas tus computadoras: las versiones anteriores todavía guardan copias legibles de lo que agregás a los PDF protegidos.
 

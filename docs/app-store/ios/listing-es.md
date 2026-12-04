@@ -57,7 +57,7 @@ Rupert es libre, gratis y de código abierto.
 
 `escáner,digitalizar,pdf,buscar,ocr,recibos,facturas,archivos,onedrive,icloud,etiquetas,ia,asistente`
 
-## What's new in 0.12.0 [4000]
+## What's new in 0.12.1 [4000]
 
 PDF protegidos en tu iPhone.
 
