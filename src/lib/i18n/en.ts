@@ -1233,6 +1233,13 @@ const en = {
         "Rupert reads your OneDrive folders directly from OneDrive; the OneDrive app isn't needed. It reads only its own small catalog files, downloads a document when you open it, and adds scans to the inbox.",
       googleNote:
         "Rupert reads Google Drive folders directly from Google Drive, the same way. Google hasn't reviewed Rupert, so it may warn that the app isn't verified; you can still allow it.",
+      // Protected PDFs (#183)
+      libraryPasswordNote:
+        "The six words on your recovery sheet. Rupert keeps them on this phone, encrypted with a key that never leaves it, so you enter them once.",
+      passwordNote:
+        "Rupert keeps the password on this phone, encrypted, and tries it on other protected PDFs. Settings forgets it.",
+      passwordsNote:
+        "Passwords you entered for protected PDFs, kept on this phone, encrypted with a key that never leaves it. Deleting Rupert deletes them too.",
     },
     index: "Index",
     indexNote: (documents: number, searchable: number) =>

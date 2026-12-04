@@ -1237,8 +1237,15 @@
     </li>
     <li>
       <b>Search, browse and open</b> documents. Opening one downloads it and shows it in another app, such as your PDF
-      viewer. That app asks for a <a href="#protected">protected PDF's</a> password itself; for documents you encrypted,
-      type the six words of your library password as the recovery sheet shows them for other PDF programs.
+      viewer.
+    </li>
+    <li>
+      <b><a href="#protected">Protected PDFs</a></b>, marked with a lock, open in Rupert itself with their password: for
+      documents you <a href="#encrypting">encrypted</a>, the six words of your library password. Rupert keeps the
+      passwords on the phone, encrypted with a key that never leaves it, tries them on other protected PDFs, and
+      <b>Settings ▸ Protected PDFs</b> forgets them. This needs Android 15, or Android 12 to 14 with recent system
+      updates; on other phones the PDF viewer asks for the password itself (type the six words as the recovery sheet
+      shows them for other PDF programs). Documents with your library password are sent from the computer.
     </li>
     <li><b>Coming up and saved searches</b> are in the Library tab, as on the iPhone.</li>
     <li>

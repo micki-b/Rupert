@@ -1059,6 +1059,9 @@ async fn open_document(
     let path = rupert_core::resolve(&source.root, &rel_path).map_err(err)?;
     let handle = app.clone();
     let shown = blocking(move || {
+        // iCloud Drive and Files providers fetch on demand; a file on an
+        // Android phone is simply there.
+        #[cfg(not(target_os = "android"))]
         device(&handle)
             .download(&path.to_string_lossy())
             .map_err(err)?;

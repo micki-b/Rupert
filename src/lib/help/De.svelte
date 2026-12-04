@@ -1369,9 +1369,16 @@
     </li>
     <li>
       <b>Suchen, stöbern und öffnen</b> Sie Dokumente. Ein geöffnetes Dokument wird geladen und in einer anderen App
-      angezeigt, etwa in Ihrem PDF-Betrachter. Diese App fragt selbst nach dem Passwort eines
-      <a href="#protected">geschützten PDFs</a>; bei Dokumenten, die Sie verschlüsselt haben, geben Sie die sechs Wörter
-      Ihres Bibliothekspassworts so ein, wie das Wiederherstellungsblatt sie für andere PDF-Programme zeigt.
+      angezeigt, etwa in Ihrem PDF-Betrachter.
+    </li>
+    <li>
+      <b><a href="#protected">Geschützte PDFs</a></b>, mit einem Schloss markiert, öffnen sich in Rupert selbst mit ihrem
+      Passwort: bei Dokumenten, die Sie <a href="#encrypting">verschlüsselt</a> haben, die sechs Wörter Ihres
+      Bibliothekspassworts. Rupert bewahrt die Passwörter auf dem Telefon auf, verschlüsselt mit einem Schlüssel, der es nie
+      verlässt, probiert sie auch bei anderen geschützten PDFs, und <b>Einstellungen ▸ Geschützte PDFs</b> vergisst sie.
+      Dafür ist Android 15 nötig, oder Android 12 bis 14 mit aktuellen Systemupdates; auf anderen Telefonen fragt der
+      PDF-Betrachter selbst nach dem Passwort (geben Sie die sechs Wörter so ein, wie das Wiederherstellungsblatt sie für
+      andere PDF-Programme zeigt). Dokumente mit Ihrem Bibliothekspasswort werden vom Computer aus gesendet.
     </li>
     <li><b>„Demnächst fällig“ und gespeicherte Suchen</b> finden Sie im Tab „Bibliothek“, wie auf dem iPhone.</li>
     <li>

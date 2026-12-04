@@ -1245,6 +1245,13 @@ const de: Messages = {
         "Rupert liest Ihre OneDrive-Ordner direkt aus OneDrive; die OneDrive-App wird nicht benötigt. Es liest nur seine eigenen kleinen Katalogdateien, lädt ein Dokument, wenn Sie es öffnen, und legt Scans in den Eingang.",
       googleNote:
         "Rupert liest Google Drive-Ordner auf dieselbe Weise direkt aus Google Drive. Google hat Rupert nicht geprüft, daher kann eine Warnung erscheinen, dass die App nicht überprüft ist; Sie können sie trotzdem zulassen.",
+      // Geschützte PDFs (#183)
+      libraryPasswordNote:
+        "Die sechs Wörter auf Ihrem Wiederherstellungsblatt. Rupert bewahrt sie auf diesem Telefon auf, verschlüsselt mit einem Schlüssel, der es nie verlässt; Sie geben sie nur einmal ein.",
+      passwordNote:
+        "Rupert bewahrt das Passwort verschlüsselt auf diesem Telefon auf und probiert es auch bei anderen geschützten PDFs. In den Einstellungen lässt es sich löschen.",
+      passwordsNote:
+        "Passwörter, die Sie für geschützte PDFs eingegeben haben, auf diesem Telefon, verschlüsselt mit einem Schlüssel, der es nie verlässt. Wenn Sie Rupert löschen, werden sie mit gelöscht.",
     },
     index: "Index",
     indexNote: (documents: number, searchable: number) =>

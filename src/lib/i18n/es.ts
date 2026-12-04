@@ -1249,6 +1249,13 @@ const es: Messages = {
         "Rupert lee tus carpetas de OneDrive directamente de OneDrive; no hace falta la app de OneDrive. Solo lee sus propios archivos chiquitos de catálogo, descarga un documento cuando lo abrís y agrega los escaneos a la bandeja de entrada.",
       googleNote:
         "Rupert lee las carpetas de Google Drive directamente de Google Drive, de la misma manera. Google no revisó Rupert, así que puede avisar que la app no está verificada; igual podés permitirla.",
+      // PDF protegidos (#183)
+      libraryPasswordNote:
+        "Las seis palabras de tu hoja de recuperación. Rupert las guarda en este teléfono, cifradas con una clave que nunca sale de él, así que las ingresás una sola vez.",
+      passwordNote:
+        "Rupert guarda la contraseña cifrada en este teléfono y la prueba con otros PDF protegidos. Podés borrarla en Configuración.",
+      passwordsNote:
+        "Las contraseñas que ingresaste para PDF protegidos, guardadas en este teléfono, cifradas con una clave que nunca sale de él. Si eliminás Rupert, se borran también.",
     },
     index: "Índice",
     indexNote: (documents: number, searchable: number) =>

@@ -244,7 +244,7 @@
     gd = await phone.gdriveStatus().catch(() => null);
     favFolders = await phone.favoriteFolders().catch(() => []);
     sendNotes = await phone.sendNotes().catch(() => false);
-    if (!android) pdfPasswords = await phone.pdfPasswords().catch(() => 0);
+    pdfPasswords = await phone.pdfPasswords().catch(() => 0);
     savedSearches = await phone.savedSearches().catch(() => []);
     coming = await phone.comingUp(false).catch(() => null);
   }
@@ -1407,7 +1407,7 @@
               {/if}
             </li>
           </ul>
-          <p class="note small left">{m.phone.passwordsNote}</p>
+          <p class="note small left">{tx?.passwordsNote ?? m.phone.passwordsNote}</p>
         </section>
       {/if}
       <section>
