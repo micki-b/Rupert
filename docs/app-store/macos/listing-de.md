@@ -56,15 +56,15 @@ Rupert ist kostenlos und quelloffen.
 
 Geschützte und verschlüsselte PDFs.
 
-• Geschützte PDFs: PDFs, die ein Passwort brauchen, etwa Kontoauszüge, öffnen sich in Rupert. Sie geben das Passwort einmal ein, in den Details oder im Eingang; Rupert bewahrt es im Schlüsselbund Ihres Macs auf und probiert es bei Ihren anderen geschützten PDFs. Seiten, Text und Suche funktionieren dann wie bei jedem anderen Dokument, und die Dateien bleiben geschützt. Ein kleines Schloss kennzeichnet sie, und „Zustand der Bibliothek“ listet die, für die noch ein Passwort fehlt.
-• Was geschützte PDFs enthalten, bleibt privat: Titel, Tags und Notizen, die Sie hinzufügen, werden im PDF gespeichert und mit ihm verschlüsselt, nicht mehr lesbar in Dateien daneben oder im gemeinsamen Katalog eines Cloud-Ordners. „Rupert fragen“ zeigt sie nur der lokalen KI, nie einem Cloud-Modell.
-• Dokumente verschlüsseln: „Verschlüsseln …“ im Kontextmenü eines PDFs macht es auf dem Datenträger und in der Cloud unlesbar, während sich in Rupert nichts ändert. Ein einziges Bibliothekspasswort aus sechs Wörtern öffnet sie alle, auch in jeder PDF-App; Rupert bewahrt es im Schlüsselbund auf und druckt ein Wiederherstellungsblatt. „Verschlüsselung entfernen …“ macht es rückgängig. Ihre anderen Computer mit dem Passwort finden verschlüsselte Dokumente in Cloud-Ordnern, ohne sie herunterzuladen.
-• Mit Passwort senden: Beim Senden oder Exportieren eines verschlüsselten Dokuments fragt Rupert, ob die Kopie mit einem Passwort nur für dieses Mal oder ungeschützt geht; Ihr Bibliothekspasswort geht nie mit. „Mit Passwort teilen …“ tut dasselbe für jedes PDF.
-• Favoriten sind leichter zu finden: Der ☆ neben dem Pfad eines Ordners ist immer zu sehen, jeder Ordner und jedes Dokument in der Liste hat einen blassen ☆, und ein Rechtsklick auf einen Ordner oder ein Dokument bietet „Zu Favoriten hinzufügen“.
-• Die Ordnerliste zeigt ▸ nur bei Ordnern, die weitere Ordner enthalten.
-• Neue Scans, die über einen Cloud-Ordner ankommen, erscheinen von selbst im Eingang, ohne Rupert neu zu starten.
-• Eingang: Haben zwei Ordner Ihrer Bibliothek denselben Namen, etwa Documents in iCloud Drive und in OneDrive, hält die Ordnersuche beim Ablegen das Fenster nicht mehr an, und jeder wird nach seinem Ort benannt: Documents (iCloud Drive), Documents (OneDrive).
-• Eingang: Die Leertaste zeigt den ausgewählten Scan in der Seitenansicht, wie in der Bibliothek.
+- Geschützte PDFs: PDFs, die ein Passwort brauchen, etwa Kontoauszüge, öffnen sich in Rupert. Sie geben das Passwort einmal ein, in den Details oder im Eingang; Rupert bewahrt es im Schlüsselbund Ihres Macs auf und probiert es bei Ihren anderen geschützten PDFs. Seiten, Text und Suche funktionieren dann wie bei jedem anderen Dokument, und die Dateien bleiben geschützt. Ein kleines Schloss kennzeichnet sie, und "Zustand der Bibliothek" listet die, für die noch ein Passwort fehlt.
+- Was geschützte PDFs enthalten, bleibt privat: Titel, Tags und Notizen, die Sie hinzufügen, werden im PDF gespeichert und mit ihm verschlüsselt, nicht mehr lesbar in Dateien daneben oder im gemeinsamen Katalog eines Cloud-Ordners. "Rupert fragen" zeigt sie nur der lokalen KI, nie einem Cloud-Modell.
+- Dokumente verschlüsseln: "Verschlüsseln ..." im Kontextmenü eines PDFs macht es auf dem Datenträger und in der Cloud unlesbar, während sich in Rupert nichts ändert. Ein einziges Bibliothekspasswort aus sechs Wörtern öffnet sie alle, auch in jeder PDF-App; Rupert bewahrt es im Schlüsselbund auf und druckt ein Wiederherstellungsblatt. "Verschlüsselung entfernen ..." macht es rückgängig. Ihre anderen Computer mit dem Passwort finden verschlüsselte Dokumente in Cloud-Ordnern, ohne sie herunterzuladen.
+- Mit Passwort senden: Beim Senden oder Exportieren eines verschlüsselten Dokuments fragt Rupert, ob die Kopie mit einem Passwort nur für dieses Mal oder ungeschützt geht; Ihr Bibliothekspasswort geht nie mit. "Mit Passwort teilen ..." tut dasselbe für jedes PDF.
+- Favoriten sind leichter zu finden: Der Stern neben dem Pfad eines Ordners ist immer zu sehen, jeder Ordner und jedes Dokument in der Liste hat einen blassen Stern, und ein Rechtsklick auf einen Ordner oder ein Dokument bietet "Zu Favoriten hinzufügen".
+- Die Ordnerliste zeigt den Pfeil zum Aufklappen nur bei Ordnern, die weitere Ordner enthalten.
+- Neue Scans, die über einen Cloud-Ordner ankommen, erscheinen von selbst im Eingang, ohne Rupert neu zu starten.
+- Eingang: Haben zwei Ordner Ihrer Bibliothek denselben Namen, etwa Documents in iCloud Drive und in OneDrive, hält die Ordnersuche beim Ablegen das Fenster nicht mehr an, und jeder wird nach seinem Ort benannt: Documents (iCloud Drive), Documents (OneDrive).
+- Eingang: Die Leertaste zeigt den ausgewählten Scan in der Seitenansicht, wie in der Bibliothek.
 
 Aktualisieren Sie Rupert auf allen Ihren Computern: Ältere Versionen legen noch lesbare Kopien dessen an, was Sie geschützten PDFs hinzufügen.
 

@@ -56,15 +56,15 @@ Rupert es libre, gratis y de código abierto.
 
 PDF protegidos y cifrados.
 
-• PDF protegidos: los PDF que piden contraseña, como los resúmenes del banco, se abren en Rupert. Escribís la contraseña una vez, en Detalles o en la bandeja de entrada; Rupert la guarda en el llavero de tu Mac y la prueba con tus otros PDF protegidos. Sus páginas, su texto y la búsqueda funcionan como en cualquier otro documento, y los archivos siguen protegidos. Un candado chico los marca, y Estado de la biblioteca lista los que todavía necesitan contraseña.
-• Lo que dicen los PDF protegidos queda privado: los títulos, etiquetas y notas que agregás se guardan dentro del PDF, cifrados con él, y ya no en archivos legibles al lado ni en el catálogo compartido de una carpeta en la nube. Preguntale a Rupert los muestra solo a la IA local, nunca a un modelo en la nube.
-• Cifrar documentos: Cifrar… en el menú del clic derecho de un PDF lo deja ilegible en el disco y en la nube, mientras que en Rupert no cambia nada. Una sola contraseña de la biblioteca, de seis palabras, los abre a todos, también en cualquier app de PDF; Rupert la guarda en el llavero e imprime una hoja de recuperación. Quitar el cifrado… lo deshace. Tus otras computadoras con la contraseña encuentran los documentos cifrados en carpetas en la nube sin descargarlos.
-• Enviar con contraseña: al enviar o exportar un documento cifrado, Rupert pregunta si la copia va con una contraseña solo para esta vez o sin protección; la contraseña de la biblioteca nunca va con ella. Compartir con contraseña… hace lo mismo con cualquier PDF.
-• Los favoritos se encuentran más fácil: la ☆ al lado de la ruta de una carpeta siempre se ve, cada carpeta y documento de la lista tiene una ☆ tenue, y el clic derecho en una carpeta o un documento ofrece Agregar a Favoritos.
-• El árbol de carpetas muestra ▸ solo en las carpetas que tienen otras carpetas.
-• Los escaneos nuevos que llegan por una carpeta en la nube aparecen solos en la bandeja de entrada, sin reiniciar Rupert.
-• Bandeja de entrada: con dos carpetas del mismo nombre en tu biblioteca, como Documents en iCloud Drive y en OneDrive, la búsqueda de carpetas de Archivarlo ya no traba la ventana, y cada una se nombra por dónde está: Documents (iCloud Drive), Documents (OneDrive).
-• Bandeja de entrada: Espacio muestra el escaneo seleccionado en el visor de páginas, como en la biblioteca.
+- PDF protegidos: los PDF que piden contraseña, como los resúmenes del banco, se abren en Rupert. Escribís la contraseña una vez, en Detalles o en la bandeja de entrada; Rupert la guarda en el llavero de tu Mac y la prueba con tus otros PDF protegidos. Sus páginas, su texto y la búsqueda funcionan como en cualquier otro documento, y los archivos siguen protegidos. Un candado chico los marca, y Estado de la biblioteca lista los que todavía necesitan contraseña.
+- Lo que dicen los PDF protegidos queda privado: los títulos, etiquetas y notas que agregás se guardan dentro del PDF, cifrados con él, y ya no en archivos legibles al lado ni en el catálogo compartido de una carpeta en la nube. Preguntale a Rupert los muestra solo a la IA local, nunca a un modelo en la nube.
+- Cifrar documentos: Cifrar... en el menú del clic derecho de un PDF lo deja ilegible en el disco y en la nube, mientras que en Rupert no cambia nada. Una sola contraseña de la biblioteca, de seis palabras, los abre a todos, también en cualquier app de PDF; Rupert la guarda en el llavero e imprime una hoja de recuperación. Quitar el cifrado... lo deshace. Tus otras computadoras con la contraseña encuentran los documentos cifrados en carpetas en la nube sin descargarlos.
+- Enviar con contraseña: al enviar o exportar un documento cifrado, Rupert pregunta si la copia va con una contraseña solo para esta vez o sin protección; la contraseña de la biblioteca nunca va con ella. Compartir con contraseña... hace lo mismo con cualquier PDF.
+- Los favoritos se encuentran más fácil: la estrella al lado de la ruta de una carpeta siempre se ve, cada carpeta y documento de la lista tiene una estrella tenue, y el clic derecho en una carpeta o un documento ofrece Agregar a Favoritos.
+- El árbol de carpetas muestra la flecha que abre una carpeta solo en las carpetas que tienen otras carpetas.
+- Los escaneos nuevos que llegan por una carpeta en la nube aparecen solos en la bandeja de entrada, sin reiniciar Rupert.
+- Bandeja de entrada: con dos carpetas del mismo nombre en tu biblioteca, como Documents en iCloud Drive y en OneDrive, la búsqueda de carpetas de Archivarlo ya no traba la ventana, y cada una se nombra por dónde está: Documents (iCloud Drive), Documents (OneDrive).
+- Bandeja de entrada: Espacio muestra el escaneo seleccionado en el visor de páginas, como en la biblioteca.
 
 Actualizá Rupert en todas tus computadoras: las versiones anteriores todavía guardan copias legibles de lo que agregás a los PDF protegidos.
 
