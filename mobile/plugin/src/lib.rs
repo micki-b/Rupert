@@ -166,7 +166,8 @@ impl<R: Runtime> Device<R> {
     }
 
     /// Which of `passwords` opens the (downloaded) PDF at `path`, if it needs
-    /// one (#183). iOS only.
+    /// one (#183). On an Android phone whose renderer can't take a password,
+    /// "not locked": another app shows it and asks.
     pub fn pdf_password(&self, path: &str, passwords: &[String]) -> Result<PdfPassword> {
         #[derive(Serialize)]
         struct Args<'a> {
@@ -176,16 +177,25 @@ impl<R: Runtime> Device<R> {
         self.call("pdfPassword", Args { path, passwords })
     }
 
-    /// Shows a (downloaded) protected PDF, opened with its password (#183).
-    /// iOS only.
-    pub fn preview_protected(&self, path: &str, password: &str) -> Result<()> {
+    /// Shows a (downloaded) protected PDF, opened with its password (#183),
+    /// in Rupert's own viewer. `close`: its Close button (Android; the iPhone
+    /// has the system's Done).
+    pub fn preview_protected(&self, path: &str, password: &str, close: &str) -> Result<()> {
         #[derive(Serialize)]
         struct Args<'a> {
             path: &'a str,
             password: &'a str,
+            close: &'a str,
         }
-        self.call::<serde_json::Value>("previewProtected", Args { path, password })
-            .map(drop)
+        self.call::<serde_json::Value>(
+            "previewProtected",
+            Args {
+                path,
+                password,
+                close,
+            },
+        )
+        .map(drop)
     }
 
     /// The system's share sheet for a (downloaded) document (#69): Mail,
@@ -352,7 +362,7 @@ impl<R: Runtime> Device<R> {
     }
 
     /// The same, readable only while the phone is unlocked (#183): not needed
-    /// in the background. iOS only.
+    /// in the background. On Android, the same as [`Self::keychain_set`].
     pub fn keychain_set_private(&self, key: &str, value: &str) -> Result<()> {
         #[derive(Serialize)]
         #[serde(rename_all = "camelCase")]

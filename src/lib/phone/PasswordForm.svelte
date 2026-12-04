@@ -20,6 +20,8 @@
     onsubmit: () => void;
   } = $props();
 
+  /** Android keeps passwords its own way (#183). */
+  const tx = /Android/i.test(navigator.userAgent) ? m.phone.android : null;
   let shown = $state(false);
   let input: HTMLInputElement | undefined = $state();
 
@@ -51,7 +53,7 @@
     <input type="checkbox" bind:checked={shown} />
     {m.protectedPdf.show}
   </label>
-  <p>{library ? m.phone.libraryPasswordNote : m.phone.passwordNote}</p>
+  <p>{library ? (tx?.libraryPasswordNote ?? m.phone.libraryPasswordNote) : (tx?.passwordNote ?? m.phone.passwordNote)}</p>
 </form>
 
 <style>

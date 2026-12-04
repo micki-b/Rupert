@@ -786,6 +786,7 @@ pub(super) static MESSAGES: &[(&str, &str)] = &[
         "This PDF is protected with a password. Download it first, so its details can be saved inside it.",
         "Este PDF está protegido con una contraseña. Descargalo primero, para que los detalles se puedan guardar adentro.",
     ),
+    ("Close", "Cerrar"),
     (
         "This password doesn't open the PDF.",
         "Esta contraseña no abre el PDF.",

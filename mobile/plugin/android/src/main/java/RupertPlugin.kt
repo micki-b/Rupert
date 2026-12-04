@@ -1,8 +1,8 @@
 // Rupert's phone services on Android (the Rust side is mobile/plugin/src/lib.rs):
 // Google's document scanner, web sign-in in a Custom Tab, Google's own Drive
-// authorization, a Keystore-protected keychain, and opening documents in
-// another app, and documents shared from other apps (kept for Rust to send
-// to the inbox). The Files-picker calls are iOS-only for now.
+// authorization, a Keystore-protected keychain, opening documents in
+// another app (protected PDFs in Rupert's own viewer, ProtectedViewer.kt),
+// and documents shared from other apps (kept for Rust to send to the inbox). The Files-picker calls are iOS-only for now.
 
 package io.github.micki_b.rupert.phone
 
@@ -490,6 +490,13 @@ class RupertPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   // MARK: - Opening documents
+
+  /** Protected PDFs (#183), in ProtectedViewer.kt. */
+  @Command
+  fun pdfPassword(invoke: Invoke) = io.github.micki_b.rupert.phone.pdfPassword(invoke)
+
+  @Command
+  fun previewProtected(invoke: Invoke) = io.github.micki_b.rupert.phone.previewProtected(activity, invoke)
 
   /** Opens a downloaded document (in the app's cache) in another app. */
   @Command

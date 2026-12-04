@@ -1337,8 +1337,15 @@
     </li>
     <li>
       <b>Buscá, recorré y abrí</b> documentos. Al abrir uno, se descarga y se muestra en otra app, como tu visor de PDF.
-      Esa app pide la contraseña de un <a href="#protected">PDF protegido</a>; para los documentos que cifraste, escribí
-      las seis palabras de la contraseña de tu biblioteca como las muestra la hoja de recuperación para otros programas.
+    </li>
+    <li>
+      <b>Los <a href="#protected">PDF protegidos</a></b>, marcados con un candado, se abren en el mismo Rupert con su
+      contraseña: para los documentos que <a href="#encrypting">cifraste</a>, las seis palabras de la contraseña de tu
+      biblioteca. Rupert guarda las contraseñas en el teléfono, cifradas con una clave que nunca sale de él, las prueba con
+      otros PDF protegidos, y <b>Configuración ▸ PDF protegidos</b> las olvida. Hace falta Android 15, o Android 12 a 14
+      con las actualizaciones del sistema recientes; en otros teléfonos, el visor de PDF pide la contraseña (escribí las
+      seis palabras como las muestra la hoja de recuperación para otros programas). Los documentos con la contraseña de
+      tu biblioteca se envían desde la computadora.
     </li>
     <li><b>Próximos vencimientos y búsquedas guardadas</b> están en la pestaña Biblioteca, como en el iPhone.</li>
     <li>

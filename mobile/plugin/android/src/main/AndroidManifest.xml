@@ -10,4 +10,11 @@
             <data android:mimeType="application/pdf" />
         </intent>
     </queries>
+    <application>
+        <!-- Protected PDFs (#183): Rupert's own viewer. -->
+        <activity
+            android:name="io.github.micki_b.rupert.phone.ProtectedViewerActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+    </application>
 </manifest>

@@ -1,11 +1,14 @@
-//! Protected PDFs on the iPhone (#183): Rupert asks for the password once
-//! and shows the document with PDFKit; Quick Look can't be handed one.
+//! Protected PDFs on the phone (#183): Rupert asks for the password once
+//! and shows the document itself, as Quick Look (iPhone) and other apps
+//! (Android) can't be handed one: with PDFKit on the iPhone, with Android's
+//! PDF renderer on Android 15, or 12 to 14 with the system updates that
+//! brought it. On older Android phones the document goes to another app,
+//! which asks for the password itself.
 //!
-//! The passwords stay in the phone's keychain and aren't given to
-//! `rupert_core::passwords`: what protected PDFs say would then end up in
-//! the phone's index, which is part of its iCloud backup. So the phone finds
-//! them by name only. Android hands the file to another app, which asks for
-//! the password itself.
+//! The passwords stay in the phone's keychain (on Android: encrypted with a
+//! key in the Android Keystore) and aren't given to `rupert_core::passwords`:
+//! what protected PDFs say would then end up in the phone's index, which is
+//! part of its backup. So the phone finds them by name only.
 
 use rupert_core::FileKind;
 use rupert_core::i18n::tr;
@@ -63,7 +66,9 @@ pub enum Access {
 /// How the (downloaded) document at `path` opens: with `typed`, if there is
 /// one, or else with the kept passwords.
 pub fn access(app: &AppHandle, path: &Path, typed: Option<&str>) -> CmdResult<Access> {
-    if !cfg!(target_os = "ios") || FileKind::from_path(path) != FileKind::Pdf {
+    if !cfg!(any(target_os = "ios", target_os = "android"))
+        || FileKind::from_path(path) != FileKind::Pdf
+    {
         return Ok(Access::Open);
     }
     let mut tries = match typed {
@@ -86,7 +91,9 @@ pub fn show(app: &AppHandle, path: &Path, typed: Option<&str>) -> CmdResult<bool
     match access(app, path, typed)? {
         Access::Open => device(app).preview(&at).map_err(err)?,
         Access::With(password) => {
-            device(app).preview_protected(&at, &password).map_err(err)?;
+            device(app)
+                .preview_protected(&at, &password, tr("Close"))
+                .map_err(err)?;
             keep(app, &password);
         }
         Access::Locked if typed.is_some() => {
