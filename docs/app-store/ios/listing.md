@@ -71,9 +71,9 @@ First release.
 
 Protected PDFs on your iPhone.
 
-• PDFs that need a password, such as bank statements, and documents you encrypted with Rupert on your computer open on your iPhone with their password. Enter it once: the iPhone keeps it in its keychain. For documents you encrypted, it's the six words of your library password. A small lock marks these documents.
-• The iPhone finds them by their file name; their text stays protected.
-• Settings ▸ Protected PDFs forgets the passwords.
+- PDFs that need a password, such as bank statements, and documents you encrypted with Rupert on your computer open on your iPhone with their password. Enter it once: the iPhone keeps it in its keychain. For documents you encrypted, it's the six words of your library password. A small lock marks these documents.
+- The iPhone finds them by their file name; their text stays protected.
+- Settings > Protected PDFs forgets the passwords.
 
 ## What's new in 0.11.1 [4000]
 
@@ -175,17 +175,19 @@ Sign-in required: no (untick it). Attachment: none.
 
 Rupert organizes PDF documents that the user already keeps in Files (iCloud Drive or On My iPhone) or OneDrive. No account is needed.
 
-To try it with PDFs already on the device: Library tab ▸ "Add a folder…", choose any folder with PDF files. The Library tab lists them, and the Search tab finds them by name and by the text inside them.
+To try it with PDFs already on the device: Library tab > "Add a folder...", choose any folder with PDF files. The Library tab lists them, and the Search tab finds them by name and by the text inside them.
 
-To try it without any PDFs: Scan tab ▸ "Choose in Files…", choose or create a folder (for example in On My iPhone) as the inbox. Tap Rupert the owl to scan a page with the camera; it's saved there as a PDF. Then Library tab ▸ "Add a folder…" and choose that same folder to see the scan in the library.
+To try it without any PDFs: Scan tab > "Choose in Files...", choose or create a folder (for example in On My iPhone) as the inbox. Tap Rupert the owl to scan a page with the camera; it's saved there as a PDF. Then Library tab > "Add a folder..." and choose that same folder to see the scan in the library.
 
-OneDrive is optional (Settings ▸ OneDrive) and needs a personal Microsoft account.
+OneDrive is optional (Settings > OneDrive) and needs a personal Microsoft account.
 
-Google Drive is optional too (Settings ▸ Google Drive, marked "preview"). Rupert's Google project is used by a few known people and isn't verified by Google, so Google's sign-in page shows its "Google hasn't verified this app" warning; that is expected. It isn't needed to review the app.
+Google Drive is optional too (Settings > Google Drive, marked "preview"). Rupert's Google project is used by a few known people and isn't verified by Google, so Google's sign-in page shows its "Google hasn't verified this app" warning; that is expected. It isn't needed to review the app.
 
 The Ask tab (Ask Rupert) appears only on iPhones that can run Apple Intelligence (iPhone 15 Pro or later with iOS 26 or later) and answers once Apple Intelligence is turned on in Settings; it runs entirely on the device. On other iPhones the tab is hidden by design. To try it, add a folder with PDFs first, then ask, for example, "Which documents mention insurance?".
 
-The share extension ("Rupert" in the share sheet) saves a shared document (PDF, image, Word, Excel, PowerPoint or RTF) into the inbox folder chosen on the Scan tab. To try it: choose an inbox as above, then in Files (or Safari, Mail, Photos) tap Share ▸ Rupert. The extension uses the app group only to read the inbox setting and to hand over documents it couldn't save, which the app sends the next time it opens.
+The share extension ("Rupert" in the share sheet) saves a shared document (PDF, image, Word, Excel, PowerPoint or RTF) into the inbox folder chosen on the Scan tab. To try it: choose an inbox as above, then in Files (or Safari, Mail, Photos) tap Share > Rupert. The extension uses the app group only to read the inbox setting and to hand over documents it couldn't save, which the app sends the next time it opens.
+
+Encryption. The iPhone app doesn't encrypt anything itself. It opens password-protected PDFs (AES-256), including documents the user encrypted with Rupert on a Mac: enter the password once, and the iPhone keeps it in its keychain (Settings > Protected PDFs forgets them). A small lock marks these documents. Showing them uses Apple's PDFKit; checking a password, and the connections to OneDrive and Google Drive, use standard algorithms from open-source libraries (AES-256 as defined for PDFs, TLS). Nothing proprietary. The app isn't offered in France. To try it: put any password-protected PDF in a folder added in the Library tab, tap it and enter its password.
 
 Rupert is free and open source: https://github.com/micki-b/Rupert
 

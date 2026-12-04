@@ -68,15 +68,15 @@ Rupert is free and open source.
 
 Protected and encrypted PDFs.
 
-• Protected PDFs: PDFs that need a password, such as bank statements, open in Rupert. Enter the password once, in Details or in the inbox; Rupert keeps it in your Mac's keychain and tries it on your other protected PDFs. Their pages, text and search then work like any other document's, and the files stay protected. A small lock marks them, and Library health lists the ones that still need a password.
-• What protected PDFs say stays private: the titles, tags and notes you add are saved inside the PDF, encrypted with it, and no longer in readable files beside it or in a cloud folder's shared catalog. Ask Rupert shows them only to Local AI, never to a cloud model.
-• Encrypt documents: Encrypt… in a PDF's right-click menu keeps it unreadable on disk and in the cloud, while in Rupert nothing changes. One library password of six words opens them all, in any PDF app too; Rupert keeps it in the keychain and prints a recovery sheet. Remove Encryption… undoes it. Your other computers with the password find encrypted documents in cloud folders without downloading them.
-• Send with a password: sending or exporting an encrypted document asks whether the copy goes with a password for this one time or unprotected; your library password never goes along. Share with a Password… does the same for any PDF.
-• Favorites are easier to find: the ☆ next to a folder's path is always shown, every folder and document in the list has a faint ☆, and right-clicking a folder or document offers Add to Favorites.
-• The folder tree shows ▸ only on folders that hold other folders.
-• New scans that arrive through a cloud folder appear in the inbox on their own, without restarting Rupert.
-• Inbox: with two folders of the same name in your library, such as Documents in iCloud Drive and in OneDrive, the folder search in File it no longer stops the window, and each is named by where it is: Documents (iCloud Drive), Documents (OneDrive).
-• Inbox: Space shows the selected scan in the page viewer, as in the library.
+- Protected PDFs: PDFs that need a password, such as bank statements, open in Rupert. Enter the password once, in Details or in the inbox; Rupert keeps it in your Mac's keychain and tries it on your other protected PDFs. Their pages, text and search then work like any other document's, and the files stay protected. A small lock marks them, and Library health lists the ones that still need a password.
+- What protected PDFs say stays private: the titles, tags and notes you add are saved inside the PDF, encrypted with it, and no longer in readable files beside it or in a cloud folder's shared catalog. Ask Rupert shows them only to Local AI, never to a cloud model.
+- Encrypt documents: Encrypt... in a PDF's right-click menu keeps it unreadable on disk and in the cloud, while in Rupert nothing changes. One library password of six words opens them all, in any PDF app too; Rupert keeps it in the keychain and prints a recovery sheet. Remove Encryption... undoes it. Your other computers with the password find encrypted documents in cloud folders without downloading them.
+- Send with a password: sending or exporting an encrypted document asks whether the copy goes with a password for this one time or unprotected; your library password never goes along. Share with a Password... does the same for any PDF.
+- Favorites are easier to find: the star next to a folder's path is always shown, every folder and document in the list has a faint star, and right-clicking a folder or document offers Add to Favorites.
+- The folder tree shows the arrow that opens a folder only on folders that hold other folders.
+- New scans that arrive through a cloud folder appear in the inbox on their own, without restarting Rupert.
+- Inbox: with two folders of the same name in your library, such as Documents in iCloud Drive and in OneDrive, the folder search in File it no longer stops the window, and each is named by where it is: Documents (iCloud Drive), Documents (OneDrive).
+- Inbox: Space shows the selected scan in the page viewer, as in the library.
 
 Update Rupert on all your computers: older versions still keep readable copies of what you add to protected PDFs.
 
@@ -220,12 +220,14 @@ Sign-in required: no. Attachment: none.
 
 Rupert organizes PDF documents in folders the user picks. No account is needed.
 
-To try it: click "Add a folder…" (or the + next to Sources) and choose any folder with PDF files. Rupert lists them; the search field finds them by name and by the text inside them. Gallery and Large icons (top right of a folder) show the pages.
+To try it: click "Add a folder..." (or the + next to Sources) and choose any folder with PDF files. Rupert lists them; the search field finds them by name and by the text inside them. Gallery and Large icons (top right of a folder) show the pages.
 
-Inbox: Settings ▸ Inbox, choose a folder, then put a PDF in it. Rupert reads it and suggests a title, date, tags and folder with Local AI: Apple Intelligence on a Mac that has it (the default there; macOS 26 or later with Apple Intelligence turned on), or a Local AI app (LM Studio, lmstudio.ai, or Ollama, ollama.com) running with a model; "File it" moves it there. Without either, the inbox still works, with the details entered by hand.
+Inbox: Settings > Inbox, choose a folder, then put a PDF in it. Rupert reads it and suggests a title, date, tags and folder with Local AI: Apple Intelligence on a Mac that has it (the default there; macOS 26 or later with Apple Intelligence turned on), or a Local AI app (LM Studio, lmstudio.ai, or Ollama, ollama.com) running with a model; "File it" moves it there. Without either, the inbox still works, with the details entered by hand.
 
-Ask Rupert (the speech bubble, bottom right) also uses Local AI by default; cloud models (Claude, ChatGPT) are optional in Settings ▸ Assistant and need the user's own key or account.
+Ask Rupert (the speech bubble, bottom right) also uses Local AI by default; cloud models (Claude, ChatGPT) are optional in Settings > Assistant and need the user's own key or account.
 
-Network server entitlement (com.apple.security.network.server): "Sign in with ChatGPT…" (Settings ▸ Assistant ▸ ChatGPT, with your plan): OpenAI's sign-in redirects the browser to http://127.0.0.1:1455/auth/callback, so Rupert listens on the loopback address for that one request and stops listening right after. Nothing else in the app accepts incoming connections.
+Network server entitlement (com.apple.security.network.server): "Sign in with ChatGPT..." (Settings > Assistant > ChatGPT, with your plan): OpenAI's sign-in redirects the browser to http://127.0.0.1:1455/auth/callback, so Rupert listens on the loopback address for that one request and stops listening right after. Nothing else in the app accepts incoming connections.
+
+Encryption (optional, since 0.12). Rupert can encrypt PDFs the user chooses: right-click a PDF > "Encrypt...". The first time, Rupert makes a library password of six random words, keeps it in the Mac's keychain and offers a recovery sheet to print. The file stays a standard password-protected PDF (AES-256), so any PDF app opens it with those words, while in Rupert it opens as before; "Remove Encryption..." undoes it. PDFs that already need a password, such as bank statements, open in Rupert once the password is entered. For this Rupert uses standard algorithms from open-source libraries, not Apple's: AES-256 as defined for PDFs, AES-256-GCM and PBKDF2 for the entries it shares with the user's other computers in cloud folders, and TLS. Nothing proprietary. The app isn't offered in France. To try it: add a folder with PDFs, right-click one > Encrypt..., then open the file in Preview, which asks for the six words.
 
 Rupert is free and open source: https://github.com/micki-b/Rupert
