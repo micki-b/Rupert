@@ -2,7 +2,7 @@
 //! Keep logic in `rupert-core`; commands here should stay thin.
 
 use rupert_core::i18n::{self, tr, trf};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 mod assistant;
@@ -55,7 +55,7 @@ const DIR_CHANGED: &str = "dir-changed";
 /// Indexing progress. Payload: `Progress`.
 const INDEX_PROGRESS: &str = "index-progress";
 /// The index changed; refresh searches and tag lists. No payload.
-const INDEX_CHANGED: &str = "index-changed";
+pub(crate) const INDEX_CHANGED: &str = "index-changed";
 /// ScanSnap Home import progress. Payload: `ImportProgress`.
 const IMPORT_PROGRESS: &str = "import-progress";
 /// ScanSnap Home import finished. Payload: `ImportReport`.
@@ -454,6 +454,9 @@ async fn move_entry(
                 .into(),
         );
     }
+    pdf_passwords::check_kept(&to, &dest_dir, || {
+        rupert_core::encrypt::pdfs_at(&from.root, &rel_path).is_ok_and(|p| !p.is_empty())
+    })?;
     let (f, t, rel, dest) = (from.clone(), to.clone(), rel_path.clone(), dest_dir.clone());
     let moved = tauri::async_runtime::spawn_blocking(move || {
         rupert_core::fileops::move_entry(&f, &rel, &t, &dest)
@@ -461,6 +464,7 @@ async fn move_entry(
     .await
     .map_err(err)?
     .map_err(err)?;
+    pdf_passwords::encrypt_if_kept(&app, to.clone(), moved.rel_path.clone());
     if moved.rel_path != rel_path || source_id != dest_source_id {
         if moved.is_dir {
             let old_dir = rel_path
@@ -688,6 +692,9 @@ async fn copy_in(request: tauri::ipc::Request<'_>, app: AppHandle) -> CmdResult<
         .ok_or("expected where to copy the file")?;
     let state = app.state::<AppState>();
     let source = state.source(&into.source_id)?;
+    pdf_passwords::check_kept(&source, &into.dest_dir, || {
+        FileKind::from_path(Path::new(&into.name)) == FileKind::Pdf
+    })?;
     let contents = contents.clone();
     let (root, dir, all_types) = (
         source.root.clone(),
@@ -717,6 +724,7 @@ async fn copy_in(request: tauri::ipc::Request<'_>, app: AppHandle) -> CmdResult<
             i.source_id == source.id
                 && i.rel_path.trim_matches('/') == into.dest_dir.trim_matches('/')
         });
+    pdf_passwords::encrypt_if_kept(&app, source.clone(), rel_path.clone());
     state.indexer.send(Job::File {
         source,
         rel_path: rel_path.clone(),
@@ -1033,7 +1041,11 @@ fn set_folder_favorite(
 ) -> CmdResult<()> {
     let source = state.source(&source_id)?;
     let dir = rupert_core::resolve(&source.root, &rel_path).map_err(err)?;
-    let info = FolderInfo { favorite };
+    let encrypted = folder_info::read(&dir).is_some_and(|i| i.encrypted);
+    let info = FolderInfo {
+        favorite,
+        encrypted,
+    };
     folder_info::write(&dir, &info).map_err(err)?;
     state
         .index
@@ -1415,6 +1427,14 @@ fn get_settings(state: State<AppState>) -> Settings {
 #[tauri::command]
 fn set_settings(app: AppHandle, settings: Settings, state: State<AppState>) -> CmdResult<Settings> {
     let before = state.settings.lock().unwrap().get().clone();
+    // Scans wait in the inbox to be read (#183).
+    if let Some(inbox) = &settings.inbox
+        && before.inbox.as_ref() != Some(inbox)
+        && let Ok(source) = state.source(&inbox.source_id)
+        && folder_info::kept_encrypted_by(&source.root, &inbox.rel_path).is_some()
+    {
+        return Err(tr("The inbox can't be in a folder kept encrypted.").into());
+    }
     state
         .settings
         .lock()
@@ -1595,6 +1615,11 @@ async fn file_document(
 ) -> CmdResult<Filed> {
     let state = app.state::<AppState>();
     let sources = state.sources();
+    pdf_passwords::check_kept(
+        &state.source(&filing.dest_source_id)?,
+        &filing.dest_dir,
+        || FileKind::from_path(Path::new(&rel_path)) == FileKind::Pdf,
+    )?;
     let (sid, rel, f) = (source_id.clone(), rel_path.clone(), filing.clone());
     let filed = tauri::async_runtime::spawn_blocking(move || {
         intake::file_document(&sources, &sid, &rel, &f)
@@ -1618,6 +1643,9 @@ async fn file_document(
                 rel_dir: dir,
             });
         }
+    }
+    if let Ok(source) = state.source(&filed.source_id) {
+        pdf_passwords::encrypt_if_kept(&app, source, filed.rel_path.clone());
     }
     state.intake.refresh();
     Ok(filed)
@@ -2183,6 +2211,9 @@ pub fn run() {
             pdf_passwords::library_password_keep,
             pdf_passwords::print_recovery_sheet,
             pdf_passwords::encrypt_documents,
+            pdf_passwords::folder_encryption,
+            pdf_passwords::encrypted_folders,
+            pdf_passwords::set_folder_encrypted,
             pdf_passwords::encrypt_stop,
             pdf_passwords::forget_pdf_passwords,
             download_file,

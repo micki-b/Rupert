@@ -8,6 +8,8 @@
     onIndexChanged,
     onIndexProgress,
     onIntakeChanged,
+    onKeptEncryptedFailed,
+    onLibraryPasswordNeeded,
     onMenuImport,
     onMenuImportInbox,
     onMenuQuickOpen,
@@ -69,6 +71,8 @@
   import DocStar from "#lib/DocStar.svelte";
   import LockMark from "#lib/LockMark.svelte";
   import EncryptDialog from "#lib/EncryptDialog.svelte";
+  import LibraryPasswordPrompt from "#lib/LibraryPasswordPrompt.svelte";
+  import { kept } from "#lib/kept.svelte.ts";
   import SendDialog from "#lib/SendDialog.svelte";
   import { sendAsk, sendDocs, sendWithPassword } from "#lib/send.svelte.ts";
   import CloudBadge from "#lib/CloudBadge.svelte";
@@ -555,6 +559,8 @@
     loadInboxCount();
     senderList.ensure();
     watchUnlocks();
+    kept.load();
+    onLibraryPasswordNeeded(() => new Promise((resolve) => (libraryAsk = resolve)));
     loadHealthBadge();
     loadComingCounts(true);
     loadSavedSearches();
@@ -582,6 +588,10 @@
       onSourcesChanged(() => {
         loadSources();
         loadSavedSearches();
+      }),
+      // PDFs that went into a folder kept encrypted and couldn't be (#183).
+      onKeptEncryptedFailed((failed) => {
+        keptProblems = failed.map((f) => m.keptEncrypted.notEncrypted(f.name, f.why)).join(" ");
       }),
       // A Continuity Camera scan (#124) arrived: show it in the inbox.
       onContinuityScan((r) => {
@@ -611,6 +621,7 @@
       onIndexChanged(() => {
         indexTick++;
         loadIndexInfo();
+        kept.load();
         senderList.refresh();
         loadHealthBadge();
         loadComingCounts();
@@ -1567,6 +1578,25 @@
 
   /** Encrypt… or Remove Encryption… (#183). */
   let encrypting = $state<{ docs: DocPlace[]; name: string | null; remove: boolean } | null>(null);
+  /** Keep Encrypted… or Stop Keeping Encrypted… for a folder. */
+  let keeping = $state<{ sourceId: string; relPath: string; name: string; stop: boolean } | null>(null);
+  /** Filing into a folder kept encrypted asks for the library's password. */
+  let libraryAsk = $state<((kept: boolean) => void) | null>(null);
+  /** PDFs filed there that couldn't be encrypted. Apart from `error`, which
+   * every reload of the folder clears. */
+  let keptProblems = $state<string | null>(null);
+
+  /** Keep Encrypted… is offered on folders not kept encrypted (outside the
+   * inbox), Stop… on the one that is. */
+  function keepMenu(sourceId: string, relPath: string): "keep" | "stop" | null {
+    if (kept.is(sourceId, relPath)) return "stop";
+    return kept.by(sourceId, relPath) === null ? "keep" : null;
+  }
+  function startKeeping(sourceId: string, relPath: string, name: string) {
+    itemMenu = null;
+    menuFor = null;
+    keeping = { sourceId, relPath, name, stop: kept.is(sourceId, relPath) };
+  }
 
   const isPdf = (s: Selected) => !s.entry.isDir && s.entry.kind === "pdf";
   const isProtected = (s: Selected) => !!(s.entry as ListedEntry).protected;
@@ -2396,6 +2426,11 @@
           <span class="check">{s.offline ? "✓" : ""}</span>{m.main.offline}
         </button>
       {/if}
+      {#if keepMenu(s.id, "")}
+        <button role="menuitem" onclick={() => startKeeping(s.id, "", s.name)}>
+          <span class="check"></span>{m.common.ellipsis(keepMenu(s.id, "") === "stop" ? m.keptEncrypted.stopMenu : m.keptEncrypted.menu)}
+        </button>
+      {/if}
       <button role="menuitem" onclick={() => indexFolder(s.id, "")} title={m.main.indexFolderTip}>
         <span class="check"></span>{m.main.indexFolder}
       </button>
@@ -2451,6 +2486,13 @@
         <Icon name="warning" size={14} />
         <span>{copyProblems}</span>
         <button class="icon-btn" onclick={() => (copyProblems = null)} aria-label={m.main.dismiss}>×</button>
+      </div>
+    {/if}
+    {#if keptProblems}
+      <div class="error" role="alert">
+        <Icon name="lock" size={14} />
+        <span>{keptProblems}</span>
+        <button class="icon-btn" onclick={() => (keptProblems = null)} aria-label={m.main.dismiss}>×</button>
       </div>
     {/if}
   {/snippet}
@@ -2695,6 +2737,7 @@
         onopen={(h) => activate(h.sourceId, h)}
         onrename={(sourceId, relDir, only) => (renameDocs = { sourceId, relDir, only })}
         onindex={(sourceId) => indexFolder(sourceId, "")}
+        onencrypt={(docs) => (encrypting = { docs, name: null, remove: false })}
         oncounts={(n) => (healthBadge = n)}
       />
     {:else if folder && source}
@@ -2988,6 +3031,17 @@
 {#if encrypting}
   <EncryptDialog docs={encrypting.docs} name={encrypting.name} remove={encrypting.remove} onclose={() => (encrypting = null)} />
 {/if}
+{#if keeping}
+  <EncryptDialog name={keeping.name} folder={keeping} onclose={() => (keeping = null)} />
+{/if}
+{#if libraryAsk}
+  <LibraryPasswordPrompt
+    ondone={(ok) => {
+      libraryAsk?.(ok);
+      libraryAsk = null;
+    }}
+  />
+{/if}
 {#if exporting}
   <ExportDialog docs={exporting.docs} title={exporting.title} os={info?.os} onclose={() => (exporting = null)} />
 {/if}
@@ -3113,6 +3167,11 @@
       <button role="menuitem" title={m.main.indexFolderTip} onclick={() => fromMenu((sel) => indexFolder(sel.sourceId, sel.entry.relPath))}>
         {m.main.indexFolder}
       </button>
+    {/if}
+    {#if mn.sel.entry.isDir && keepMenu(mn.sel.sourceId, mn.sel.entry.relPath)}
+      <button role="menuitem" onclick={() => fromMenu((sel) => startKeeping(sel.sourceId, sel.entry.relPath, sel.entry.name))}
+        >{m.common.ellipsis(keepMenu(mn.sel.sourceId, mn.sel.entry.relPath) === "stop" ? m.keptEncrypted.stopMenu : m.keptEncrypted.menu)}</button
+      >
     {/if}
     <button role="menuitem" onclick={() => fromMenu((sel) => startExport([sel], exportTitle([sel])))}>{m.common.ellipsis(m.exportDocs.export)}</button>
     <button role="menuitem" onclick={() => fromMenu((sel) => startReadDetails([sel], exportTitle([sel])))}>{m.common.ellipsis(m.readDetails.menu)}</button>

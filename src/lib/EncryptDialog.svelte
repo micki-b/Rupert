@@ -1,24 +1,32 @@
 <script lang="ts">
-  // Encrypt… and Remove Encryption… (#183) for one PDF or several. The
-  // first time, the library's password is made (and written down) or typed
-  // from another computer's recovery sheet.
+  // Encrypt… and Remove Encryption… (#183) for one PDF or several, and
+  // Keep Encrypted… and Stop Keeping Encrypted… for a folder. The first
+  // time, the library's password is made (and written down) or typed from
+  // another computer's recovery sheet.
   import { onMount } from "svelte";
-  import { api, onEncryptProgress, type DocPlace } from "#lib/api.ts";
+  import { api, onEncryptProgress, type DocPlace, type FolderEncryption } from "#lib/api.ts";
   import { m } from "#lib/i18n/index.ts";
   import RecoverySheet from "#lib/RecoverySheet.svelte";
 
   let {
-    docs,
+    docs: given = [],
     name,
     remove = false,
+    folder = null,
     onclose,
   }: {
-    docs: DocPlace[];
-    /** The document's name, when it's only one. */
+    docs?: DocPlace[];
+    /** The document's name, when it's only one; the folder's. */
     name: string | null;
     remove?: boolean;
+    /** Keep this folder encrypted, or with `stop` stop. */
+    folder?: { sourceId: string; relPath: string; stop: boolean } | null;
     onclose: () => void;
   } = $props();
+
+  /** The folder's documents, once looked at. */
+  let plan = $state<FolderEncryption | null>(null);
+  const docs = $derived(folder ? (plan?.pdfs ?? []) : given);
 
   type Stage = "loading" | "setup" | "new" | "existing" | "confirm" | "working" | "done";
   let stage = $state<Stage>("loading");
@@ -33,11 +41,15 @@
 
   onMount(() => {
     // svelte-ignore state_referenced_locally
-    if (remove) stage = "confirm";
+    const f = folder;
+    // svelte-ignore state_referenced_locally
+    if (remove || f?.stop) stage = "confirm";
     else
-      api
-        .libraryPasswordSet()
-        .then((set) => (stage = set ? "confirm" : "setup"))
+      Promise.all([api.libraryPasswordSet(), f ? api.folderEncryption(f.sourceId, f.relPath) : null])
+        .then(([set, p]) => {
+          plan = p;
+          stage = set || p?.inbox ? "confirm" : "setup";
+        })
         .catch((e) => (error = String(e)));
     const off = onEncryptProgress((p) => (progress = p));
     return () => {
@@ -72,7 +84,13 @@
     stage = "working";
     error = null;
     try {
-      result = await api.encryptDocuments($state.snapshot(docs) as DocPlace[], remove);
+      if (folder) {
+        await api.setFolderEncrypted(folder.sourceId, folder.relPath, !folder.stop);
+        if (folder.stop) return onclose();
+      }
+      result = docs.length
+        ? await api.encryptDocuments($state.snapshot(docs) as DocPlace[], remove)
+        : { done: 0, failed: [], stopped: false };
       stage = "done";
     } catch (e) {
       error = String(e);
@@ -88,7 +106,11 @@
   }
 
   const title = $derived(
-    remove
+    folder?.stop
+      ? m.keptEncrypted.stopTitle(name ?? "")
+      : folder && !(stage === "setup" || stage === "new" || stage === "existing")
+        ? m.keptEncrypted.title(name ?? "")
+        : remove
       ? name
         ? m.encrypt.removeOne(name)
         : m.encrypt.removeSeveral(docs.length)
@@ -126,6 +148,24 @@
     {:else if stage === "existing"}
       <p>{m.encrypt.existingIntro}</p>
       <textarea bind:value={typed} rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label={m.encrypt.words}></textarea>
+    {:else if stage === "confirm" && folder?.stop}
+      <p>{m.keptEncrypted.stopIntro}</p>
+    {:else if stage === "confirm" && plan?.inbox}
+      <p>{m.keptEncrypted.inbox}</p>
+    {:else if stage === "confirm" && folder && plan}
+      <p>{m.keptEncrypted.intro}</p>
+      <ul class="small">
+        <li>{m.keptEncrypted.now(plan.pdfs.length)}</li>
+        {#if plan.protected}<li>{m.keptEncrypted.protectedAlready(plan.protected)}</li>{/if}
+        {#if plan.online}<li>{m.keptEncrypted.online(plan.online)}</li>{/if}
+        {#if plan.others}<li>{m.keptEncrypted.others(plan.others)}</li>{/if}
+        <li>{m.keptEncrypted.outside}</li>
+      </ul>
+      <ul class="small">
+        <li>{m.encrypt.warnVersions}</li>
+        <li>{m.encrypt.warnNames}</li>
+        <li>{m.encrypt.warnLost}</li>
+      </ul>
     {:else if stage === "confirm"}
       {#if remove}
         <p>{m.encrypt.removeIntro(docs.length)}</p>
@@ -141,7 +181,10 @@
       <progress max={progress?.total ?? docs.length} value={progress?.done ?? 0}></progress>
       <p class="small muted name">{progress?.name ?? ""}</p>
     {:else if result}
-      <p>{remove ? m.encrypt.removed(result.done) : m.encrypt.encrypted(result.done)}</p>
+      {#if folder}<p>{m.keptEncrypted.done(name ?? "")}</p>{/if}
+      {#if !folder || result.done}
+        <p>{remove ? m.encrypt.removed(result.done) : m.encrypt.encrypted(result.done)}</p>
+      {/if}
       {#if result.failed.length}
         <p class="warn">{m.encrypt.notDone(result.failed.length)}</p>
         <ul class="small failed">
@@ -167,6 +210,10 @@
           <button class="primary" onclick={() => keep(password)} disabled={!writtenDown || busy}>{m.encrypt.next}</button>
         {:else if stage === "existing"}
           <button class="primary" onclick={() => keep(typed)} disabled={!typed.trim() || busy}>{m.encrypt.next}</button>
+        {:else if stage === "confirm" && folder}
+          {#if folder.stop || (plan && !plan.inbox)}
+            <button class="primary" onclick={run}>{folder.stop ? m.keptEncrypted.stop : m.keptEncrypted.keep}</button>
+          {/if}
         {:else if stage === "confirm"}
           <button class="primary" onclick={run}>{remove ? m.encrypt.remove : m.encrypt.encrypt}</button>
         {/if}

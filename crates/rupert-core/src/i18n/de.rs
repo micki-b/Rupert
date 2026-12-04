@@ -857,6 +857,10 @@ pub(super) static MESSAGES: &[(&str, &str)] = &[
         "Dieser Computer hat bereits ein anderes Bibliothekspasswort.",
     ),
     (
+        "The inbox can't be in a folder kept encrypted.",
+        "Der Eingang kann nicht in einem Ordner liegen, der verschlüsselt bleibt.",
+    ),
+    (
         "This computer has no library password yet.",
         "Dieser Computer hat noch kein Bibliothekspasswort.",
     ),

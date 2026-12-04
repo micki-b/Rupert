@@ -195,6 +195,9 @@ const de: Messages = {
     lockedDetail: "Geschützte PDFs, die Rupert noch nicht lesen kann; wählen Sie eines aus, um sein Passwort einzugeben",
     unreadable: "Nicht lesbar",
     unreadableDetail: "Beschädigte PDFs",
+    notEncrypted: "Nicht verschlüsselt",
+    notEncryptedDetail: "PDFs in verschlüsselt gehaltenen Ordnern, die auf anderem Weg kamen, nur online sind oder sich nicht verschlüsseln lassen (signiert)",
+    notEncryptedOnline: "Sie sind nur online: Laden Sie sie herunter und verschlüsseln Sie sie dann hier.",
     dupIntro: "Kopien desselben Dokuments. Die markierte bleibt; die anderen kommen in den Papierkorb (nie endgültig gelöscht), nachdem die behaltene ihre Tags und Notizen übernommen hat.",
     comparing: (done: number, total: number) => `${num(done)} von ${num(total)} Dateien werden verglichen …`,
     noDuplicates: "Keine Duplikate gefunden.",
@@ -531,6 +534,37 @@ const de: Messages = {
     sheetUse: "Öffnen Sie auf einem neuen Computer ein verschlüsseltes Dokument in Rupert und geben Sie diese Wörter ein, wenn nach dem Passwort gefragt wird.",
     sheetKeep: "Bewahren Sie dieses Blatt sicher auf, nicht beim Computer. Ohne diese Wörter lassen sich die Dokumente nicht öffnen, und niemand kann sie wiederherstellen.",
     sheetMade: (date: string) => `Gedruckt am ${date}`,
+  },
+  /** Folders kept encrypted (#183). */
+  keptEncrypted: {
+    menu: "Verschlüsselt halten",
+    stopMenu: "Nicht mehr verschlüsselt halten",
+    title: (name: string) => `„${name}“ verschlüsselt halten`,
+    stopTitle: (name: string) => `„${name}“ nicht mehr verschlüsselt halten`,
+    intro: "Jedes PDF in diesem Ordner und den Ordnern darin wird mit Ihrem Bibliothekspasswort verschlüsselt, ebenso jedes PDF, das Sie in Rupert hier ablegen oder hierher verschieben.",
+    now: (n: number): string =>
+      n === 0 ? "Hier gibt es jetzt kein PDF zu verschlüsseln." : n === 1 ? "1 PDF wird jetzt verschlüsselt." : `${num(n)} PDFs werden jetzt verschlüsselt.`,
+    protectedAlready: (n: number): string =>
+      n === 1
+        ? "1 PDF ist bereits mit einem Passwort geschützt und bleibt, wie es ist."
+        : `${num(n)} PDFs sind bereits mit einem Passwort geschützt und bleiben, wie sie sind.`,
+    online: (n: number): string =>
+      n === 1
+        ? "1 PDF ist nur online: „Zustand der Bibliothek“ listet es, um es nach dem Herunterladen zu verschlüsseln."
+        : `${num(n)} PDFs sind nur online: „Zustand der Bibliothek“ listet sie, um sie nach dem Herunterladen zu verschlüsseln.`,
+    others: (n: number): string =>
+      n === 1 ? "1 Dokument ist kein PDF und bleibt lesbar." : `${num(n)} Dokumente sind keine PDFs und bleiben lesbar.`,
+    outside: "PDFs, die auf anderem Weg ankommen, aus einer anderen App oder von einem anderen Computer, werden nicht von selbst verschlüsselt: „Zustand der Bibliothek“ listet sie.",
+    keep: "Verschlüsselt halten",
+    stop: "Nicht mehr verschlüsselt halten",
+    stopIntro: "Hier abgelegte oder hierher verschobene PDFs werden nicht mehr verschlüsselt. Bereits verschlüsselte bleiben verschlüsselt; „Verschlüsselung entfernen“ hebt es bei ihnen auf.",
+    inbox: "Dieser Ordner enthält Ihren Eingang oder liegt darin. Neue Scans warten dort darauf, gelesen zu werden, daher kann er nicht verschlüsselt bleiben.",
+    done: (name: string) => `„${name}“ bleibt verschlüsselt.`,
+    lockTip: "Bleibt verschlüsselt",
+    askTitle: "Dieser Ordner bleibt verschlüsselt",
+    askIntro: "Dort abgelegte oder dorthin verschobene PDFs werden mit Ihrem Bibliothekspasswort verschlüsselt. Geben Sie die sechs Wörter von Ihrem Wiederherstellungsblatt ein, damit auch dieser Computer es hat.",
+    needsPassword: "Nicht ausgeführt: Dieser Ordner bleibt verschlüsselt, und dieser Computer hat Ihr Bibliothekspasswort noch nicht.",
+    notEncrypted: (name: string, why: string) => `„${name}“ kam in einen Ordner, der verschlüsselt bleibt, wurde aber nicht verschlüsselt: ${why}`,
   },
   /** Sending protected PDFs, and with a password (#183). */
   sending: {

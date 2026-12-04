@@ -337,7 +337,14 @@ mod tests {
         assert!(fetched.lock().unwrap().is_empty());
 
         // A favorite folder set on the computer shows up.
-        folder_info::write(&root.join("Engine"), &FolderInfo { favorite: true }).unwrap();
+        folder_info::write(
+            &root.join("Engine"),
+            &FolderInfo {
+                favorite: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
         let with_fav = listing(root);
         sync(&index, &src, &with_fav, &fetch, &mut |_, _| {}).unwrap();
         assert_eq!(

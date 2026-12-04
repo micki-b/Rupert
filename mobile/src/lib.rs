@@ -815,7 +815,10 @@ async fn set_folder_favorite(
     state: State<'_, AppState>,
 ) -> CmdResult<()> {
     use rupert_core::folder_info::{self, FolderInfo};
-    let info = FolderInfo { favorite };
+    let info = FolderInfo {
+        favorite,
+        ..Default::default()
+    };
     let rel = rel_path.trim_matches('/').to_string();
     if let Some(folder) = state.remote(&source_id) {
         let (handle, info2, rel2) = (app.clone(), info.clone(), rel.clone());

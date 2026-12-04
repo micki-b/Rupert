@@ -19,6 +19,7 @@
     onopen,
     onrename,
     onindex,
+    onencrypt,
     oncounts,
     only = null,
   }: {
@@ -34,6 +35,8 @@
     onrename: (sourceId: string, relDir: string, only: string[]) => void;
     /** Downloads a source's online-only documents to index them. */
     onindex: (sourceId: string) => void;
+    /** Encrypt… for PDFs in folders kept encrypted (#183). */
+    onencrypt: (docs: DocPlace[]) => void;
     /** How many rows have something to fix (the sidebar's badge). */
     oncounts?: (rows: number) => void;
     /** What the search bar finds ("source\npath"): rows count, show and fix
@@ -98,6 +101,19 @@
     { id: "scannerNames", icon: "✎", title: m.health.scannerNames, detail: m.health.scannerNamesDetail, count: cnt("scannerNames"), action: m.common.ellipsis(m.renameDocs.menu.replace(/…$/, "")) },
     { id: "locked", icon: "🔒", title: m.health.locked, detail: m.health.lockedDetail, count: cnt("locked"), action: m.health.showList },
     { id: "unreadable", icon: "!", title: m.health.unreadable, detail: m.health.unreadableDetail, count: cnt("unreadable"), action: m.health.showList },
+    // Only with folders kept encrypted that need it (#183).
+    ...(counts?.notEncrypted
+      ? [
+          {
+            id: "notEncrypted" as const,
+            icon: "🔓",
+            title: m.health.notEncrypted,
+            detail: m.health.notEncryptedDetail,
+            count: cnt("notEncrypted"),
+            action: m.common.ellipsis(m.encrypt.encrypt),
+          },
+        ]
+      : []),
   ]);
 
   function n(x: number | undefined): string {
@@ -117,7 +133,7 @@
         : counts !== null && counts[id] === 0;
 
   /** While searching: each row's documents that match, for its count. */
-  const ROWS: HealthRow[] = ["noText", "onlineUnknown", "noDate", "noTags", "scannerNames", "locked", "unreadable"];
+  const ROWS: HealthRow[] = ["noText", "onlineUnknown", "noDate", "noTags", "scannerNames", "locked", "unreadable", "notEncrypted"];
   let matched = $state<Record<string, number> | null>(null);
   $effect(() => {
     const o = only;
@@ -169,6 +185,12 @@
       if (!ok) return;
       for (const s of new Set(hits.map((h) => h.sourceId))) onindex(s);
       note = m.health.downloading;
+    } else if (id === "notEncrypted") {
+      // Online-only ones are encrypted once they're downloaded.
+      const hits = mine(await api.healthDocs("notEncrypted", sourceId));
+      const local = hits.filter((h) => h.cloud === "local");
+      if (local.length) onencrypt(places(local));
+      else if (hits.length) note = m.health.notEncryptedOnline;
     } else if (id === "noDate" || id === "noTags") {
       const hits = mine(await api.healthDocs(id, sourceId));
       if (hits.length) suggest = { docs: places(hits), title: id === "noDate" ? m.health.noDate : m.health.noTags };

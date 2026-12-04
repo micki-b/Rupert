@@ -16,7 +16,7 @@ use crate::meta::{DocMeta, Storage};
 
 /// Bump to throw away and rebuild every user's index on schema changes
 /// (or add a step to `upgrade` when the tables can stay).
-const SCHEMA_VERSION: i32 = 11;
+const SCHEMA_VERSION: i32 = 12;
 
 /// Private-use characters marking highlighted words in search snippets, so
 /// the UI can split on them without parsing HTML.
@@ -191,6 +191,10 @@ pub enum HealthRow {
     Locked,
     /// Rupert couldn't read them (damaged).
     Unreadable,
+    /// PDFs in a folder kept encrypted that aren't encrypted with the
+    /// library's password (#183): they arrived outside Rupert, are
+    /// online-only, or couldn't be encrypted (signed).
+    NotEncrypted,
 }
 
 /// How many documents each health row has.
@@ -204,6 +208,7 @@ pub struct HealthCounts {
     pub scanner_names: usize,
     pub locked: usize,
     pub unreadable: usize,
+    pub not_encrypted: usize,
 }
 
 /// A page of tags for the tag filter, and how many matched in all.
@@ -1049,6 +1054,13 @@ impl Index {
             HealthRow::ScannerNames => "1",
             HealthRow::Locked => "d.text_state = 'locked' AND d.cloud = 0",
             HealthRow::Unreadable => "d.text_state = 'failed'",
+            // A PDF with a password of its own is protected already.
+            HealthRow::NotEncrypted => {
+                "d.kind = 'pdf' AND d.protected = 0 AND EXISTS (
+                    SELECT 1 FROM folders f WHERE f.encrypted = 1 AND f.source_id = d.source_id
+                    AND (f.rel_path = ''
+                         OR substr(d.rel_path, 1, length(f.rel_path) + 1) = f.rel_path || '/'))"
+            }
         };
         let sql = format!(
             "SELECT d.source_id, d.rel_path, d.name, d.kind, d.size, d.mtime_ms, d.cloud,
@@ -1082,6 +1094,7 @@ impl Index {
             scanner_names: count(HealthRow::ScannerNames)?,
             locked: count(HealthRow::Locked)?,
             unreadable: count(HealthRow::Unreadable)?,
+            not_encrypted: count(HealthRow::NotEncrypted)?,
         })
     }
 
@@ -1296,9 +1309,11 @@ impl Index {
         let rel_path = rel_path.trim_matches('/');
         match info.filter(|i| !i.is_empty()) {
             Some(i) => self.conn.execute(
-                "INSERT INTO folders (source_id, rel_path, favorite) VALUES (?1, ?2, ?3)
-                 ON CONFLICT (source_id, rel_path) DO UPDATE SET favorite = excluded.favorite",
-                params![source_id, rel_path, i.favorite],
+                "INSERT INTO folders (source_id, rel_path, favorite, encrypted)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT (source_id, rel_path) DO UPDATE SET favorite = excluded.favorite,
+                    encrypted = excluded.encrypted",
+                params![source_id, rel_path, i.favorite, i.encrypted],
             ),
             None => self.conn.execute(
                 "DELETE FROM folders WHERE source_id = ?1 AND rel_path = ?2",
@@ -1334,19 +1349,74 @@ impl Index {
         rel_dir: &str,
         found: &[(String, FolderInfo)],
     ) -> Result<bool> {
-        let before = self.folders_under(source_id, rel_dir)?;
+        let before = self.folder_infos_under(source_id, rel_dir)?;
         let mut changed = before.len() != found.len();
-        for rel in &before {
+        for (rel, _) in &before {
             if !found.iter().any(|(r, _)| r == rel) {
                 self.set_folder(source_id, rel, None)?;
                 changed = true;
             }
         }
         for (rel, info) in found {
-            changed |= !before.contains(rel);
+            let now = (info.favorite, info.encrypted);
+            changed |= !before.iter().any(|(r, was)| r == rel && *was == now);
             self.set_folder(source_id, rel, Some(info))?;
         }
         Ok(changed)
+    }
+
+    /// The folders at or below `rel_dir` with their (favorite, encrypted).
+    fn folder_infos_under(
+        &self,
+        source_id: &str,
+        rel_dir: &str,
+    ) -> Result<Vec<(String, (bool, bool))>> {
+        let rel_dir = rel_dir.trim_matches('/');
+        let (lo, hi) = prefix_range(rel_dir);
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT rel_path, favorite, encrypted FROM folders WHERE source_id = ?1
+                 AND (rel_path = ?2 OR (rel_path >= ?3 AND rel_path < ?4))",
+            )
+            .map_err(db)?;
+        let rows = stmt
+            .query_map(params![source_id, rel_dir, lo, hi], |r| {
+                Ok((r.get(0)?, (r.get(1)?, r.get(2)?)))
+            })
+            .map_err(db)?;
+        rows.collect::<std::result::Result<_, _>>().map_err(db)
+    }
+
+    /// Every folder kept encrypted (#183): source id and relative path.
+    pub fn encrypted_folders(&self) -> Result<Vec<(String, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT source_id, rel_path FROM folders WHERE encrypted = 1
+                 ORDER BY source_id, rel_path COLLATE NOCASE",
+            )
+            .map_err(db)?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(db)?;
+        rows.collect::<std::result::Result<_, _>>().map_err(db)
+    }
+
+    /// Every document at or below `rel_dir`, by path.
+    pub fn hits_under(&self, source_id: &str, rel_dir: &str) -> Result<Vec<Hit>> {
+        let (lo, hi) = prefix_range(rel_dir);
+        let sql = format!(
+            "SELECT d.source_id, d.rel_path, d.name, d.kind, d.size, d.mtime_ms, d.cloud,
+                    d.title, d.tags, d.document_date, d.favorite, NULL, {DETAILS}
+             FROM docs d WHERE d.source_id = ?1 AND d.rel_path >= ?2 AND d.rel_path < ?3
+             ORDER BY d.rel_path"
+        );
+        let mut stmt = self.conn.prepare(&sql).map_err(db)?;
+        let rows = stmt
+            .query_map(params![source_id, lo, hi], hit)
+            .map_err(db)?;
+        rows.collect::<std::result::Result<_, _>>().map_err(db)
     }
 
     /// Every favorite folder: source id and relative path, by path.
@@ -1833,7 +1903,9 @@ fn upgrade(conn: &Connection, version: i32) -> Result<bool> {
         // until then, so it reads each entry once more.
         // 10 → 11: protected PDFs (#183): read the PDFs whose text couldn't
         // be read once more, to tell which of them only need a password.
-        4..=10 => {
+        // 11 → 12: folders kept encrypted (#183); the next full pass, at the
+        // start, finds them.
+        4..=11 => {
             if version < 6 {
                 conn.execute(
                     "UPDATE docs SET mtime_ms = -1 WHERE kind = 'pdf' AND cloud = 0",
@@ -1875,6 +1947,19 @@ fn upgrade(conn: &Connection, version: i32) -> Result<bool> {
                     "ALTER TABLE docs ADD COLUMN protected INTEGER NOT NULL DEFAULT 0;
                      UPDATE docs SET mtime_ms = -1 WHERE kind = 'pdf' AND cloud = 0
                         AND text_state IN ('failed', 'sidecar', 'catalog');",
+                )
+                .map_err(db)?;
+            }
+            let folder_cols: Vec<String> = conn
+                .prepare("SELECT name FROM pragma_table_info('folders')")
+                .and_then(|mut st| {
+                    st.query_map([], |r| r.get::<_, String>(0))?
+                        .collect::<std::result::Result<_, _>>()
+                })
+                .map_err(db)?;
+            if !folder_cols.is_empty() && !folder_cols.iter().any(|c| c == "encrypted") {
+                conn.execute_batch(
+                    "ALTER TABLE folders ADD COLUMN encrypted INTEGER NOT NULL DEFAULT 0;",
                 )
                 .map_err(db)?;
             }
@@ -1948,6 +2033,7 @@ CREATE TABLE IF NOT EXISTS folders (
     source_id TEXT NOT NULL,
     rel_path TEXT NOT NULL,
     favorite INTEGER NOT NULL DEFAULT 0,
+    encrypted INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (source_id, rel_path)
 );
 CREATE INDEX IF NOT EXISTS docs_size ON docs (size);
@@ -2417,9 +2503,112 @@ mod tests {
     }
 
     #[test]
+    fn encrypted_folders_list_their_unprotected_pdfs() {
+        let idx = Index::open_in_memory().unwrap();
+        idx.upsert(&row("Taxes/2025/w2.pdf", None, &[], false), None)
+            .unwrap();
+        let mut locked = row("Taxes/lease.pdf", None, &[], false);
+        locked.protected = true;
+        locked.library = true;
+        idx.upsert(&locked, None).unwrap();
+        let mut note = row("Taxes/note.txt", None, &[], false);
+        note.kind = FileKind::Text;
+        idx.upsert(&note, None).unwrap();
+        idx.upsert(&row("Taxesx/other.pdf", None, &[], false), None)
+            .unwrap();
+        idx.upsert(&row("top.pdf", None, &[], false), None).unwrap();
+        let names = |hits: Vec<Hit>| hits.into_iter().map(|h| h.rel_path).collect::<Vec<_>>();
+        assert!(
+            idx.health_hits(HealthRow::NotEncrypted, None)
+                .unwrap()
+                .is_empty()
+        );
+
+        // Only the flag changed: a pass reports it.
+        let fav = FolderInfo {
+            favorite: true,
+            ..Default::default()
+        };
+        assert!(
+            idx.replace_folders_under("s", "", &[("Taxes".into(), fav.clone())])
+                .unwrap()
+        );
+        let kept = FolderInfo {
+            favorite: true,
+            encrypted: true,
+        };
+        assert!(
+            idx.replace_folders_under("s", "", &[("Taxes".into(), kept.clone())])
+                .unwrap()
+        );
+        assert!(
+            !idx.replace_folders_under("s", "", &[("Taxes".into(), kept)])
+                .unwrap()
+        );
+
+        assert_eq!(
+            idx.encrypted_folders().unwrap(),
+            [("s".into(), "Taxes".into())]
+        );
+        assert_eq!(
+            names(idx.health_hits(HealthRow::NotEncrypted, None).unwrap()),
+            ["Taxes/2025/w2.pdf"]
+        );
+        assert_eq!(idx.health_counts(Some("s")).unwrap().not_encrypted, 1);
+        assert_eq!(
+            names(idx.hits_under("s", "Taxes").unwrap()),
+            ["Taxes/2025/w2.pdf", "Taxes/lease.pdf", "Taxes/note.txt"]
+        );
+
+        // The whole source.
+        let root = FolderInfo {
+            encrypted: true,
+            ..Default::default()
+        };
+        idx.set_folder("s", "", Some(&root)).unwrap();
+        assert_eq!(idx.health_counts(None).unwrap().not_encrypted, 3);
+    }
+
+    #[test]
+    fn upgrading_from_11_keeps_folders_and_adds_encryption() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("index.sqlite");
+        {
+            let idx = Index::open(&path).unwrap();
+            let fav = FolderInfo {
+                favorite: true,
+                ..Default::default()
+            };
+            idx.set_folder("s", "Boat", Some(&fav)).unwrap();
+            idx.conn
+                .execute_batch(
+                    "ALTER TABLE folders DROP COLUMN encrypted; PRAGMA user_version = 11;",
+                )
+                .unwrap();
+        }
+        let idx = Index::open(&path).unwrap();
+        assert_eq!(
+            idx.favorite_folders().unwrap(),
+            [("s".into(), "Boat".into())]
+        );
+        let kept = FolderInfo {
+            favorite: true,
+            encrypted: true,
+        };
+        idx.set_folder("s", "Boat", Some(&kept)).unwrap();
+        assert_eq!(
+            idx.encrypted_folders().unwrap(),
+            [("s".into(), "Boat".into())]
+        );
+    }
+
+    #[test]
     fn favorite_folders_are_recorded_and_replaced() {
         let idx = Index::open_in_memory().unwrap();
-        let fav = FolderInfo { favorite: true };
+        let fav = FolderInfo {
+            favorite: true,
+            ..Default::default()
+        };
         idx.set_folder("s", "Boat", Some(&fav)).unwrap();
         idx.set_folder("s", "Boat/Engine", Some(&fav)).unwrap();
         idx.set_folder("s", "Taxes", Some(&fav)).unwrap();

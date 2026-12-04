@@ -195,6 +195,45 @@ pub fn with_library_password(path: &Path) -> Result<bool> {
     }
 }
 
+// MARK: - Folders kept encrypted
+
+/// The PDFs at `rel_path` in the source at `root`, a document or every one
+/// in a folder, by relative path: what goes into a folder kept encrypted
+/// with it. From directory listings only.
+pub fn pdfs_at(root: &Path, rel_path: &str) -> Result<Vec<String>> {
+    let path = crate::resolve(root, rel_path)?;
+    if !path.is_dir() {
+        let pdf = FileKind::from_path(&path) == FileKind::Pdf;
+        return Ok(if pdf {
+            vec![rel_path.to_string()]
+        } else {
+            Vec::new()
+        });
+    }
+    let mut files = Vec::new();
+    crate::fileops::walk_files(root, rel_path, &mut files)?;
+    Ok(files
+        .into_iter()
+        .map(|(rel, _)| rel)
+        .filter(|rel| FileKind::from_path(Path::new(rel)) == FileKind::Pdf)
+        .collect())
+}
+
+/// Encrypts a PDF that went into a folder kept encrypted, and secures its
+/// details beside it. One protected with a password already stays as it
+/// is. Whether it was encrypted now.
+pub fn keep(path: &Path, password: &str, pdfium: &TextExtractor) -> Result<bool> {
+    let original = read_local(path)?;
+    match pdf_meta::open_bytes(&original) {
+        Err(Error::Locked) => return Ok(false),
+        Ok(o) if o.access.is_some() => return Ok(false),
+        _ => {}
+    }
+    encrypt(path, password, pdfium)?;
+    crate::meta::secure_beside(path)?;
+    Ok(true)
+}
+
 // MARK: - Checking
 
 fn read_local(path: &Path) -> Result<Vec<u8>> {
@@ -453,6 +492,48 @@ mod tests {
             notes: Some("Nummer im Safe".into()),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn keeps_what_goes_into_a_folder_encrypted() {
+        let Some(pdfium) = shared_pdfium() else {
+            return;
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join("Taxes/2025")).unwrap();
+        make_pdf(&root.join("Taxes/2025/w2.pdf"), None);
+        make_pdf(&root.join("Taxes/own.pdf"), None);
+        protect(
+            &root.join("Taxes/own.pdf"),
+            "a-password-nobody-knows",
+            "x",
+            true,
+        );
+        fs::write(root.join("Taxes/note.txt"), "note").unwrap();
+
+        let mut pdfs = pdfs_at(root, "Taxes").unwrap();
+        pdfs.sort();
+        assert_eq!(pdfs, ["Taxes/2025/w2.pdf", "Taxes/own.pdf"]);
+        assert_eq!(
+            pdfs_at(root, "Taxes/2025/w2.pdf").unwrap(),
+            ["Taxes/2025/w2.pdf"]
+        );
+        assert!(pdfs_at(root, "Taxes/note.txt").unwrap().is_empty());
+
+        let password = "keep-folder-encrypted";
+        passwords::add(password);
+        let w2 = root.join("Taxes/2025/w2.pdf");
+        assert!(keep(&w2, password, pdfium).unwrap());
+        assert_eq!(
+            meta::read_meta(&w2).unwrap().protection,
+            Protection::Unlocked
+        );
+        // Not twice, and one with its own password stays as it is.
+        assert!(!keep(&w2, password, pdfium).unwrap());
+        let own = fs::read(root.join("Taxes/own.pdf")).unwrap();
+        assert!(!keep(&root.join("Taxes/own.pdf"), password, pdfium).unwrap());
+        assert_eq!(fs::read(root.join("Taxes/own.pdf")).unwrap(), own);
     }
 
     #[test]
