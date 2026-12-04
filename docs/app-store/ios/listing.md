@@ -67,7 +67,7 @@ Rupert is free and open source.
 
 First release.
 
-## What's new in 0.12.0 [4000]
+## What's new in 0.12.1 [4000]
 
 Protected PDFs on your iPhone.
 
@@ -162,12 +162,12 @@ All answers "None" / "No" (no user-generated content shared with others, no web 
 
 ## Export compliance
 
-This applies to the Mac and iPhone apps (one App Store record). Since 0.12 Rupert uses standard encryption algorithms that don't come from Apple's system: AES-256 for protected PDFs (lopdf), AES-256-GCM and PBKDF2 for sealed catalog entries (ring), and TLS through rustls. No proprietary algorithms. So `ITSAppUsesNonExemptEncryption` is `true` in both Info.plists, and App Store Connect asks about encryption with each build (TestFlight too):
+This applies to the Mac and iPhone apps (one App Store record). Since 0.12 Rupert uses standard encryption algorithms that don't come from Apple's system: AES-256 for protected PDFs (lopdf), AES-256-GCM and PBKDF2 for sealed catalog entries (ring), and TLS through rustls. No proprietary algorithms. So the Info.plists leave out `ITSAppUsesNonExemptEncryption`, and App Store Connect asks about encryption with each build (TestFlight too). Not `false`: that would claim the encryption is exempt. Not `true` either: then the upload requires an `ITSEncryptionExportComplianceCode`, which Apple only issues for uploaded documents, and fails with ITMS-90592 "Invalid Export Compliance Code" (0.12.1, 2026-12-03). The answers:
 
 - Which algorithms: **Standard encryption algorithms instead of, or in addition to, using or accessing the encryption within Apple's operating system.**
 - Available in France: **No.** France was removed from availability on 2026-12-03, because standard algorithms there need a French encryption declaration (ANSSI). With France off, Apple needs no documents and gives no compliance code.
 
-If France comes back: file the French declaration, upload it under App Information ▸ App Encryption Documentation, then add the `ITSEncryptionExportComplianceCode` Apple returns to both Info.plists.
+If France comes back: file the French declaration, upload it under App Information ▸ App Encryption Documentation, then add `ITSAppUsesNonExemptEncryption` (`true`) and the `ITSEncryptionExportComplianceCode` Apple returns to the Info.plists (`src-tauri/Info.plist`, `mobile/Info.ios.plist`, `mobile/gen/apple/rupert-mobile_iOS/Info.plist`).
 
 ## Notes for App Review
 

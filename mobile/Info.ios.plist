@@ -21,10 +21,8 @@
 			</array>
 		</dict>
 	</array>
-	<!-- Standard algorithms outside Apple's system (AES-256, PBKDF2, rustls):
+	<!-- No ITSAppUsesNonExemptEncryption on purpose (see src-tauri/Info.plist):
 	     App Store Connect asks about encryption with each build
 	     (docs/app-store/ios/listing.md, Export compliance). -->
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<true/>
 </dict>
 </plist>

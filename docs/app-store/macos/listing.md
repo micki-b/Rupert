@@ -64,7 +64,7 @@ Rupert speaks English, Spanish and German, and follows your Mac's language. In S
 
 Rupert is free and open source.
 
-## What's new in 0.12.0 [4000]
+## What's new in 0.12.1 [4000]
 
 Protected and encrypted PDFs.
 
@@ -75,6 +75,8 @@ Protected and encrypted PDFs.
 • Favorites are easier to find: the ☆ next to a folder's path is always shown, every folder and document in the list has a faint ☆, and right-clicking a folder or document offers Add to Favorites.
 • The folder tree shows ▸ only on folders that hold other folders.
 • New scans that arrive through a cloud folder appear in the inbox on their own, without restarting Rupert.
+• Inbox: with two folders of the same name in your library, such as Documents in iCloud Drive and in OneDrive, the folder search in File it no longer stops the window, and each is named by where it is: Documents (iCloud Drive), Documents (OneDrive).
+• Inbox: Space shows the selected scan in the page viewer, as in the library.
 
 Update Rupert on all your computers: older versions still keep readable copies of what you add to protected PDFs.
 

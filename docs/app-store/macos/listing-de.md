@@ -52,7 +52,7 @@ Rupert ist kostenlos und quelloffen.
 
 `scanner,dokumente,pdf,suche,ocr,belege,rechnungen,papierlos,ablage,tags,archiv,ki,lm studio,ollama`
 
-## What's new in 0.12.0 [4000]
+## What's new in 0.12.1 [4000]
 
 Geschützte und verschlüsselte PDFs.
 
@@ -63,6 +63,8 @@ Geschützte und verschlüsselte PDFs.
 • Favoriten sind leichter zu finden: Der ☆ neben dem Pfad eines Ordners ist immer zu sehen, jeder Ordner und jedes Dokument in der Liste hat einen blassen ☆, und ein Rechtsklick auf einen Ordner oder ein Dokument bietet „Zu Favoriten hinzufügen“.
 • Die Ordnerliste zeigt ▸ nur bei Ordnern, die weitere Ordner enthalten.
 • Neue Scans, die über einen Cloud-Ordner ankommen, erscheinen von selbst im Eingang, ohne Rupert neu zu starten.
+• Eingang: Haben zwei Ordner Ihrer Bibliothek denselben Namen, etwa Documents in iCloud Drive und in OneDrive, hält die Ordnersuche beim Ablegen das Fenster nicht mehr an, und jeder wird nach seinem Ort benannt: Documents (iCloud Drive), Documents (OneDrive).
+• Eingang: Die Leertaste zeigt den ausgewählten Scan in der Seitenansicht, wie in der Bibliothek.
 
 Aktualisieren Sie Rupert auf allen Ihren Computern: Ältere Versionen legen noch lesbare Kopien dessen an, was Sie geschützten PDFs hinzufügen.
 
