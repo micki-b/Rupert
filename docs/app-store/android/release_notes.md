@@ -1,6 +1,6 @@
 # Google Play release notes
 
-One block per build uploaded to Google Play, newest first. Paste the whole block into Play Console's **Release notes** field (Test and release ▸ Testing ▸ Closed testing, or Production ▸ Create new release): the tags are Play's language codes, and Play fills in each language from its tag. At most 500 characters per language. Each block covers everything since the previous build on Google Play, not only its own version.
+One block per build uploaded to Google Play, newest first. Paste the whole block into Play Console's **Release notes** field (Test and release > Testing > Closed testing, or Production > Create new release): the tags are Play's language codes, and Play fills in each language from its tag. At most 500 characters per language. Each block covers everything since the previous build on Google Play, not only its own version.
 
 ## 0.12.1 (version code 263380002)
 
@@ -36,7 +36,7 @@ Búsqueda por significado: las búsquedas también encuentran documentos que dic
 Búsqueda por significado: las búsquedas también encuentran documentos que dicen lo mismo con otras palabras o en otro idioma, listados como Relacionados. Activala en Ajustes o desde la oferta debajo de los resultados. Rupert descarga un modelo una vez (210 MB, en wifi salvo que permitas datos móviles) que funciona en tu teléfono. Usa lo que preparó Rupert en tu computadora.
 </es-ES>
 <de-DE>
-Suche nach Bedeutung: Suchen finden auch Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen, als „Verwandt“. Einschalten in den Einstellungen oder über das Angebot unter den Suchergebnissen. Rupert lädt einmal ein Modell (210 MB, im WLAN, außer Sie erlauben mobile Daten), das auf Ihrem Telefon läuft. Es nutzt, was Rupert auf Ihrem Computer vorbereitet hat.
+Suche nach Bedeutung: Suchen finden auch Dokumente, die dasselbe mit anderen Worten oder in einer anderen Sprache sagen, als "Verwandt". Einschalten in den Einstellungen oder über das Angebot unter den Suchergebnissen. Rupert lädt einmal ein Modell (210 MB, im WLAN, außer Sie erlauben mobile Daten), das auf Ihrem Telefon läuft. Es nutzt, was Rupert auf Ihrem Computer vorbereitet hat.
 </de-DE>
 ```
 
@@ -61,9 +61,9 @@ Las búsquedas guardadas en tu computadora se abren con todos sus filtros.
 La Biblioteca se ordena como la barra lateral de tu computadora: Bandeja de entrada, Próximos vencimientos y Favoritos, después las búsquedas guardadas y las carpetas.
 </es-ES>
 <de-DE>
-„Demnächst fällig“ in der Bibliothek listet fällige Dokumente, überfällige zuerst, mit Absender und Betrag.
+"Demnächst fällig" in der Bibliothek listet fällige Dokumente, überfällige zuerst, mit Absender und Betrag.
 Auf Ihrem Computer gespeicherte Suchen öffnen sich mit allen Filtern.
-Die Bibliothek ist wie die Seitenleiste auf Ihrem Computer geordnet: Eingang, „Demnächst fällig“ und Favoriten, dann gespeicherte Suchen und Ordner.
+Die Bibliothek ist wie die Seitenleiste auf Ihrem Computer geordnet: Eingang, "Demnächst fällig" und Favoriten, dann gespeicherte Suchen und Ordner.
 </de-DE>
 ```
 
@@ -78,15 +78,15 @@ Ask Rupert can add up amounts: "how much did I pay the dentist this year?"
 </en-US>
 <es-419>
 Los detalles de un documento muestran de quién es, su importe y cuándo vence.
-Preguntale a Rupert puede sumar importes: «¿cuánto le pagué al dentista este año?»
+Preguntale a Rupert puede sumar importes: "¿cuánto le pagué al dentista este año?"
 </es-419>
 <es-ES>
 Los detalles de un documento muestran de quién es, su importe y cuándo vence.
-Preguntale a Rupert puede sumar importes: «¿cuánto le pagué al dentista este año?»
+Preguntale a Rupert puede sumar importes: "¿cuánto le pagué al dentista este año?"
 </es-ES>
 <de-DE>
 Die Details eines Dokuments zeigen, von wem es ist, den Betrag und wann es fällig ist.
-„Rupert fragen“ kann Beträge zusammenzählen: „Wie viel habe ich dieses Jahr an den Zahnarzt gezahlt?“
+"Rupert fragen" kann Beträge zusammenzählen: "Wie viel habe ich dieses Jahr an den Zahnarzt gezahlt?"
 </de-DE>
 ```
 
@@ -108,7 +108,7 @@ Preguntale a Rupert dice de qué página sale una respuesta, por ejemplo "[Contr
 Búsquedas más rápidas en documentos largos.
 </es-ES>
 <de-DE>
-„Rupert fragen“ nennt die Seite, aus der eine Antwort stammt, etwa „[Mietvertrag 2024, S. 3]“.
+"Rupert fragen" nennt die Seite, aus der eine Antwort stammt, etwa "[Mietvertrag 2024, S. 3]".
 Schnellere Suche in langen Dokumenten.
 </de-DE>
 ```
@@ -119,20 +119,20 @@ Since 0.6.0, the build on Google Play before it: Share (0.7.0) and the scan link
 
 ```
 <en-US>
-Share documents: in a document's details, tap Share to send it with Gmail, Messages or another app. A PDF goes without your notes unless Settings ▸ Sharing includes them.
-Open the Scan tab from your computer: click Scan… in Rupert's inbox there and point your phone's camera at the code.
+Share documents: in a document's details, tap Share to send it with Gmail, Messages or another app. A PDF goes without your notes unless Settings > Sharing includes them.
+Open the Scan tab from your computer: click Scan... in Rupert's inbox there and point your phone's camera at the code.
 </en-US>
 <es-419>
-Compartí documentos: en los detalles de un documento, tocá Compartir para enviarlo con Gmail, Mensajes u otra app. Un PDF va sin tus notas, salvo que Configuración ▸ Compartir las incluya.
-Abrí la pestaña Escanear desde tu computadora: hacé clic en Escanear… en la bandeja de entrada de Rupert y apuntá la cámara del teléfono al código.
+Compartí documentos: en los detalles de un documento, tocá Compartir para enviarlo con Gmail, Mensajes u otra app. Un PDF va sin tus notas, salvo que Configuración > Compartir las incluya.
+Abrí la pestaña Escanear desde tu computadora: hacé clic en Escanear... en la bandeja de entrada de Rupert y apuntá la cámara del teléfono al código.
 </es-419>
 <es-ES>
-Compartí documentos: en los detalles de un documento, tocá Compartir para enviarlo con Gmail, Mensajes u otra app. Un PDF va sin tus notas, salvo que Configuración ▸ Compartir las incluya.
-Abrí la pestaña Escanear desde tu computadora: hacé clic en Escanear… en la bandeja de entrada de Rupert y apuntá la cámara del teléfono al código.
+Compartí documentos: en los detalles de un documento, tocá Compartir para enviarlo con Gmail, Mensajes u otra app. Un PDF va sin tus notas, salvo que Configuración > Compartir las incluya.
+Abrí la pestaña Escanear desde tu computadora: hacé clic en Escanear... en la bandeja de entrada de Rupert y apuntá la cámara del teléfono al código.
 </es-ES>
 <de-DE>
-Dokumente teilen: Tippen Sie in den Details eines Dokuments auf „Teilen“, um es mit Gmail, Nachrichten oder einer anderen App zu senden. Ein PDF geht ohne Ihre Notizen, außer Einstellungen ▸ Teilen schließt sie ein.
-Den Tab „Scannen“ vom Computer aus öffnen: Klicken Sie dort im Eingang von Rupert auf „Scannen …“ und richten Sie die Kamera des Telefons auf den Code.
+Dokumente teilen: Tippen Sie in den Details eines Dokuments auf "Teilen", um es mit Gmail, Nachrichten oder einer anderen App zu senden. Ein PDF geht ohne Ihre Notizen, außer Einstellungen > Teilen schließt sie ein.
+Den Tab "Scannen" vom Computer aus öffnen: Klicken Sie dort im Eingang von Rupert auf "Scannen ..." und richten Sie die Kamera des Telefons auf den Code.
 </de-DE>
 ```
 

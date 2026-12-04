@@ -11,7 +11,7 @@ Draft texts and answers for App Store Connect. Character limits in brackets.
 - **Primary category:** Productivity. **Secondary:** Business.
 - **Price:** Free. No in-app purchases.
 - **Devices:** iPhone (iOS 16 or later).
-- **Copyright:** © 2026 Micki Braun
+- **Copyright:** 2026 Micki Braun
 - **Support URL:** https://github.com/micki-b/Rupert/issues
 - **Marketing URL:** https://github.com/micki-b/Rupert
 - **Privacy policy URL:** https://github.com/micki-b/Rupert/blob/main/PRIVACY.md
@@ -25,22 +25,22 @@ Find any scan in iCloud Drive, OneDrive or Google Drive in seconds, see which bi
 Rupert is the librarian for your scanned documents. It works with the folders you already have in iCloud Drive, OneDrive, Google Drive or on your iPhone, so there's nothing to import and nothing to lock in.
 
 FIND ANYTHING
-• Search titles, tags, notes and the text of your documents.
-• Browse a folder as a list, as large icons or in a gallery.
-• Your saved searches from the computer open with all their filters.
-• Favorite documents and folders are one tap away.
-• Open any document to read or print it, or share it with Mail, Messages or AirDrop.
+- Search titles, tags, notes and the text of your documents.
+- Browse a folder as a list, as large icons or in a gallery.
+- Your saved searches from the computer open with all their filters.
+- Favorite documents and folders are one tap away.
+- Open any document to read or print it, or share it with Mail, Messages or AirDrop.
 
 KNOW WHAT'S DUE
-• A document's details show who it's from, the amount on it and when it's due.
-• Coming up lists the bills and other documents that are due, overdue first.
+- A document's details show who it's from, the amount on it and when it's due.
+- Coming up lists the bills and other documents that are due, overdue first.
 
 SCAN STRAIGHT INTO YOUR INBOX
-• Rupert's own camera scanner finds the page's edges, straightens it and saves a sharp PDF.
-• Choose color, grayscale or black & white, and the resolution.
-• Several pages become one PDF, saved to your inbox folder.
-• Send documents to the inbox from Mail, Files, Photos or Safari: tap Share ▸ Rupert.
-• On your computer, Scan… in Rupert shows a code: point the iPhone's camera at it to start scanning.
+- Rupert's own camera scanner finds the page's edges, straightens it and saves a sharp PDF.
+- Choose color, grayscale or black & white, and the resolution.
+- Several pages become one PDF, saved to your inbox folder.
+- Send documents to the inbox from Mail, Files, Photos or Safari: tap Share > Rupert.
+- On your computer, Scan... in Rupert shows a code: point the iPhone's camera at it to start scanning.
 
 ASK RUPERT
 On an iPhone with Apple Intelligence (iOS 26 or later), ask about your documents in your own words: "How much did I pay the dentist this year?" Rupert searches and reads them on the iPhone itself, says which page an answer comes from, and gives you buttons to open what he found. Nothing leaves your iPhone.
@@ -52,10 +52,10 @@ IN YOUR LANGUAGE
 Rupert speaks English, Spanish and German, and uses your iPhone's language. In Spanish the owl wears the sky-blue and white striped jersey; in German, lederhosen.
 
 YOUR DOCUMENTS STAY YOURS
-• No account with us, no tracking, no ads. Rupert collects nothing.
-• Your files stay in your own storage; Rupert reads them where they are.
-• Online-only files aren't downloaded until you open one.
-• OneDrive and Google Drive (preview): sign in with your Microsoft or Google account. Rupert only reads your folders, adds new scans to your inbox and remembers the folders you star.
+- No account with us, no tracking, no ads. Rupert collects nothing.
+- Your files stay in your own storage; Rupert reads them where they are.
+- Online-only files aren't downloaded until you open one.
+- OneDrive and Google Drive (preview): sign in with your Microsoft or Google account. Rupert only reads your folders, adds new scans to your inbox and remembers the folders you star.
 
 Rupert is free and open source.
 
@@ -79,45 +79,45 @@ Protected PDFs on your iPhone.
 
 Search by meaning, Coming up and saved searches on your iPhone.
 
-• Search by meaning: searches also find documents that say the same thing in other words or another language, listed under the word matches as Related. Turn it on in Settings, or from the offer under your search results. The iPhone downloads a model once (210 MB, on Wi-Fi unless you agree to cellular) and runs it on the iPhone: your documents and searches never leave it. It uses what Rupert on your computer prepared, so turn it on there too. Ask Rupert finds related documents as well.
+- Search by meaning: searches also find documents that say the same thing in other words or another language, listed under the word matches as Related. Turn it on in Settings, or from the offer under your search results. The iPhone downloads a model once (210 MB, on Wi-Fi unless you agree to cellular) and runs it on the iPhone: your documents and searches never leave it. It uses what Rupert on your computer prepared, so turn it on there too. Ask Rupert finds related documents as well.
 
-• Coming up, in the Library, lists the documents that are due, overdue first, with who they're from and the amount.
-• Your saved searches open with all their filters, also from Ask Rupert.
-• The Library is arranged like the sidebar on your computer: Inbox, Coming up and Favorites, then saved searches and folders.
+- Coming up, in the Library, lists the documents that are due, overdue first, with who they're from and the amount.
+- Your saved searches open with all their filters, also from Ask Rupert.
+- The Library is arranged like the sidebar on your computer: Inbox, Coming up and Favorites, then saved searches and folders.
 
 ## What's new in 0.10.2 [4000]
 
 Coming up and saved searches on your iPhone.
 
-• Coming up, in the Library, lists the documents that are due, overdue first, with who they're from and the amount.
-• Your saved searches open with all their filters, also from Ask Rupert.
-• The Library is arranged like the sidebar on your computer: Inbox, Coming up and Favorites, then saved searches and folders.
+- Coming up, in the Library, lists the documents that are due, overdue first, with who they're from and the amount.
+- Your saved searches open with all their filters, also from Ask Rupert.
+- The Library is arranged like the sidebar on your computer: Inbox, Coming up and Favorites, then saved searches and folders.
 
 ## What's new in 0.10.0 [4000]
 
 See who a document is from, its amount and its due date.
 
-• A document's details show who it's from, the amount on it and when it's due.
-• Ask Rupert can add up amounts: "how much did I pay the dentist this year?"
+- A document's details show who it's from, the amount on it and when it's due.
+- Ask Rupert can add up amounts: "how much did I pay the dentist this year?"
 
 ## What's new in 0.9.0 [4000]
 
 Ask Rupert names the page an answer comes from.
 
-• Answers say which page of a document they come from, like "[Lease 2024, p. 3]".
-• Faster search in long documents.
+- Answers say which page of a document they come from, like "[Lease 2024, p. 3]".
+- Faster search in long documents.
 
 ## What's new in 0.8.0 [4000]
 
 Open the Scan tab from your computer.
 
-• On your computer, click Scan… in Rupert's inbox and point the iPhone's camera at the code: it opens Rupert's Scan tab, ready to scan into the inbox.
+- On your computer, click Scan... in Rupert's inbox and point the iPhone's camera at the code: it opens Rupert's Scan tab, ready to scan into the inbox.
 
 ## What's new in 0.7.0 [4000]
 
 Share documents from Rupert.
 
-• Share: open a document's details and tap Share to send it with Mail, Messages, AirDrop or another app. A PDF goes without your notes unless Settings ▸ Sharing includes them.
+- Share: open a document's details and tap Share to send it with Mail, Messages, AirDrop or another app. A PDF goes without your notes unless Settings > Sharing includes them.
 
 ## What's new in 0.6.1 [4000]
 
@@ -125,9 +125,9 @@ Share documents from Rupert.
 
 Ask Rupert finds more and makes up less.
 
-• Ask (on iPhones with Apple Intelligence): when a search finds nothing, Rupert tries again with fewer words and, for a question in Spanish or German, with the words in English, since documents are often in another language than the question.
-• Rupert reads a document before saying what something cost, answers in the language of your question, and searches instead of asking which document you mean.
-• Settings ▸ About has a link to the privacy policy.
+- Ask (on iPhones with Apple Intelligence): when a search finds nothing, Rupert tries again with fewer words and, for a question in Spanish or German, with the words in English, since documents are often in another language than the question.
+- Rupert reads a document before saying what something cost, answers in the language of your question, and searches instead of asking which document you mean.
+- Settings > About has a link to the privacy policy.
 
 ## What's new in 0.5.2 [4000]
 
@@ -135,25 +135,25 @@ Ask Rupert finds more and makes up less.
 
 Ask Rupert finds more and makes up less.
 
-• Ask (on iPhones with Apple Intelligence): when a search finds nothing, Rupert tries again with fewer words and, for a question in Spanish or German, with the words in English, since documents are often in another language than the question.
-• Rupert reads a document before saying what something cost, answers in the language of your question, and searches instead of asking which document you mean.
-• Settings ▸ About has a link to the privacy policy.
+- Ask (on iPhones with Apple Intelligence): when a search finds nothing, Rupert tries again with fewer words and, for a question in Spanish or German, with the words in English, since documents are often in another language than the question.
+- Rupert reads a document before saying what something cost, answers in the language of your question, and searches instead of asking which document you mean.
+- Settings > About has a link to the privacy policy.
 
 ## What's new in 0.5.0 [4000]
 
 See your documents, and send new ones to Rupert from any app.
 
 LARGE ICONS AND A GALLERY
-• At the top of a folder, switch between the list, large icons and a gallery. Rupert remembers the view for each folder.
-• The pictures come from OneDrive and Google Drive, which make them without downloading your documents, and from the iPhone itself for documents in Files folders that are on the phone.
+- At the top of a folder, switch between the list, large icons and a gallery. Rupert remembers the view for each folder.
+- The pictures come from OneDrive and Google Drive, which make them without downloading your documents, and from the iPhone itself for documents in Files folders that are on the phone.
 
 SHARE TO THE INBOX
-• In Mail, Files, Photos or Safari, tap Share and choose Rupert: the document is saved to your inbox (in Files, OneDrive or Google Drive) under its own name, without opening Rupert. Rupert on your computer reads it and suggests where to file it, like a new scan.
-• If it can't be saved right away, Rupert sends it the next time you open the app.
+- In Mail, Files, Photos or Safari, tap Share and choose Rupert: the document is saved to your inbox (in Files, OneDrive or Google Drive) under its own name, without opening Rupert. Rupert on your computer reads it and suggests where to file it, like a new scan.
+- If it can't be saved right away, Rupert sends it the next time you open the app.
 
 ## App Privacy
 
-- **Data collection:** "No, we do not collect data from this app." The developer has no servers and receives nothing. The app talks only to services the user signs in to for their own files (Microsoft OneDrive) and keeps everything else on the device. (If Apple's reviewer reads OneDrive access as collection, the closest category is "User Content ▸ Other User Content", not linked to identity, not used for tracking, purpose "App Functionality".)
+- **Data collection:** "No, we do not collect data from this app." The developer has no servers and receives nothing. The app talks only to services the user signs in to for their own files (Microsoft OneDrive) and keeps everything else on the device. (If Apple's reviewer reads OneDrive access as collection, the closest category is "User Content > Other User Content", not linked to identity, not used for tracking, purpose "App Functionality".)
 - **Tracking:** No.
 
 ## Age rating
@@ -167,7 +167,7 @@ This applies to the Mac and iPhone apps (one App Store record). Since 0.12 Ruper
 - Which algorithms: **Standard encryption algorithms instead of, or in addition to, using or accessing the encryption within Apple's operating system.**
 - Available in France: **No.** France was removed from availability on 2026-12-03, because standard algorithms there need a French encryption declaration (ANSSI). With France off, Apple needs no documents and gives no compliance code.
 
-If France comes back: file the French declaration, upload it under App Information ▸ App Encryption Documentation, then add `ITSAppUsesNonExemptEncryption` (`true`) and the `ITSEncryptionExportComplianceCode` Apple returns to the Info.plists (`src-tauri/Info.plist`, `mobile/Info.ios.plist`, `mobile/gen/apple/rupert-mobile_iOS/Info.plist`).
+If France comes back: file the French declaration, upload it under App Information > App Encryption Documentation, then add `ITSAppUsesNonExemptEncryption` (`true`) and the `ITSEncryptionExportComplianceCode` Apple returns to the Info.plists (`src-tauri/Info.plist`, `mobile/Info.ios.plist`, `mobile/gen/apple/rupert-mobile_iOS/Info.plist`).
 
 ## Notes for App Review
 
@@ -196,9 +196,9 @@ Rupert is free and open source: https://github.com/micki-b/Rupert
 Per language (`en`, `es` for Spanish (Mexico), `de`), made in the iPhone 17 Pro Max simulator with the made-up sample library (`docs/app-store/tools/ios/`). The app's screens are in each language; the sample documents are in English. Ask Rupert's answers are real (in the simulator, through a model on the Mac, since the Simulator can't run Apple's model; on an iPhone it's Apple Intelligence). PNGs without transparency (App Store Connect refuses alpha channels).
 
 - **Screenshots**, upload in this order: `1-folder`, `2-search`, `3-document`, `4-ask`, `5-scan`.
-  - `screenshots/<lang>/medium/` (1206 × 2622): **iPhone with Dynamic Island (medium display)**, the required slot.
-  - `screenshots/<lang>/large/` (1320 × 2868): **iPhone with Dynamic Island (large display)**, optional; without it the medium set is scaled up.
-- **App Preview**: `previews/<lang>-ask.mp4` (886 × 1920, 30 fps, H.264, silent stereo AAC, under 30 s): browse, search, a document, a question to Ask Rupert and its answer, the Scan tab. Upload it as the first item of each language's previews and screenshots.
-- **Artwork** (App Store Connect ▸ the app ▸ App Store ▸ media for featuring): `creative/<lang>-header-3840x1646.png` (**Header**) and `creative/<lang>-search-results-3840x2560.png` (**Search Results**), rendered by `creative/creative.html` from that language's screenshots, with the owl in his outfit in Spanish and German.
+  - `screenshots/<lang>/medium/` (1206 x 2622): **iPhone with Dynamic Island (medium display)**, the required slot.
+  - `screenshots/<lang>/large/` (1320 x 2868): **iPhone with Dynamic Island (large display)**, optional; without it the medium set is scaled up.
+- **App Preview**: `previews/<lang>-ask.mp4` (886 x 1920, 30 fps, H.264, silent stereo AAC, under 30 s): browse, search, a document, a question to Ask Rupert and its answer, the Scan tab. Upload it as the first item of each language's previews and screenshots.
+- **Artwork** (App Store Connect > the app > App Store > media for featuring): `creative/<lang>-header-3840x1646.png` (**Header**) and `creative/<lang>-search-results-3840x2560.png` (**Search Results**), rendered by `creative/creative.html` from that language's screenshots, with the owl in his outfit in Spanish and German.
 
 Sizes: [Apple's screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications), [app preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications).
