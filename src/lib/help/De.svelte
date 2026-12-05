@@ -484,7 +484,8 @@
   </p>
   <ul>
     <li>
-      <b>Doppelte Kopien</b>: <b>Nach Duplikaten suchen …</b> vergleicht Ihre Dokumente. <i>Dieselbe Datei</i> heißt
+      <b>Doppelte Kopien</b>: <b>Nach Duplikaten suchen …</b> vergleicht Ihre Dokumente; mit <b>Nur PDFs</b> in seinem
+      Fenster nur Ihre PDFs (Bilder und andere Dateien bleiben außen vor; Rupert merkt sich die Wahl). <i>Dieselbe Datei</i> heißt
       dieselben Bytes; <i>derselbe Text</i> findet auch eine Kopie, in die Rupert Angaben geschrieben hat, oder ein
       zweimal gescanntes Papier. Rupert markiert die Kopie, die bleibt (die mit den meisten Angaben, im genaueren Ordner,
       mit dem saubereren Namen); ändern Sie das nach Belieben. <b>Vergleichen …</b> (oder ein Klick auf die Seite einer

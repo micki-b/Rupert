@@ -1099,20 +1099,27 @@ impl Index {
     }
 
     /// Documents that share their size with another one (the only ones that
-    /// can be exact copies), grouped by size.
-    pub fn same_size_groups(&self, source_id: Option<&str>) -> Result<Vec<Vec<Hit>>> {
+    /// can be exact copies), grouped by size; with `only_pdfs` (#221) only
+    /// PDFs, sharing their size with another PDF.
+    pub fn same_size_groups(
+        &self,
+        source_id: Option<&str>,
+        only_pdfs: bool,
+    ) -> Result<Vec<Vec<Hit>>> {
         let sql = format!(
             "SELECT d.source_id, d.rel_path, d.name, d.kind, d.size, d.mtime_ms, d.cloud,
                     d.title, d.tags, d.document_date, d.favorite, NULL, {DETAILS}
              FROM docs d
-             WHERE d.size > 0 AND (?1 IS NULL OR d.source_id = ?1) AND d.size IN (
+             WHERE d.size > 0 AND (?1 IS NULL OR d.source_id = ?1)
+               AND (?2 = 0 OR d.kind = 'pdf') AND d.size IN (
                  SELECT size FROM docs WHERE size > 0 AND (?1 IS NULL OR source_id = ?1)
+                   AND (?2 = 0 OR kind = 'pdf')
                  GROUP BY size HAVING COUNT(*) > 1)
              ORDER BY d.size, d.rel_path"
         );
         let mut stmt = self.conn.prepare(&sql).map_err(db)?;
         let hits = stmt
-            .query_map(params![source_id], hit)
+            .query_map(params![source_id, only_pdfs], hit)
             .map_err(db)?
             .collect::<std::result::Result<Vec<_>, _>>()
             .map_err(db)?;
@@ -1126,20 +1133,23 @@ impl Index {
         Ok(groups)
     }
 
-    /// Calls `f` with each document that has known text, and the text.
+    /// Calls `f` with each document that has known text, and the text;
+    /// with `only_pdfs`, each PDF.
     pub fn for_each_text(
         &self,
         source_id: Option<&str>,
+        only_pdfs: bool,
         mut f: impl FnMut(Hit, &str),
     ) -> Result<()> {
         let sql = format!(
             "SELECT d.source_id, d.rel_path, d.name, d.kind, d.size, d.mtime_ms, d.cloud,
                     d.title, d.tags, d.document_date, d.favorite, NULL, {DETAILS}, f.body
              FROM docs d JOIN fts f ON f.rowid = d.id
-             WHERE f.body IS NOT NULL AND (?1 IS NULL OR d.source_id = ?1)"
+             WHERE f.body IS NOT NULL AND (?1 IS NULL OR d.source_id = ?1)
+               AND (?2 = 0 OR d.kind = 'pdf')"
         );
         let mut stmt = self.conn.prepare(&sql).map_err(db)?;
-        let mut rows = stmt.query(params![source_id]).map_err(db)?;
+        let mut rows = stmt.query(params![source_id, only_pdfs]).map_err(db)?;
         while let Some(r) = rows.next().map_err(db)? {
             let h = hit(r).map_err(db)?;
             let body: String = r.get(18).map_err(db)?;

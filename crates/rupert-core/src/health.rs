@@ -112,9 +112,11 @@ pub struct Candidates {
     pub by_text: Vec<(Hit, [u8; 32])>,
 }
 
-pub fn candidates(index: &Index, source_id: Option<&str>) -> Result<Candidates> {
+/// With `only_pdfs` (#221), only PDFs are compared: other files are
+/// neither shown nor make a group with a PDF.
+pub fn candidates(index: &Index, source_id: Option<&str>, only_pdfs: bool) -> Result<Candidates> {
     let mut by_text = Vec::new();
-    index.for_each_text(source_id, |h, body| {
+    index.for_each_text(source_id, only_pdfs, |h, body| {
         let tidy: String = body
             .split_whitespace()
             .collect::<Vec<_>>()
@@ -127,7 +129,7 @@ pub fn candidates(index: &Index, source_id: Option<&str>) -> Result<Candidates> 
         by_text.push((h, sha2::Sha256::digest(tidy.as_bytes()).into()));
     })?;
     Ok(Candidates {
-        by_size: index.same_size_groups(source_id)?,
+        by_size: index.same_size_groups(source_id, only_pdfs)?,
         by_text,
     })
 }
@@ -457,7 +459,7 @@ mod tests {
             source_id: "s".into(),
             rel_path: rel.into(),
             name: rel.rsplit('/').next().unwrap().into(),
-            kind: FileKind::Pdf,
+            kind: FileKind::from_path(rel),
             size,
             modified_ms: Some(1),
             cloud,
@@ -528,7 +530,7 @@ mod tests {
             offline: false,
             bookmark: None,
         }];
-        let c = candidates(&idx, None).unwrap();
+        let c = candidates(&idx, None, false).unwrap();
         let groups = find_duplicates(c, &sources, |_, _| {}, || false).unwrap();
         let kinds: Vec<DupKind> = groups.iter().map(|g| g.kind).collect();
         assert_eq!(
@@ -547,7 +549,7 @@ mod tests {
         // Keep all: the group is marked kept; a further copy brings it back.
         set_kept(dir.path(), &groups[0].key, 2, true).unwrap();
         let again = find_duplicates(
-            candidates(&idx, None).unwrap(),
+            candidates(&idx, None, false).unwrap(),
             &sources,
             |_, _| {},
             || false,
@@ -556,7 +558,7 @@ mod tests {
         assert!(again[0].kept && !again[1].kept);
         set_kept(dir.path(), &groups[0].key, 1, true).unwrap();
         let more = find_duplicates(
-            candidates(&idx, None).unwrap(),
+            candidates(&idx, None, false).unwrap(),
             &sources,
             |_, _| {},
             || false,
@@ -565,6 +567,86 @@ mod tests {
         assert!(!more[0].kept, "two copies now, one kept: back for review");
         reset_kept(dir.path()).unwrap();
         assert!(kept_list(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn only_pdfs_leaves_other_files_out() {
+        let dir = tempfile::tempdir().unwrap();
+        let w = |rel: &str, bytes: &[u8]| {
+            let p = dir.path().join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, bytes).unwrap();
+        };
+        // Two copies of a photo, and a photo the same size as a PDF.
+        w("Photos/boat.jpg", b"photo bytes 15!");
+        w("Photos/boat copy.jpg", b"photo bytes 15!");
+        w("Photos/lake.jpg", b"lake bytes 0018");
+        w("Papers/lake.pdf", b"%PDF other 0018");
+        let idx = Index::open_in_memory().unwrap();
+        for rel in [
+            "Photos/boat.jpg",
+            "Photos/boat copy.jpg",
+            "Photos/lake.jpg",
+            "Papers/lake.pdf",
+        ] {
+            idx.upsert(&row(rel, 15, &[], CloudState::Local), None)
+                .unwrap();
+        }
+        // The same text in two PDFs and a picture of the same page.
+        let text = "Pacific Gas and Electric statement ".repeat(12);
+        for (rel, size) in [
+            ("Home/bill.pdf", 100),
+            ("Home/bill (2).pdf", 120),
+            ("Home/bill.png", 900),
+        ] {
+            idx.upsert(&row(rel, size, &[], CloudState::Local), Some(&text))
+                .unwrap();
+        }
+        // A picture with the same text as a single PDF.
+        let lease = "Residential lease agreement between ".repeat(12);
+        idx.upsert(
+            &row("Home/lease.pdf", 300, &[], CloudState::Local),
+            Some(&lease),
+        )
+        .unwrap();
+        idx.upsert(
+            &row("Home/lease.jpg", 700, &[], CloudState::Local),
+            Some(&lease),
+        )
+        .unwrap();
+        let sources = vec![Source {
+            id: "s".into(),
+            name: "Docs".into(),
+            root: dir.path().to_path_buf(),
+            provider: crate::source::Provider::Local,
+            show_all_types: false,
+            download_online_only: false,
+            offline: false,
+            bookmark: None,
+        }];
+        let find = |only_pdfs| {
+            find_duplicates(
+                candidates(&idx, None, only_pdfs).unwrap(),
+                &sources,
+                |_, _| {},
+                || false,
+            )
+            .unwrap()
+        };
+        let names =
+            |g: &DupGroup| -> Vec<String> { g.docs.iter().map(|d| d.name.clone()).collect() };
+
+        let all = find(false);
+        assert_eq!(all.len(), 3, "{all:?}");
+        assert!(
+            all.iter()
+                .any(|g| names(g).contains(&"boat.jpg".to_string()))
+        );
+
+        let pdfs = find(true);
+        assert_eq!(pdfs.len(), 1, "{pdfs:?}");
+        assert_eq!(pdfs[0].kind, DupKind::SameText);
+        assert_eq!(names(&pdfs[0]), ["bill (2).pdf", "bill.pdf"]);
     }
 
     #[test]
