@@ -2,6 +2,25 @@
 
 One block per build uploaded to Google Play, newest first. Paste the whole block into Play Console's **Release notes** field (Test and release > Testing > Closed testing, or Production > Create new release): the tags are Play's language codes, and Play fills in each language from its tag. At most 500 characters per language. Each block covers everything since the previous build on Google Play, not only its own version.
 
+## 0.13.0 (version code TBD)
+
+Since 0.12.1.
+
+```
+<en-US>
+Protected PDFs open in Rupert: enter the password once and Rupert keeps it safely on your phone, also the six words of your library password for documents you encrypted on your computer. Settings > Protected PDFs forgets the passwords. Needs Android 15, or Android 12 to 14 with recent system updates; on other phones they open in your PDF app as before.
+</en-US>
+<es-419>
+Los PDF protegidos se abren en Rupert: ponés la contraseña una vez y Rupert la guarda de forma segura en tu teléfono, también las seis palabras de la contraseña de tu biblioteca para los documentos que cifraste en tu computadora. Configuración > PDF protegidos olvida las contraseñas. Necesita Android 15, o Android 12 a 14 con actualizaciones del sistema recientes; en otros teléfonos se abren en tu app de PDF, como antes.
+</es-419>
+<es-ES>
+Los PDF protegidos se abren en Rupert: ponés la contraseña una vez y Rupert la guarda de forma segura en tu teléfono, también las seis palabras de la contraseña de tu biblioteca para los documentos que cifraste en tu computadora. Configuración > PDF protegidos olvida las contraseñas. Necesita Android 15, o Android 12 a 14 con actualizaciones del sistema recientes; en otros teléfonos se abren en tu app de PDF, como antes.
+</es-ES>
+<de-DE>
+Geschützte PDFs öffnen sich in Rupert: Geben Sie das Passwort einmal ein, und Rupert bewahrt es sicher auf Ihrem Telefon auf, auch die sechs Wörter Ihres Bibliothekspassworts für Dokumente, die Sie auf Ihrem Computer verschlüsselt haben. Einstellungen > Geschützte PDFs vergisst die Passwörter. Erfordert Android 15 oder Android 12 bis 14 mit aktuellen Systemupdates; auf anderen Telefonen öffnen sie sich wie bisher in Ihrer PDF-App.
+</de-DE>
+```
+
 ## 0.12.1 (version code 263380002)
 
 Since 0.11.1. 0.11.2 and 0.12.1 changed only the computer version, and 0.12.0's bundle (263372202) wasn't uploaded, so this is 0.12.0's phone text.
