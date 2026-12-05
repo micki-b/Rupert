@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 — 2026-12-04
+
+Folders kept encrypted.
+
+- **Folders kept encrypted** (#183): right-click a folder for **Keep Encrypted…**. Rupert encrypts the PDFs in it and its subfolders with your library password, and from then on every PDF you file, move or copy there in Rupert is encrypted too; the folder has a small lock in the sidebar. PDFs that arrive another way, for example copied in with Finder or File Explorer or synced from another computer, are listed in **Library health ▸ Not encrypted**, with **Encrypt…**. Other files stay readable (the dialog says how many), and signed PDFs, which can't be encrypted, are filed with a notice. A document that leaves the folder stays encrypted, and **Stop Keeping Encrypted…** leaves the documents as they are. The inbox can't be in such a folder. On a computer without the library password, Rupert asks for its six words the first time you file a PDF there.
+- **Android: protected PDFs open in Rupert** (#183): as on the iPhone, a PDF with a password, or one you encrypted on your computer, opens in Rupert's own viewer. Enter the password once (for your encrypted documents, the six words of your library password); Rupert keeps it safely on the phone, and **Settings ▸ Protected PDFs** forgets it. This needs Android 15, or Android 12 to 14 with recent system updates; on other phones they open in another app, which asks for the password, as before.
+- **Duplicates: only PDFs** (#221): an **Only PDFs** box in the **Duplicate copies** window leaves pictures and other files out of the search. Rupert remembers the choice, and the count in Library health then says "(PDFs only)".
+- **Inbox heading** (#214): shows the inbox folder as a path, such as "Documents › Inbox", with the service it's in (iCloud Drive, OneDrive, Google Drive, Dropbox or this computer). Pointing at it shows the folder's full location.
+- **Windows: search stays up to date** (#181): when many files changed at once, for example while OneDrive synced a folder, Windows could drop some of the changes, and search missed them until Rupert was restarted. Rupert now notices and looks through your folders again.
+
 ## 0.12.1 — 2026-12-03
 
 Small fixes.
