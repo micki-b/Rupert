@@ -21,8 +21,9 @@
     sourceId: string | null;
     sources: Source[];
     os: string | undefined;
-    /** What the search found: groups, and the copies that could go. */
-    onfound: (groups: number, copies: number) => void;
+    /** What the search found: groups, the copies that could go, and
+     * whether only PDFs were compared. */
+    onfound: (groups: number, copies: number, onlyPdfs: boolean) => void;
     onclose: () => void;
   } = $props();
 
@@ -37,22 +38,49 @@
   let comparing = $state<{ group: Group; first: number } | null>(null);
   /** Show the groups kept as they are, too. */
   let showKept = $state(false);
+  /** Compare only PDFs (#221); remembered in the settings. */
+  let onlyPdfs = $state(false);
 
   onMount(() => {
     const off = onHealthProgress((p) => (progress = { done: p.done, total: p.total }));
     api
-      .duplicatesFind(sourceId)
+      .getSettings()
+      .then((s) => (onlyPdfs = s.duplicatesOnlyPdfs))
+      .catch(() => {})
+      .finally(search);
+    return () => {
+      off.then((f) => f());
+      if (searching) api.healthStop();
+    };
+  });
+
+  function search() {
+    searching = true;
+    error = null;
+    result = null;
+    progress = { done: 0, total: 0 };
+    api
+      .duplicatesFind(sourceId, onlyPdfs)
       .then((found) => {
         groups = found.map((g) => ({ ...g, keepIndex: g.keep, include: g.kind !== "probably" }));
         report();
       })
       .catch((e) => (error = String(e)))
       .finally(() => (searching = false));
-    return () => {
-      off.then((f) => f());
-      if (searching) api.healthStop();
-    };
-  });
+  }
+
+  /** Only PDFs, or everything: searched again, and remembered. */
+  async function setOnlyPdfs(on: boolean) {
+    onlyPdfs = on;
+    comparing = null;
+    search();
+    try {
+      const s = await api.getSettings();
+      if (s.duplicatesOnlyPdfs !== on) await api.setSettings({ ...s, duplicatesOnlyPdfs: on });
+    } catch (e) {
+      error = String(e);
+    }
+  }
 
   /** Groups still to review (not kept as they are), and those shown. */
   const active = $derived(groups.filter((g) => !g.kept));
@@ -62,7 +90,11 @@
 
   /** Tells Library health what's left to review. */
   function report() {
-    onfound(active.length, active.reduce((n, g) => n + g.docs.length - 1, 0));
+    onfound(
+      active.length,
+      active.reduce((n, g) => n + g.docs.length - 1, 0),
+      onlyPdfs,
+    );
   }
 
   /** Keep all: these copies are fine; Rupert skips the group from now on
@@ -151,7 +183,14 @@
 
 <div class="backdrop" role="presentation">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dup-title">
-    <h1 id="dup-title">{m.health.duplicates}</h1>
+    <div class="head">
+      <h1 id="dup-title">{m.health.duplicates}</h1>
+      <span class="grow"></span>
+      <label class="check small" title={m.health.onlyPdfsTip}>
+        <input type="checkbox" checked={onlyPdfs} disabled={searching || clearing} onchange={(e) => setOnlyPdfs(e.currentTarget.checked)} />
+        {m.health.onlyPdfs}
+      </label>
+    </div>
     <p class="small muted">{m.health.dupIntro}</p>
 
     {#if searching}
@@ -306,6 +345,11 @@
   h1 {
     margin: 0 0 4px;
     font-size: 15px;
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
   }
   p {
     margin: 6px 0 0;

@@ -438,7 +438,8 @@
   </p>
   <ul>
     <li>
-      <b>Duplicate copies</b>: <b>Look for duplicates…</b> compares your documents. <i>The same file</i> means the same
+      <b>Duplicate copies</b>: <b>Look for duplicates…</b> compares your documents; with <b>Only PDFs</b> ticked in its
+      window, only your PDFs (pictures and other files are left out; Rupert remembers the choice). <i>The same file</i> means the same
       bytes; <i>the same text</i> also catches a copy Rupert wrote details into, or a paper scanned twice. Rupert marks
       the copy to keep (the one with the most details, in the more specific folder, with the cleaner name); change it
       if you like. <b>Compare…</b> (or a click on a copy's page) shows up to three copies side by side, the same page

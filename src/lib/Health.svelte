@@ -54,6 +54,8 @@
   /** Duplicate groups found by the last search (null: not looked yet). */
   let dupGroups = $state<number | null>(null);
   let dupDocs = $state(0);
+  /** The last search compared only PDFs (#221). */
+  let dupOnlyPdfs = $state(false);
   let showing = $state<{ row: HealthRow; hits: Hit[] } | null>(null);
   let working = $state<{ label: string; done: number; total: number; name: string } | null>(null);
   let note = $state<string | null>(null);
@@ -91,7 +93,10 @@
       icon: "⧉",
       title: m.health.duplicates,
       detail: m.health.duplicatesDetail,
-      count: dupGroups === null ? "" : m.health.inGroups(dupDocs, dupGroups),
+      count:
+        dupGroups === null
+          ? ""
+          : m.health.inGroups(dupDocs, dupGroups) + (dupOnlyPdfs ? " " + m.health.pdfsOnlyNote : ""),
       action: m.common.ellipsis(dupGroups === null ? m.health.lookForDuplicates : m.health.reviewDuplicates),
     },
     { id: "noText", icon: "T", title: m.health.noText, detail: m.health.noTextDetail, count: cnt("noText"), action: m.common.ellipsis(m.health.recognize) },
@@ -310,7 +315,7 @@
     {sourceId}
     {sources}
     {os}
-    onfound={(groups, docs) => ((dupGroups = groups), (dupDocs = docs))}
+    onfound={(groups, docs, onlyPdfs) => ((dupGroups = groups), (dupDocs = docs), (dupOnlyPdfs = onlyPdfs))}
     onclose={() => ((duplicates = false), load())}
   />
 {/if}

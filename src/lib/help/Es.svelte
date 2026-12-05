@@ -475,7 +475,8 @@
   </p>
   <ul>
     <li>
-      <b>Copias duplicadas</b>: <b>Buscar duplicados…</b> compara tus documentos. <i>El mismo archivo</i> quiere decir
+      <b>Copias duplicadas</b>: <b>Buscar duplicados…</b> compara tus documentos; con <b>Solo PDF</b> marcado en su
+      ventana, solo tus PDF (las imágenes y los demás archivos quedan afuera; Rupert recuerda la elección). <i>El mismo archivo</i> quiere decir
       los mismos bytes; <i>el mismo texto</i> también encuentra una copia en la que Rupert escribió datos, o un papel
       escaneado dos veces. Rupert marca la copia que se queda (la que tiene más datos, en la carpeta más específica, con
       el nombre más prolijo); cambiala si querés. <b>Comparar…</b> (o un clic en la página de una copia) muestra hasta

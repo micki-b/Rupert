@@ -387,6 +387,8 @@ export interface Settings {
   meaningSearch: boolean;
   /** The search results' one-time offer to turn it on was answered. */
   meaningOffered: boolean;
+  /** Duplicate copies compares only PDFs (#221): the last choice in its window. */
+  duplicatesOnlyPdfs: boolean;
 }
 
 /** Search by meaning (#114): the setting and its model, for Settings ▸ Search. */
@@ -840,7 +842,8 @@ export const api = {
   notificationsOpenSettings: () => invoke<void>("notifications_open_settings"),
   /** Stops the duplicate search or text recognition after the current file. */
   healthStop: () => invoke<void>("health_stop"),
-  duplicatesFind: (sourceId: string | null) => invoke<DupGroup[]>("duplicates_find", { sourceId }),
+  /** With `onlyPdfs` (#221), other files are left out. */
+  duplicatesFind: (sourceId: string | null, onlyPdfs: boolean) => invoke<DupGroup[]>("duplicates_find", { sourceId, onlyPdfs }),
   /** Keep all: remembers a group of acceptable duplicates (in its source's .rupert); false undoes it. */
   duplicatesKeep: (sourceId: string, key: string, copies: number, keep: boolean) =>
     invoke<void>("duplicates_keep", { sourceId, key, copies, keep }),

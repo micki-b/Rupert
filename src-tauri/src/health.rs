@@ -70,17 +70,19 @@ pub fn health_stop() {
 
 // MARK: - Duplicates
 
-/// Looks for duplicates, hashing same-sized files with the index free.
+/// Looks for duplicates, hashing same-sized files with the index free;
+/// with `only_pdfs` (#221) among PDFs only.
 #[tauri::command]
 pub async fn duplicates_find(
     source_id: Option<String>,
+    only_pdfs: bool,
     app: AppHandle,
 ) -> CmdResult<Vec<DupGroup>> {
     STOP.store(false, Ordering::SeqCst);
     let state = app.state::<AppState>();
     let candidates = {
         let index = state.index.lock().unwrap();
-        health::candidates(&index, source_id.as_deref()).map_err(err)?
+        health::candidates(&index, source_id.as_deref(), only_pdfs).map_err(err)?
     };
     let sources = state.sources();
     let emitter = app.clone();

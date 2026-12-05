@@ -60,6 +60,9 @@ pub struct Settings {
     pub meaning_search: bool,
     /// The search results' one-time offer to turn it on was answered.
     pub meaning_offered: bool,
+    /// Library health ▸ Duplicate copies compares only PDFs (#221): the
+    /// last choice in its window.
+    pub duplicates_only_pdfs: bool,
 }
 
 /// Where Local AI runs.
@@ -121,6 +124,7 @@ impl Default for Settings {
             reminders: Default::default(),
             meaning_search: false,
             meaning_offered: false,
+            duplicates_only_pdfs: false,
         }
     }
 }
