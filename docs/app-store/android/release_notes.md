@@ -2,7 +2,7 @@
 
 One block per build uploaded to Google Play, newest first. Paste the whole block into Play Console's **Release notes** field (Test and release > Testing > Closed testing, or Production > Create new release): the tags are Play's language codes, and Play fills in each language from its tag. At most 500 characters per language. Each block covers everything since the previous build on Google Play, not only its own version.
 
-## 0.13.0 (version code TBD)
+## 0.13.0 (version code 263400120)
 
 Since 0.12.1.
 

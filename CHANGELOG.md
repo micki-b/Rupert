@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.0 — 2026-12-04
+## 0.13.0 — 2026-12-05
 
 Folders kept encrypted.
 
