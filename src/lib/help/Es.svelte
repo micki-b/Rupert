@@ -717,6 +717,8 @@
     escáner, o la que reciben los escaneos de Rupert y del iPhone. Tiene que estar dentro de una de tus carpetas. Elegila
     en <b>Configuración ▸ Bandeja de entrada</b>. Para agregar archivos de tu computadora, arrastralos sobre
     <b>Bandeja de entrada</b> en la barra lateral o a la bandeja abierta.
+    En la vista de lista, hacé clic en el título de una columna (Nombre, Sugerencia, Carpeta o Modificado) para ordenar
+    la bandeja por ella, y otra vez para invertir el orden. Rupert recuerda la elección.
   </p>
   <p>Con cada archivo nuevo, Rupert:</p>
   <ol>

@@ -731,6 +731,8 @@
     in den Scans aus Rupert und vom iPhone gehen. Er muss in einem Ihrer Bibliotheksordner liegen. Wählen Sie ihn unter
     <b>Einstellungen ▸ Eingang</b>. Um Dateien von Ihrem Computer hinzuzufügen, ziehen Sie sie auf <b>Eingang</b> in
     der Seitenleiste oder in den geöffneten Eingang.
+    In der Listenansicht sortieren Sie den Eingang mit einem Klick auf eine Spaltenüberschrift (Name, Vorschlag, Ordner
+    oder Geändert); ein weiterer Klick kehrt die Reihenfolge um. Rupert merkt sich die Auswahl.
   </p>
   <p>Mit jeder neuen Datei macht Rupert Folgendes:</p>
   <ol>
