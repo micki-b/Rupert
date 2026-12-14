@@ -657,6 +657,8 @@
     The inbox is a folder where new scans arrive: the folder your scanner software saves to, or the one scans from
     Rupert and the iPhone go to. It has to be inside one of your sources. Choose it in <b>Settings ▸ Inbox</b>.
     To add files from your computer, drag them onto <b>Inbox</b> in the sidebar or into the open inbox.
+    In the list view, click a column heading (Name, Suggestion, Folder or Modified) to sort the inbox by it, and click
+    again to reverse the order. Rupert remembers the choice.
   </p>
   <p>For each new file, Rupert:</p>
   <ol>

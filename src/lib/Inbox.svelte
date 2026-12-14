@@ -219,10 +219,61 @@
     return words.every((w) => hay.includes(w));
   }
 
+  // MARK: Sorting (#224)
+
+  type SortKey = "name" | "suggestion" | "folder" | "modified";
+  const SORT_KEY = "rupert.inboxSort";
+  /** `null` key: the order the intake lists them in. */
+  let sort = $state<{ key: SortKey | null; desc: boolean }>(loadSort());
+
+  function loadSort(): { key: SortKey | null; desc: boolean } {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SORT_KEY) ?? "null");
+      if (["name", "suggestion", "folder", "modified"].includes(saved?.key)) return { key: saved.key, desc: !!saved.desc };
+    } catch {
+      /* not essential */
+    }
+    return { key: null, desc: false };
+  }
+
+  /** A first click sorts ascending (newest first for Modified), a second reverses. */
+  function sortBy(key: SortKey) {
+    sort = sort.key === key ? { key, desc: !sort.desc } : { key, desc: key === "modified" };
+    try {
+      localStorage.setItem(SORT_KEY, JSON.stringify(sort));
+    } catch {
+      /* not essential */
+    }
+  }
+
+  /** What a column shows for an item, "" when there's nothing yet. */
+  function sortText(i: IntakeItem, key: "name" | "suggestion" | "folder"): string {
+    if (key === "name") return i.name;
+    if (key === "folder") return i.suggestedFolder?.label ?? "";
+    return i.stage === "ready" ? (i.suggestion?.title ?? "") : "";
+  }
+
+  function sorted(list: IntakeItem[]): IntakeItem[] {
+    const { key, desc } = sort;
+    if (!key) return list;
+    const dir = desc ? -1 : 1;
+    return [...list].sort((a, b) => {
+      if (key === "modified") {
+        const [x, y] = [a.modifiedMs, b.modifiedMs];
+        if ((x == null) !== (y == null)) return x == null ? 1 : -1;
+        return ((x ?? 0) - (y ?? 0)) * dir || a.name.localeCompare(b.name);
+      }
+      const [x, y] = [sortText(a, key), sortText(b, key)];
+      // Nothing to show yet goes last, whichever way it's sorted.
+      if (!x !== !y) return x ? -1 : 1;
+      return x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" }) * dir || a.name.localeCompare(b.name);
+    });
+  }
+
   const visible = $derived.by(() => {
     const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return items;
-    return items.filter((i) => matchesHere(i, words) || textMatches?.has(i.relPath));
+    if (!words.length) return sorted(items);
+    return sorted(items.filter((i) => matchesHere(i, words) || textMatches?.has(i.relPath)));
   });
 
   // The recognized text is searched in the index, a moment after typing.
@@ -791,10 +842,26 @@
           <table>
             <thead>
               <tr>
-                <th class="c-name">{m.main.name}</th>
-                <th class="c-suggestion">{m.inbox.suggestion}</th>
-                <th>{m.inbox.folder}</th>
-                <th class="c-when">{m.main.modified}</th>
+                <th class="c-name" aria-sort={sort.key === "name" ? (sort.desc ? "descending" : "ascending") : undefined}>
+                  <button class="sort-head" class:on={sort.key === "name"} onclick={() => sortBy("name")} title={m.filters.sortBy(m.main.name)}>
+                    {m.main.name}{#if sort.key === "name"}<span class="sort-arrow">{sort.desc ? "▼" : "▲"}</span>{/if}
+                  </button>
+                </th>
+                <th class="c-suggestion" aria-sort={sort.key === "suggestion" ? (sort.desc ? "descending" : "ascending") : undefined}>
+                  <button class="sort-head" class:on={sort.key === "suggestion"} onclick={() => sortBy("suggestion")} title={m.filters.sortBy(m.inbox.suggestion)}>
+                    {m.inbox.suggestion}{#if sort.key === "suggestion"}<span class="sort-arrow">{sort.desc ? "▼" : "▲"}</span>{/if}
+                  </button>
+                </th>
+                <th aria-sort={sort.key === "folder" ? (sort.desc ? "descending" : "ascending") : undefined}>
+                  <button class="sort-head" class:on={sort.key === "folder"} onclick={() => sortBy("folder")} title={m.filters.sortBy(m.inbox.folder)}>
+                    {m.inbox.folder}{#if sort.key === "folder"}<span class="sort-arrow">{sort.desc ? "▼" : "▲"}</span>{/if}
+                  </button>
+                </th>
+                <th class="c-when" aria-sort={sort.key === "modified" ? (sort.desc ? "descending" : "ascending") : undefined}>
+                  <button class="sort-head" class:on={sort.key === "modified"} onclick={() => sortBy("modified")} title={m.filters.sortBy(m.main.modified)}>
+                    {m.main.modified}{#if sort.key === "modified"}<span class="sort-arrow">{sort.desc ? "▼" : "▲"}</span>{/if}
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -1247,6 +1314,24 @@
     font-style: italic;
   }
   /* MARK: Items */
+  .sort-head {
+    all: unset;
+    cursor: default;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+  }
+  .sort-head:hover,
+  .sort-head.on {
+    color: var(--text);
+  }
+  .sort-head:focus-visible {
+    outline: 2px solid var(--accent-soft);
+  }
+  .sort-arrow {
+    font-size: 8px;
+  }
   .items {
     display: flex;
     flex-direction: column;
