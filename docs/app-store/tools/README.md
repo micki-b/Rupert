@@ -49,7 +49,7 @@ Store them without alpha as `../android/screenshots/<lang>/` (`ffmpeg -i in.png 
 
 ### Website screenshots
 
-The website's Android screens (`site/img/<lang>/android-folder-{light,dark}.png`, 603 × 1340) come from the "Rupert Pixel" emulator and a debug build. Android can't pass environment variables to an app, so the debug test hooks read the same names from `rupert-test.env` in the app's data folder.
+The website's Android screens (`img/<lang>/android-folder-{light,dark}.png` in the website's sources, 603 × 1340) come from the "Rupert Pixel" emulator and a debug build. Android can't pass environment variables to an app, so the debug test hooks read the same names from `rupert-test.env` in the app's data folder.
 
 1. Catalog a copy of the sample library: `CATALOG=1 target/release/examples/index_check src-tauri/pdfium "<copy>/Home Documents" /tmp/index.db`.
 2. Install the debug APK, then `adb shell pm clear io.github.micki_b.rupert`. This wipes the app's sign-ins on the emulator.

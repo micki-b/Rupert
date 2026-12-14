@@ -8,7 +8,7 @@
 4. The **Release** workflow (`.github/workflows/release.yml`) builds a universal macOS app (DMG), Windows installers (`-setup.exe` and MSI) and Linux packages (AppImage, deb, rpm), signs what it can, and creates a **draft** GitHub release with them, the signed update bundles and `latest.json`.
 5. Attach the Android app to the draft (it's built on the Mac, with the upload key): `scripts/build-android.sh`, copy the `.apk` to the name the website links, then upload it: `cp target/android/Rupert-1.0.0-<code>.apk /tmp/Rupert_1.0.0_android.apk && gh release upload v1.0.0 /tmp/Rupert_1.0.0_android.apk` (`gh`'s `file#name` only sets a display label, not the file name). See "Android" below.
 6. Check the draft (download and try an installer), then **Publish**. The apps' updater only sees published releases: `https://github.com/micki-b/Rupert/releases/latest/download/latest.json`.
-7. Upload the website: `npm run site -- --upload`. Its download links use the latest *published* release's version, and the build stops if a linked file (such as the Android `.apk`) isn't in that release.
+7. Update the website. It's built and published from a separate, private repository, after the release is published: its download links name the latest *published* release's files, and its build stops if a linked file (such as the Android `.apk`) isn't in that release.
 
 ### Secrets and variables
 
@@ -112,7 +112,7 @@ Google Play app: "Rupert", package `io.github.micki_b.rupert` (Android names can
   - the upload key (APKs installed directly): `keytool -list -v -keystore ~/.android/rupert-upload.jks -alias upload`;
   - Google's app signing key (copies from Google Play): Play Console ▸ Test and release ▸ App integrity ▸ App signing.
   Without the right one, Google Drive sign-in fails in that build. OneDrive's sign-in doesn't depend on the key.
-- **The scan link** (#124) opens the app only when `site/well-known/assetlinks.json` lists the SHA-256 of the key that signed it. It lists the upload key's (APKs installed directly) and Google's app signing key's (copies from Google Play; Play Console ▸ Protected with Play ▸ Play Store protection ▸ Manage Play app signing, "App signing key certificate", added 2026-11-25). A key missing there sends that copy's phones to the link's web page, whose **Open Rupert** still opens the app.
+- **The scan link** (#124) opens the app only when the website's `/.well-known/assetlinks.json` (kept with the website's sources, outside this repository) lists the SHA-256 of the key that signed it. It lists the upload key's (APKs installed directly) and Google's app signing key's (copies from Google Play; Play Console ▸ Protected with Play ▸ Play Store protection ▸ Manage Play app signing, "App signing key certificate", added 2026-11-25). A key missing there sends that copy's phones to the link's web page, whose **Open Rupert** still opens the app.
 
 ### Building and uploading
 

@@ -21,9 +21,9 @@ env:
 
 jobs:
   # Whether anything but documentation changed. A pull request (or push)
-  # that only touches Markdown, docs/ or site/ (built and uploaded by hand,
-  # not here) skips the jobs below; GitHub counts a skipped job as passing
-  # for the required "check". If this job fails, they all run.
+  # that only touches Markdown or docs/ skips the jobs below; GitHub counts
+  # a skipped job as passing for the required "check". If this job fails,
+  # they all run.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -46,7 +46,7 @@ jobs:
           fi
           files=$(git diff --name-only "$BASE" HEAD)
           echo "$files"
-          if echo "$files" | grep -vE '\.md$|^docs/|^site/' | grep -q .; then
+          if echo "$files" | grep -vE '\.md$|^docs/' | grep -q .; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "Documentation only: the checks and builds are skipped."
