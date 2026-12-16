@@ -57,6 +57,12 @@ Rupert ist kostenlos und quelloffen.
 
 `scanner,dokumente,pdf,suche,ocr,belege,rechnungen,papierlos,onedrive,icloud,archiv,ki,assistent`
 
+## What's new in 0.13.0 [4000]
+
+Bereit für verschlüsselt gehaltene Ordner.
+
+- Mit Rupert 0.13 auf Ihrem Computer lässt sich ein Ordner verschlüsselt halten: Jedes PDF, das Sie dort ablegen, wird mit Ihrem Bibliothekspasswort verschlüsselt. Auf Ihrem iPhone öffnen sich diese Dokumente mit den sechs Wörtern Ihres Bibliothekspassworts, wie Ihre anderen verschlüsselten Dokumente, und werden über ihren Dateinamen gefunden.
+
 ## What's new in 0.12.1 [4000]
 
 Geschützte PDFs auf Ihrem iPhone.

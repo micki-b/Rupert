@@ -52,6 +52,15 @@ Rupert es libre, gratis y de código abierto.
 
 `escáner,digitalizar,pdf,buscar,ocr,recibos,facturas,archivos,bandeja,etiquetas,ia,lm studio,ollama`
 
+## What's new in 0.13.0 [4000]
+
+Carpetas que se mantienen cifradas.
+
+- Carpetas que se mantienen cifradas: hacé clic derecho en una carpeta y elegí Mantener cifrada... Rupert cifra los PDF que tiene, y los de sus subcarpetas, con la contraseña de tu biblioteca, y desde entonces cada PDF que archivás, movés o copiás ahí en Rupert también se cifra. Un candado chico marca la carpeta en la barra lateral. Los PDF que llegan de otra forma, por ejemplo copiados con el Finder o sincronizados desde otra computadora, aparecen en Estado de la biblioteca > Sin cifrar, con Cifrar... Un documento que sale de la carpeta sigue cifrado, y Dejar de mantener cifrada... deja los documentos como están. En una Mac sin la contraseña de tu biblioteca, Rupert te pide sus seis palabras la primera vez que archivás un PDF ahí.
+- Copias duplicadas: una casilla Solo PDF deja las imágenes y otros archivos fuera de la búsqueda. Rupert recuerda la elección.
+- Bandeja de entrada: hacé clic en Nombre, Sugerencia, Carpeta o Modificado arriba de la lista para ordenarla por esa columna, y otra vez para invertir el orden. Rupert recuerda la elección, y las vistas de íconos y de galería siguen el mismo orden.
+- Bandeja de entrada: el encabezado muestra la carpeta de entrada como una ruta, con el servicio en el que está (iCloud Drive, OneDrive, Google Drive, Dropbox o tu Mac). Al apuntarle, muestra la ubicación completa de la carpeta.
+
 ## What's new in 0.12.1 [4000]
 
 PDF protegidos y cifrados.

@@ -67,6 +67,12 @@ Rupert is free and open source.
 
 First release.
 
+## What's new in 0.13.0 [4000]
+
+Ready for folders kept encrypted.
+
+- With Rupert 0.13 on your computer, a folder can be kept encrypted: every PDF filed there is encrypted with your library password. On your iPhone, these documents open with the six words of your library password, like your other encrypted documents, and are found by their file name.
+
 ## What's new in 0.12.1 [4000]
 
 Protected PDFs on your iPhone.

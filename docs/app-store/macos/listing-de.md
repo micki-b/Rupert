@@ -52,6 +52,15 @@ Rupert ist kostenlos und quelloffen.
 
 `scanner,dokumente,pdf,suche,ocr,belege,rechnungen,papierlos,ablage,tags,archiv,ki,lm studio,ollama`
 
+## What's new in 0.13.0 [4000]
+
+Verschlüsselt gehaltene Ordner.
+
+- Verschlüsselt gehaltene Ordner: Klicken Sie mit der rechten Maustaste auf einen Ordner und wählen Sie "Verschlüsselt halten ...". Rupert verschlüsselt die PDFs darin und in seinen Unterordnern mit Ihrem Bibliothekspasswort, und von da an wird jedes PDF, das Sie in Rupert dort ablegen, hinverschieben oder hineinkopieren, ebenfalls verschlüsselt. Ein kleines Schloss kennzeichnet den Ordner in der Seitenleiste. PDFs, die auf anderem Weg ankommen, etwa mit dem Finder hineinkopiert oder von einem anderen Computer synchronisiert, listet "Zustand der Bibliothek > Nicht verschlüsselt" auf, mit "Verschlüsseln ...". Ein Dokument, das den Ordner verlässt, bleibt verschlüsselt, und "Nicht mehr verschlüsselt halten ..." lässt die Dokumente, wie sie sind. Auf einem Mac ohne Ihr Bibliothekspasswort fragt Rupert beim ersten Ablegen eines PDFs dort nach den sechs Wörtern.
+- Doppelte Kopien: Ein Feld "Nur PDFs" lässt Bilder und andere Dateien bei der Suche weg. Rupert merkt sich die Wahl.
+- Eingang: Klicken Sie auf Name, Vorschlag, Ordner oder Geändert über der Liste, um nach dieser Spalte zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Rupert merkt sich die Wahl, und die Symbol- und die Galerieansicht folgen derselben Reihenfolge.
+- Eingang: Die Überschrift zeigt den Eingangsordner als Pfad, mit dem Dienst, in dem er liegt (iCloud Drive, OneDrive, Google Drive, Dropbox oder Ihr Mac). Zeigen Sie darauf, sehen Sie den vollständigen Ort des Ordners.
+
 ## What's new in 0.12.1 [4000]
 
 Geschützte und verschlüsselte PDFs.
