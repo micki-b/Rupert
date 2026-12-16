@@ -57,6 +57,12 @@ Rupert es libre, gratis y de código abierto.
 
 `escáner,digitalizar,pdf,buscar,ocr,recibos,facturas,archivos,onedrive,icloud,etiquetas,ia,asistente`
 
+## What's new in 0.13.0 [4000]
+
+Listo para las carpetas que se mantienen cifradas.
+
+- Con Rupert 0.13 en tu computadora, una carpeta se puede mantener cifrada: cada PDF que archivás ahí se cifra con la contraseña de tu biblioteca. En tu iPhone, estos documentos se abren con las seis palabras de la contraseña de tu biblioteca, como tus otros documentos cifrados, y se encuentran por el nombre del archivo.
+
 ## What's new in 0.12.1 [4000]
 
 PDF protegidos en tu iPhone.

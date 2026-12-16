@@ -64,6 +64,15 @@ Rupert speaks English, Spanish and German, and follows your Mac's language. In S
 
 Rupert is free and open source.
 
+## What's new in 0.13.0 [4000]
+
+Folders kept encrypted.
+
+- Folders kept encrypted: right-click a folder for Keep Encrypted... Rupert encrypts the PDFs in it and its subfolders with your library password, and from then on every PDF you file, move or copy there in Rupert is encrypted too. A small lock marks the folder in the sidebar. PDFs that arrive another way, for example copied in with the Finder or synced from another computer, are listed in Library health > Not encrypted, with Encrypt... A document that leaves the folder stays encrypted, and Stop Keeping Encrypted... leaves the documents as they are. On a Mac without your library password, Rupert asks for its six words the first time you file a PDF there.
+- Duplicate copies: an Only PDFs box leaves pictures and other files out of the search. Rupert remembers the choice.
+- Inbox: click Name, Suggestion, Folder or Modified above the list to sort it by that column, and click again to reverse the order. Rupert remembers the choice, and the icon and gallery views follow the same order.
+- Inbox: the heading shows the inbox folder as a path, with the service it's in (iCloud Drive, OneDrive, Google Drive, Dropbox or your Mac). Pointing at it shows the folder's full location.
+
 ## What's new in 0.12.1 [4000]
 
 Protected and encrypted PDFs.
@@ -228,6 +237,6 @@ Ask Rupert (the speech bubble, bottom right) also uses Local AI by default; clou
 
 Network server entitlement (com.apple.security.network.server): "Sign in with ChatGPT..." (Settings > Assistant > ChatGPT, with your plan): OpenAI's sign-in redirects the browser to http://127.0.0.1:1455/auth/callback, so Rupert listens on the loopback address for that one request and stops listening right after. Nothing else in the app accepts incoming connections.
 
-Encryption (optional, since 0.12). Rupert can encrypt PDFs the user chooses: right-click a PDF > "Encrypt...". The first time, Rupert makes a library password of six random words, keeps it in the Mac's keychain and offers a recovery sheet to print. The file stays a standard password-protected PDF (AES-256), so any PDF app opens it with those words, while in Rupert it opens as before; "Remove Encryption..." undoes it. PDFs that already need a password, such as bank statements, open in Rupert once the password is entered. For this Rupert uses standard algorithms from open-source libraries, not Apple's: AES-256 as defined for PDFs, AES-256-GCM and PBKDF2 for the entries it shares with the user's other computers in cloud folders, and TLS. Nothing proprietary. The app isn't offered in France. To try it: add a folder with PDFs, right-click one > Encrypt..., then open the file in Preview, which asks for the six words.
+Encryption (optional, since 0.12). Rupert can encrypt PDFs the user chooses: right-click a PDF > "Encrypt...". The first time, Rupert makes a library password of six random words, keeps it in the Mac's keychain and offers a recovery sheet to print. The file stays a standard password-protected PDF (AES-256), so any PDF app opens it with those words, while in Rupert it opens as before; "Remove Encryption..." undoes it. PDFs that already need a password, such as bank statements, open in Rupert once the password is entered. For this Rupert uses standard algorithms from open-source libraries, not Apple's: AES-256 as defined for PDFs, AES-256-GCM and PBKDF2 for the entries it shares with the user's other computers in cloud folders, and TLS. Nothing proprietary. The app isn't offered in France. To try it: add a folder with PDFs, right-click one > Encrypt..., then open the file in Preview, which asks for the six words. Since 0.13 a whole folder can be kept encrypted: right-click a folder > Keep Encrypted... encrypts its PDFs the same way, and so every PDF filed or moved there in Rupert.
 
 Rupert is free and open source: https://github.com/micki-b/Rupert
